@@ -41,7 +41,7 @@ final class ClaudeSamplingSupport
         $model = substr($model, $start);
 
         // Claude Instant, 1, 2 and 3.x (`claude-2.1`, `claude-3-5-sonnet-…`).
-        if (preg_match('/^claude-(?:instant|[1-3](?![0-9]))/', $model) === 1) {
+        if (preg_match('/^claude-(?:instant|[1-3](?!\d))/', $model) === 1) {
             return true;
         }
 
@@ -49,7 +49,7 @@ final class ClaudeSamplingSupport
         // `claude-sonnet-4-6`, `claude-sonnet-4-5@20250929`. A minor version of
         // 7 or more (`claude-opus-4-7`) does not match.
         return preg_match(
-            '/^claude-(?:opus|sonnet|haiku)-4(?:-[0-6](?![0-9]))?(?:$|-\d{8}|-latest|-v\d|@)/',
+            '/^claude-(?:opus|sonnet|haiku)-4(?:-[0-6](?!\d))?(?:$|-\d{8}|-latest|-v\d|@)/',
             $model,
         ) === 1;
     }

@@ -646,12 +646,10 @@ final class ConfigurationController extends ActionController
     {
         $hint = 'Not supported by Claude 4.7 and later; guide the model through the prompt';
 
-        return [
-            'temperature'       => ['supported' => false, 'hint' => $hint],
-            'top_p'             => ['supported' => false, 'hint' => $hint],
-            'frequency_penalty' => ['supported' => false, 'hint' => 'Not supported by Anthropic'],
-            'presence_penalty'  => ['supported' => false, 'hint' => 'Not supported by Anthropic'],
-        ];
+        return array_replace($this->getAnthropicConstraints(), [
+            'temperature' => ['supported' => false, 'hint' => $hint],
+            'top_p'       => ['supported' => false, 'hint' => $hint],
+        ]);
     }
 
     /**
