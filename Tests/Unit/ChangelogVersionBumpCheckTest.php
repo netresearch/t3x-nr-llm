@@ -152,46 +152,65 @@ final class ChangelogVersionBumpCheckTest extends AbstractUnitTestCase
     }
 
     /**
+     * Every form of the word found so far that is not the marker.
+     *
      * @return array<string, array{string}>
      */
     public static function lookalikes(): array
     {
+        return self::notMarkers() + [
+            'twice on a marker'    => ["- **BREAKING: `Foo` changed,** breaking for implementers too.\n"],
+            'word as code, marker' => ["- **BREAKING: the `breaking` verdict is renamed.** Use `blocking`.\n"],
+        ];
+    }
+
+    /**
+     * The lookalikes on lines that are no marker line.
+     *
+     * @return array<string, array{string}>
+     */
+    public static function notMarkers(): array
+    {
         return [
-            'title case'        => ["- **Breaking:** `Foo::bar()` is removed.\n"],
-            'inside a bullet'   => ["- `WriteKind` gains `DELETED`. **BREAKING for exhaustive matches:** add an arm.\n"],
-            'nested bullet'     => ["- A change.\n  - **BREAKING: nested.**\n"],
-            'continuation line' => ["- A change.\n  **Breaking:** `Foo` takes a third argument.\n"],
-            'heading'           => ["### BREAKING\n\n- `Foo::bar()` is removed.\n"],
-            'plain bullet'      => ["- BREAKING: `Foo::bar()` is removed.\n"],
-            'underscore bold'   => ["- __BREAKING:__ `Foo::bar()` is removed.\n"],
-            'italic'            => ["- *BREAKING* `Foo::bar()` is removed.\n"],
-            'longer word'       => ["- **BREAKING_NOTE:** `Foo::bar()` is removed.\n"],
-            'digit after'       => ["- **BREAKING2:** `Foo::bar()` is removed.\n"],
-            'prose'             => ["- This is not a breaking change for callers.\n"],
-            'twice on a marker' => ["- **BREAKING: `Foo` changed,** breaking for implementers too.\n"],
-            'span over a break' => ["- Start `a\n  b` breaking `c` end.\n"],
+            'marker as code'       => ["- **`BREAKING`:** `Foo::bar()` is removed.\n"],
+            'marker as code, text' => ["- **`BREAKING`: `Foo::bar()` is removed.**\n"],
+            'marker as code, word' => ["- **`BREAKING` change:** `Foo::bar()` is removed.\n"],
+            'word as code'         => ["- Rename the `breaking` verdict to `blocking`.\n"],
+            'word in a fence'      => ["- An example:\n\n  ```markdown\n  - **Breaking:** x\n  ```\n"],
+            'title case'           => ["- **Breaking:** `Foo::bar()` is removed.\n"],
+            'inside a bullet'      => ["- `WriteKind` gains `DELETED`. **BREAKING for exhaustive matches:** add an arm.\n"],
+            'nested bullet'        => ["- A change.\n  - **BREAKING: nested.**\n"],
+            'continuation line'    => ["- A change.\n  **Breaking:** `Foo` takes a third argument.\n"],
+            'heading'              => ["### BREAKING\n\n- `Foo::bar()` is removed.\n"],
+            'plain bullet'         => ["- BREAKING: `Foo::bar()` is removed.\n"],
+            'underscore bold'      => ["- __BREAKING:__ `Foo::bar()` is removed.\n"],
+            'italic'               => ["- *BREAKING* `Foo::bar()` is removed.\n"],
+            'longer word'          => ["- **BREAKING_NOTE:** `Foo::bar()` is removed.\n"],
+            'digit after'          => ["- **BREAKING2:** `Foo::bar()` is removed.\n"],
+            'prose'                => ["- This is not a breaking change for callers.\n"],
+            'span over a break'    => ["- Start `a\n  b` breaking `c` end.\n"],
         ];
     }
 
     #[Test]
     #[DataProvider('lookalikes')]
-    public function aLookalikeOfTheMarkerFailsWithTheExpectedForm(string $body): void
+    public function aLookalikeOfTheMarkerIsRefusedInAPatchRelease(string $body): void
     {
-        [$exit, $stderr] = $this->check($this->withTopmost('0.56.0', "### Changed\n\n" . self::BREAKING . $body));
+        [$exit, $stderr] = $this->check($this->withTopmost('0.55.2', "### Changed\n\n" . $body));
 
         self::assertSame(1, $exit);
-        self::assertStringContainsString('[0.56.0]  line ', $stderr);
-        self::assertStringContainsString('is only allowed on a marker line: a top-level bullet that opens with `- **BREAKING`', $stderr);
+        self::assertStringContainsString('[0.55.2]  line ', $stderr);
+        self::assertStringContainsString("the word 'breaking' is only allowed on a `- **BREAKING` marker line; write the marker or reword", $stderr);
     }
 
     #[Test]
-    public function theMarkerQuotedAsCodeIsNoLookalike(): void
+    #[DataProvider('notMarkers')]
+    public function aMiddleBumpWhoseOnlyBulletIsNoMarkerHasNoBreakingEntry(string $body): void
     {
-        $body = "### Changed\n\n- Entries of that kind open with `**BREAKING` now, and a `breaking` in code is prose.\n";
+        [$exit, $stderr] = $this->check($this->withTopmost('0.56.0', "### Changed\n\n" . $body));
 
-        [$exit, $stderr] = $this->check($this->withTopmost('0.55.2', $body));
-
-        self::assertSame(0, $exit, $stderr);
+        self::assertSame(1, $exit);
+        self::assertStringContainsString('[0.56.0]  raises the middle number over 0.55.1 without a breaking entry', $stderr);
     }
 
     #[Test]
@@ -253,10 +272,11 @@ final class ChangelogVersionBumpCheckTest extends AbstractUnitTestCase
 
     #[Test]
     #[DataProvider('fences')]
-    public function aMarkerInsideAFencedCodeBlockIsNeitherMarkerNorLookalike(string $fence): void
+    public function aMarkerInsideAFencedCodeBlockIsNoMarker(string $fence): void
     {
-        $fenced = "### Changed\n\n- An example of the format:\n\n  " . $fence . "markdown\n  - **Breaking:** x\n"
-            . '  ' . $fence . "\n" . $fence . "\n" . self::BREAKING . $fence . "\n";
+        // An exact marker line is allowed anywhere, but inside a fence it
+        // marks nothing.
+        $fenced = "### Changed\n\n- An example of the format:\n\n  " . $fence . "markdown\n" . self::BREAKING . $fence . "\n";
 
         [$patch, $patchErr]   = $this->check($this->withTopmost('0.55.2', $fenced));
         [$middle, $middleErr] = $this->check($this->withTopmost('0.56.0', $fenced));
@@ -277,7 +297,7 @@ final class ChangelogVersionBumpCheckTest extends AbstractUnitTestCase
         [$middle, $middleErr] = $this->check($this->withTopmost('0.56.0', $body));
 
         self::assertSame(1, $patch);
-        self::assertSame(2, substr_count($patchErr, 'is only allowed on a marker line'));
+        self::assertSame(2, substr_count($patchErr, 'is only allowed on a `- **BREAKING` marker line'));
         self::assertSame(1, $middle);
         self::assertStringContainsString('without a breaking entry', $middleErr);
     }
@@ -294,56 +314,6 @@ final class ChangelogVersionBumpCheckTest extends AbstractUnitTestCase
         self::assertSame(1, $exit);
         self::assertStringContainsString('## 0.56.0 - 2026-12-01', $stderr);
         self::assertStringContainsString('only `## [Unreleased]` and `## [N.N.N]', $stderr);
-    }
-
-    /**
-     * @return array<string, array{string}>
-     */
-    public static function releases(): array
-    {
-        return ['patch release' => ['0.55.2'], 'middle bump' => ['0.56.0']];
-    }
-
-    #[Test]
-    #[DataProvider('releases')]
-    public function theMarkerQuotedAsCodeInTheOpeningBoldIsRefused(string $version): void
-    {
-        // `- **`BREAKING`:**` means to mark a break, but is no marker: the bold
-        // run holds nothing but the quoted word and punctuation.
-        [$exit, $stderr] = $this->check($this->withTopmost($version, "### Changed\n\n- **`BREAKING`:** `Foo::bar()` is removed.\n"));
-
-        self::assertSame(1, $exit);
-        self::assertStringContainsString('[' . $version . ']  line 9: the word "breaking" is only allowed on a marker line', $stderr);
-    }
-
-    /**
-     * @return array<string, array{string, string}>
-     */
-    public static function wordAsCodeInBold(): array
-    {
-        return [
-            'on a marker'    => ['0.56.0', "- **BREAKING: the `breaking` verdict is renamed.** Use `blocking`.\n"],
-            'on a plain one' => ['0.55.2', "- **Note, `breaking`:** the verdict is renamed.\n"],
-        ];
-    }
-
-    #[Test]
-    #[DataProvider('wordAsCodeInBold')]
-    public function theWordAsCodeInsideTheOpeningBoldIsAllowed(string $version, string $bullet): void
-    {
-        [$exit, $stderr] = $this->check($this->withTopmost($version, "### Changed\n\n" . $bullet));
-
-        self::assertSame(0, $exit, $stderr);
-    }
-
-    #[Test]
-    public function aCodeSpanOverALineBreakIsCode(): void
-    {
-        $body = "### Changed\n\n- Entries quote the `old\n  breaking` word as code.\n";
-
-        [$exit, $stderr] = $this->check($this->withTopmost('0.55.2', $body));
-
-        self::assertSame(0, $exit, $stderr);
     }
 
     #[Test]

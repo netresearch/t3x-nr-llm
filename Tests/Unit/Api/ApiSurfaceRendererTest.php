@@ -29,6 +29,7 @@ use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\CountableBase;
 use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\ExtendingPort;
 use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\FinalConcreteBase;
 use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\FinalRunner;
+use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\FinalRunnerWithDefault;
 use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\FinalRunnerWithOption;
 use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\FinalRunnerWithRequired;
 use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\InheritsForeignConstructor;
@@ -40,6 +41,8 @@ use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\OpenRunner;
 use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\OpenRunnerFinalMethod;
 use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\OpenRunnerFinalMethodWithOption;
 use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\OpenRunnerWithOption;
+use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\RunnerEnum;
+use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\RunnerEnumWithOption;
 use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\RunnerPort;
 use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\RunnerPortWithOption;
 use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\StandalonePort;
@@ -472,6 +475,29 @@ final class ApiSurfaceRendererTest extends TestCase
 
         self::assertSame('breaking', $diff->verdict());
         self::assertSame(OpenRunnerWithOption::class . ' :: method run', $diff->changed[0]['entry']);
+        // The report must not call the change it lists as breaking harmless.
+        self::assertStringNotContainsString('breaks nobody', $diff->describe());
+        self::assertStringContainsString('still break every override', $diff->describe());
+    }
+
+    #[Test]
+    public function anOptionalParameterOnAnEnumMethodIsAdditive(): void
+    {
+        $diff = $this->diffBetween(RunnerEnum::class, RunnerEnumWithOption::class);
+
+        self::assertSame('additive', $diff->verdict());
+    }
+
+    #[Test]
+    public function aParameterThatGainsADefaultOnAFinalClassMethodIsAdditive(): void
+    {
+        $diff = $this->diffBetween(FinalRunner::class, FinalRunnerWithDefault::class);
+
+        self::assertSame('additive', $diff->verdict());
+        self::assertSame('method run(string $a = …): string', $diff->widened[0]['now']);
+        self::assertStringContainsString('widened (additive):', $diff->describe());
+        self::assertStringNotContainsString('widened header', $diff->describe());
+        self::assertStringNotContainsString('no existing signature changed and', $diff->describe());
     }
 
     #[Test]

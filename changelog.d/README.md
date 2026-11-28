@@ -28,11 +28,10 @@ that section conflict as soon as one of them merges; two fragment files do not.
   `- **BREAKING: Foo::bar() is removed.** Call Foo::baz() instead.`). During 0.x that bullet
   is what lets a release raise the middle version number, and
   `composer ci:test:changelog:sections` refuses a release whose middle number
-  disagrees with it (`Documentation/Api/Stability.rst`). Anywhere else in a
-  fragment the word `breaking` (any case, outside inline code and fenced code)
-  is refused, `**Breaking:**`, a nested bullet, a second occurrence on the
-  marker line and prose such as "not a `breaking` change" included: reword the
-  line or quote the word as inline code.
+  disagrees with it (`Documentation/Api/Stability.rst`). Anywhere else in a fragment the word `breaking` (any case) is refused, inline
+  code and fenced code included: `**Breaking:**`, a nested bullet, a second
+  occurrence on the marker line, the word quoted as code and prose such as
+  "not a breaking change". Write the marker or reword the line.
 
 `composer ci:test:changelog` checks the names and contents.
 

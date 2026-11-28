@@ -119,7 +119,7 @@ a new concrete method or a property of a class, a new constant, an abstract
 class made concrete, a final class made non-final, an abstract method given
 a body, an interface a class now implements without leaving methods open,
 trailing parameters with a default value on a constructor, on a method of a
-``final`` class or on a ``final`` method) is regenerated and noted in an
+``final`` class or an enum, or on a ``final`` method) is regenerated and noted in an
 ``added`` changelog fragment. The rule for optional parameters follows
 roave/backward-compatibility-check: no caller breaks, and nothing can
 override such a member with the old signature. On any other method an added
@@ -134,8 +134,8 @@ at :ref:`api-deprecation`:
 - a new method on an existing ``@api`` interface — it breaks every
   implementation outside this extension, whether or not the interface is
   marked as an extension point,
-- a new abstract method on an existing ``@api`` abstract class, public or
-  protected, declared there or left open from a parent or an interface — it
+- a new abstract method on an existing ``@api`` abstract class or trait,
+  public, protected or (on a trait) private, declared there or left open from a parent or an interface — it
   breaks every subclass outside this extension (the snapshot marks the class
   ``abstract class`` and the method ``method abstract``),
 - a new case of an existing ``@api`` enum — it breaks every exhaustive
@@ -182,10 +182,10 @@ number *y* the role of minor and patch together.
 - A release that raises x carries at least one top-level CHANGELOG bullet
   that opens with ``- **BREAKING`` (upper case, followed by no letter, digit
   or underscore) and says what a consumer has to change. A release that
-  keeps x carries none. The word may stand only there, once: every other
-  occurrence, in any case and form (``**Breaking:**``, a nested bullet,
-  prose such as "not a breaking change"), is refused unless it is quoted as
-  inline code.
+  keeps x carries none. The word may stand only there, once: every other occurrence, in any case
+  and form (``**Breaking:**``, a nested bullet, the word quoted as inline
+  code or inside fenced code, prose such as "not a breaking change"), is
+  refused.
 
 The reason is Composer's caret on a 0.x version: ``^0.54`` admits 0.54.*
 and refuses 0.55.0. Every rise of x therefore forces each extension that
@@ -202,9 +202,8 @@ raises it by more than one or to a last number other than 0, one that keeps
 x with such a bullet, and any ``## `` heading (older ones included) other
 than ``## [Unreleased]`` and ``## [N.N.N]``, such as ``## [v0.56.0]``,
 ``## [0.56.0-rc.1]`` or ``## 0.56.0``. In those sections, in
-``[Unreleased]`` and in ``changelog.d/`` fragments it refuses every
-occurrence of the word "breaking" outside inline code and fenced code that
-is not the one marker of a marker line. Whether a change is
+``[Unreleased]`` and in ``changelog.d/`` fragments it refuses every occurrence of the word "breaking", inline code and fenced
+code included, that is not the one marker of a marker line. Whether a change is
 breaking stays the release author's decision: the check reads the
 CHANGELOG, not the API diff.
 

@@ -61,15 +61,15 @@ The rendered `@api` surface — constructors included — is frozen in
 failure: **additive** (a new class, interface or enum, a new concrete method or
 a property of a class, a new constant, an abstract class made concrete, a
 final class made non-final, an abstract method given a body, trailing
-parameters with a default value on a constructor, a method of a `final` class
-or a `final` method, an interface a class now implements without
+parameters with a default value on a constructor, a method of a `final` class or an
+enum, or a `final` method, an interface a class now implements without
 leaving methods open) means
 regenerate the file and note it in an `added` fragment; **breaking** (anything
 removed or changed, a new required parameter, a new optional one on an
 overridable, interface or abstract method, a class or method made `final` and a changed
 `extends` or a removed
-`implements` included, a new method on an `@api` interface, a new public or
-protected abstract method on an `@api` abstract class, a new case of an `@api`
+`implements` included, a new method on an `@api` interface, a new public,
+protected or (on a trait) private abstract method on an `@api` abstract class or trait, a new case of an `@api`
 enum) means stop and decide; **check by hand** (a vanished protected or private
 abstract method, a third-party interface added to an abstract class) means read the
 class, since the snapshot cannot tell a body from a deletion or see the
@@ -169,11 +169,11 @@ A breaking change gets a top-level bullet that opens with `- **BREAKING`
 (upper case, then no letter, digit or underscore) and says what a consumer has
 to change, in whichever fragment section fits (often `changed`, `removed` or
 `upgrading`). In a fragment, in `[Unreleased]` and in a release after 0.55.1
-the word `breaking` (any case, outside inline code and fenced code) may stand
-only there, once, as that marker; `composer ci:test:changelog:sections` refuses
-every other occurrence, `**Breaking:**`, a nested bullet and prose such as
-"not a `breaking` change" included. Reword such a line or quote the word as
-inline code. Breaking means a breaking
+the word `breaking` (any case) may stand only there, once, as that marker;
+`composer ci:test:changelog:sections` refuses every other occurrence, inline
+code and fenced code included: `**Breaking:**`, a nested bullet, the word
+quoted as code and prose such as "not a breaking change". Write the marker or
+reword the line. Breaking means a breaking
 diff of `Tests/Unit/Api/api-surface.txt` (a new method on an `@api` interface,
 a new abstract method on an `@api` abstract class and a new case of an `@api`
 enum included) or a behaviour change consumers

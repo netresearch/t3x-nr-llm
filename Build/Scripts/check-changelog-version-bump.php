@@ -30,11 +30,12 @@ declare(strict_types=1);
  * A breaking entry is a top-level bullet that opens with `- **BREAKING`,
  * followed by anything but a letter, digit or underscore. One strict rule keeps
  * every variant out: in a judged section, in `[Unreleased]` and in a
- * changelog.d/ fragment the word "breaking" (any case, outside inline code and
- * fenced code) may stand only there, once, as the marker. Any other occurrence
- * is refused, prose such as "not a breaking change" included; the author
- * rewords it or quotes the word as inline code. An earlier net of lookalike
- * patterns missed a new variant in two review rounds in a row.
+ * changelog.d/ fragment the word "breaking" (any case, not preceded by a letter
+ * or digit) may stand only there, once, as the marker. Inline code and fenced
+ * code are no exception: every other occurrence is refused, so an entry cannot
+ * even name a `breaking` verdict as code and has to reword it. Earlier rules
+ * that exempted code or bold forms let a new variant through in three review
+ * rounds; this one needs no parsing.
  *
  * What is breaking is decided by the author: a breaking diff of
  * Tests/Unit/Api/api-surface.txt (a new method on an @api interface or abstract
@@ -58,11 +59,8 @@ const MARKER = '- **BREAKING';
 /** The marker, followed by anything but a letter, digit or underscore. */
 const MARKER_LINE = '/^- \*\*BREAKING(?![A-Za-z0-9_])/';
 
-/** An inline code span. */
-const CODE_SPAN = '/`[^`]*`/';
-
-/** The word the strict rule looks for, in any case. */
-const WORD = '/breaking/i';
+/** The word the strict rule looks for, in any case, not inside a longer word. */
+const WORD = '/(?<![A-Za-z0-9])breaking/i';
 
 const PLAIN_VERSION = '/^(\d+)\.(\d+)\.(\d+)$/';
 
@@ -75,8 +73,8 @@ if (!is_readable($path)) {
 
 /**
  * The lines of $text outside fenced code blocks (``` or ~~~), keyed by their
- * 0-based index in $text. An example of the format inside a fence is neither
- * a marker nor a lookalike.
+ * 0-based index in $text. An example of the format inside a fence marks
+ * nothing.
  *
  * @return array<int, string>
  */
@@ -104,107 +102,28 @@ function proseLines(string $text): array
 }
 
 /**
- * The prose lines of $text with inline code blanked, keyed like proseLines().
- *
- * A code span may cross a line break, so the lines of each bullet or
- * paragraph are joined before the spans are blanked; a blanked span keeps its
- * line breaks, so every line keeps its number.
- *
- * @return array<int, string>
- */
-function blankedProseLines(string $text): array
-{
-    $blocks  = [];
-    $current = [];
-    $last    = null;
-    foreach (proseLines($text) as $i => $line) {
-        $startsBlock = trim($line) === ''
-            || preg_match('/^\s*(?:[-*+]|\d+\.)\s|^#/', $line) === 1
-            || ($last !== null && $i !== $last + 1);
-        if ($startsBlock && $current !== []) {
-            $blocks[] = $current;
-            $current  = [];
-        }
-
-        if (trim($line) !== '') {
-            $current[$i] = $line;
-        }
-
-        $last = $i;
-    }
-
-    if ($current !== []) {
-        $blocks[] = $current;
-    }
-
-    $blanked = [];
-    foreach ($blocks as $block) {
-        $joined = (string) preg_replace_callback(
-            CODE_SPAN,
-            static fn (array $m): string => (string) preg_replace('/[^\n]/', ' ', $m[0]),
-            implode("\n", $block),
-        );
-        $lines = explode("\n", $joined);
-        foreach (array_keys($block) as $n => $i) {
-            $blanked[$i] = $lines[$n];
-        }
-    }
-
-    ksort($blanked);
-
-    return $blanked;
-}
-
-/**
  * Line numbers (1-based, counted from $firstLine) of every line where the word
- * "breaking" stands anywhere but as the one marker of a marker line.
- *
- * Inline code is blanked first, also inside the opening bold run, so a text
- * that quotes the word as `breaking` is allowed. One exception: a top-level
- * bullet whose opening bold run holds nothing but that quoted word and
- * punctuation (`- **`BREAKING`:**`) is a quoted marker and refused, since its
- * author meant to mark a break.
+ * "breaking" stands anywhere but as the one marker of a marker line. Every
+ * line counts, inline code and fenced code included.
  *
  * @return list<int>
  */
 function lookalikeLines(string $text, int $firstLine = 1): array
 {
-    $raw   = proseLines($text);
     $lines = [];
-    foreach (blankedProseLines($text) as $i => $prose) {
-        if (isQuotedMarker($raw[$i])) {
-            $lines[] = $firstLine + $i;
-
-            continue;
-        }
-
-        $count = preg_match_all(WORD, $prose, $hits, PREG_OFFSET_CAPTURE);
+    foreach (explode("\n", $text) as $i => $line) {
+        $count = preg_match_all(WORD, $line, $hits, PREG_OFFSET_CAPTURE);
         if ($count === 0) {
             continue;
         }
 
-        $onlyTheMarker = $count === 1 && $hits[0][0][1] === 4 && preg_match(MARKER_LINE, $prose) === 1;
+        $onlyTheMarker = $count === 1 && $hits[0][0][1] === 4 && preg_match(MARKER_LINE, $line) === 1;
         if (!$onlyTheMarker) {
             $lines[] = $firstLine + $i;
         }
     }
 
     return $lines;
-}
-
-/**
- * True for a top-level bullet whose opening bold run is only code spans, at
- * least one of them holding the word, and punctuation or whitespace.
- */
-function isQuotedMarker(string $line): bool
-{
-    if (preg_match('/^- \*\*(.*?)\*\*/', $line, $bold) !== 1 || preg_match_all(CODE_SPAN, $bold[1], $spans) === 0) {
-        return false;
-    }
-
-    $outside = (string) preg_replace(CODE_SPAN, '', $bold[1]);
-
-    return preg_match('/^[\p{P}\s]*$/u', $outside) === 1 && preg_match(WORD, implode(' ', $spans[0])) === 1;
 }
 
 function hasMarker(string $section): bool
@@ -233,9 +152,7 @@ $problems = [];
 $lookalike = static function (string $where, string $text, int $firstLine = 1) use (&$problems): void {
     foreach (lookalikeLines($text, $firstLine) as $line) {
         $problems[] = sprintf(
-            '  %s  line %d: the word "breaking" is only allowed on a marker line: a top-level bullet that'
-            . ' opens with `%s` (upper case, then no letter, digit or underscore), once — reword the'
-            . ' line or quote the word as inline code',
+            "  %s  line %d: the word 'breaking' is only allowed on a `%s` marker line; write the marker or reword",
             $where,
             $line,
             MARKER,

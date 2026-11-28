@@ -27,13 +27,17 @@ use ReflectionClass;
  *   implementation outside nr_llm lacks it) and a new case of an existing
  *   enum (every exhaustive `match` without a default arm fails on it).
  * - **removed** — gone. Every caller that used it breaks.
- * - **changed** — same member, different signature. Includes a widened
- *   constructor, which is the case the snapshot missed entirely before it
- *   recorded constructors at all, and a class or method made `final`.
+ * - **changed** — same member, different signature: a constructor or
+ *   method that gained a required parameter (the constructor is the case the
+ *   snapshot missed entirely before it recorded constructors at all), an
+ *   optional parameter on a member that can be overridden or implemented, a
+ *   class or method made `final`.
  * - **widened** — a change that breaks nobody: an abstract class made
- *   concrete, a final class made non-final, trailing optional parameters on
- *   a constructor, a method of a final class or a final method, an abstract method given a body, an interface added to
- *   `implements` whose methods are rendered.
+ *   concrete, a final class made non-final, an abstract method given a body,
+ *   an interface added to `implements` whose methods are rendered, and on a
+ *   member nothing can override (a constructor, a method of a final class or
+ *   an enum, a final method) a trailing parameter with a default or a
+ *   parameter that gained one.
  * - **check by hand** — what the snapshot cannot classify: a vanished
  *   protected or private abstract method (concrete ones are not rendered, so a
  *   body and a deletion look the same) and an interface from outside nr_llm
@@ -63,8 +67,8 @@ final readonly class ApiSurfaceDiff
      * @param list<string>                                         $removed
      * @param list<array{entry: string, was: string, now: string}> $changed
      * @param list<string>                                         $addedToContracts the part of $added that breaks implementations or exhaustive matches (interface methods, abstract methods, enum cases)
-     * @param list<array{entry: string, was: string, now: string}> $widened          changes that break nobody: an abstract class made concrete, an interface added to `implements`, an abstract method given a body
-     * @param list<string>                                         $checkByHand      changes the snapshot cannot classify: a vanished protected abstract method (given a body or deleted), a third-party interface added to an abstract class (its open methods are not rendered)
+     * @param list<array{entry: string, was: string, now: string}> $widened          changes that break nobody: an abstract class made concrete, a final class made non-final, an interface added to `implements`, an abstract method given a body, an optional parameter on a member nothing can override
+     * @param list<string>                                         $checkByHand      changes the snapshot cannot classify: a vanished protected or private abstract method (given a body or deleted), a third-party interface added to an abstract class (its open methods are not rendered)
      */
     private function __construct(
         public array $added,
@@ -228,13 +232,14 @@ final readonly class ApiSurfaceDiff
         if ($this->needsCheckByHand()) {
             $sections[] = strtoupper($this->verdict()) . ' — ' . $counts . '. The snapshot cannot tell '
                 . 'whether the entries below break a subclass.';
-            $sections[] = 'What to do: read the class. A protected abstract method that now has a body breaks '
-                . 'nobody; a deleted one, or an interface whose methods a subclass now has to implement, is '
+            $sections[] = 'What to do: read the class or trait. A protected or private abstract method that '
+                . 'now has a body breaks nobody; a deleted one, or an interface whose methods a subclass now has to implement, is '
                 . 'breaking and needs a changelog.d/ fragment whose top-level bullet opens with `- **BREAKING`. '
                 . 'Then regenerate the snapshot.';
         } elseif ($this->isAdditiveOnly()) {
             $sections[] = strtoupper($this->verdict()) . ' — ' . $counts . '. Nothing was removed, '
-                . 'no existing signature changed and no contract gained a member, so no caller breaks.';
+                . 'no signature changed in a way a caller, override or implementation notices, and no '
+                . 'contract gained a member, so nothing breaks.';
             $sections[] = 'What to do: regenerate the snapshot (delete Tests/Unit/Api/api-surface.txt, '
                 . 'run the unit suite twice) and note the addition in a changelog.d/<branch-slug>.added.md '
                 . 'fragment. The release that ships it raises only the last version number.';
@@ -286,7 +291,7 @@ final readonly class ApiSurfaceDiff
                 $lines[] = $entry['entry'] . "\n        was: " . $entry['was'] . "\n        now: " . $entry['now'];
             }
 
-            $sections[] = $this->bucket('widened header (additive)', '+', $lines);
+            $sections[] = $this->bucket('widened (additive)', '+', $lines);
         }
 
         return implode("\n\n", $sections);
@@ -305,9 +310,10 @@ final readonly class ApiSurfaceDiff
             return [$lead . $contractSentence];
         }
 
-        $sections = [$lead . 'A removed line breaks every caller that used it. A changed one may or may '
-            . 'not: an added OPTIONAL parameter breaks nobody, an added required one breaks every call. '
-            . 'Read the was/now pair below — the rendering marks an optional parameter with " = …".'];
+        $sections = [$lead . 'A removed line breaks every caller that used it. A changed one breaks too: '
+            . 'an added required parameter breaks every call, and an added optional one (marked " = …") '
+            . 'would still break every override or implementation of the members listed as changed. '
+            . 'Optional parameters on members nothing can override are listed as widened instead.'];
         if ($this->addedToContracts !== []) {
             $sections[] = $contractSentence;
         }
@@ -369,16 +375,18 @@ final readonly class ApiSurfaceDiff
     }
 
     /**
-     * True when a member only gained trailing parameters with a default value
-     * and nothing can override it: a constructor, a method of a final class
-     * or a final method. No call breaks, and no override or implementation
-     * can have the old signature. On an overridable method, an interface
-     * method or an abstract one the same change breaks every override.
+     * True when a member only gained trailing parameters with a default value,
+     * or defaults for parameters it had, and nothing can override it: a
+     * constructor, a method of a final class or an enum (an enum cannot be
+     * extended) or a final method. No call breaks, and no override or
+     * implementation can have the old signature. On an overridable method, an
+     * interface method or an abstract one the same change breaks every
+     * override.
      */
     private static function isOptionalParameterWidening(string $header, string $key, string $was, string $now): bool
     {
         $overridable = $key !== 'constructor'
-            && self::headerParts($header)['kind'] !== 'final class'
+            && !in_array(self::headerParts($header)['kind'], ['final class', 'enum'], true)
             && !str_starts_with($now, 'method final ');
         if ($overridable) {
             return false;
@@ -390,11 +398,20 @@ final readonly class ApiSurfaceDiff
             return false;
         }
 
+        if (count($after['parameters']) < count($before['parameters'])) {
+            return false;
+        }
+
+        foreach ($before['parameters'] as $i => $parameter) {
+            $kept = $after['parameters'][$i];
+            if ($kept !== $parameter && $kept !== $parameter . ' = …') {
+                return false;
+            }
+        }
+
         $added = array_slice($after['parameters'], count($before['parameters']));
 
-        return $added !== []
-            && array_slice($after['parameters'], 0, count($before['parameters'])) === $before['parameters']
-            && array_filter($added, static fn (string $p): bool => !str_ends_with($p, ' = …')) === [];
+        return array_filter($added, static fn (string $p): bool => !str_ends_with($p, ' = …')) === [];
     }
 
     /**
