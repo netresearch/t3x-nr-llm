@@ -40,7 +40,7 @@ flowchart LR
 | Relation | Target | Evidence file | Evidence text | Status |
 |---|---|---|---|---|
 | `records` | [Agent run](agent-run.md) | `Classes/Service/Tool/ToolLoopService.php` | `$event = new AfterAiRecordWrittenEvent(` | asserted |
-| `partOf` | [Public API](public-api.md) | `Tests/Unit/Api/api-surface.txt` | `Netresearch\NrLlm\Event\AfterAiRecordWrittenEvent (class)` | asserted |
+| `partOf` | [Public API](public-api.md) | `Tests/Unit/Api/api-surface.txt` | `Netresearch\NrLlm\Event\AfterAiRecordWrittenEvent (final class)` | asserted |
 | `implementedBy` | `Classes/EventListener/MarkAiWrittenRecord.php` | `Classes/EventListener/MarkAiWrittenRecord.php` | `public const FIELD = 'tx_nrllm_ai_written';` | asserted |
 | `verifiedBy` | `Tests/Functional/EventListener/MarkAiWrittenRecordTest.php` | `Tests/Functional/EventListener/MarkAiWrittenRecordTest.php` | `class MarkAiWrittenRecordTest` | asserted |
 

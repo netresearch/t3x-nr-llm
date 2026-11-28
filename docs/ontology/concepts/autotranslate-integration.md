@@ -36,7 +36,7 @@ flowchart LR
 | Relation | Target | Evidence file | Evidence text | Status |
 |---|---|---|---|---|
 | `uses` | [LLM service](llm-service.md) | `Classes/Integration/Autotranslate/AutotranslateTranslator.php` | `private readonly TranslationServiceInterface $translationService,` | asserted |
-| `partOf` | [Public API](public-api.md) | `Tests/Unit/Api/api-surface.txt` | `Netresearch\NrLlm\Integration\Autotranslate\AutotranslateTranslator (class)` | asserted |
+| `partOf` | [Public API](public-api.md) | `Tests/Unit/Api/api-surface.txt` | `Netresearch\NrLlm\Integration\Autotranslate\AutotranslateTranslator (final class)` | asserted |
 | `implementedBy` | `Classes/Integration/Autotranslate/AutotranslateTranslator.php` | `Classes/Integration/Autotranslate/AutotranslateTranslator.php` | `final class AutotranslateTranslator extends Translator` | asserted |
 | `verifiedBy` | `Tests/Unit/Integration/Autotranslate/AutotranslateTranslatorTest.php` | `Tests/Unit/Integration/Autotranslate/AutotranslateTranslatorTest.php` | `class AutotranslateTranslatorTest` | asserted |
 
