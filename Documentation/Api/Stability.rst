@@ -118,7 +118,8 @@ like a deleted method. An **additive** diff (a new class, interface or enum,
 a new concrete method or a property of a class, a new constant, an abstract
 class made concrete, a final class made non-final, an abstract method given
 a body, an interface a class now implements without leaving methods open,
-trailing parameters with a default value on a constructor, on a method of a
+trailing parameters with a default value or a parameter that gains a
+default on a constructor, on a method of a
 ``final`` class or an enum, or on a ``final`` method) is regenerated and noted in an
 ``added`` changelog fragment. The rule for optional parameters follows
 roave/backward-compatibility-check: no caller breaks, and nothing can

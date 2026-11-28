@@ -60,8 +60,8 @@ The rendered `@api` surface — constructors included — is frozen in
 `Tests/Unit/Api/api-surface.txt`. The snapshot test classifies its own
 failure: **additive** (a new class, interface or enum, a new concrete method or
 a property of a class, a new constant, an abstract class made concrete, a
-final class made non-final, an abstract method given a body, trailing
-parameters with a default value on a constructor, a method of a `final` class or an
+final class made non-final, an abstract method given a body, trailing parameters with a default value or a parameter that gains a
+default on a constructor, a method of a `final` class or an
 enum, or a `final` method, an interface a class now implements without
 leaving methods open) means
 regenerate the file and note it in an `added` fragment; **breaking** (anything

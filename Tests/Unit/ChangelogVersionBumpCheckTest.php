@@ -272,18 +272,32 @@ final class ChangelogVersionBumpCheckTest extends AbstractUnitTestCase
 
     #[Test]
     #[DataProvider('fences')]
-    public function aMarkerInsideAFencedCodeBlockIsNoMarker(string $fence): void
+    public function aMarkerInsideAFencedCodeBlockIsRefused(string $fence): void
     {
-        // An exact marker line is allowed anywhere, but inside a fence it
-        // marks nothing.
+        // Inside a fence even an exact marker line marks nothing, so it is
+        // refused like any other occurrence of the word.
         $fenced = "### Changed\n\n- An example of the format:\n\n  " . $fence . "markdown\n" . self::BREAKING . $fence . "\n";
 
         [$patch, $patchErr]   = $this->check($this->withTopmost('0.55.2', $fenced));
         [$middle, $middleErr] = $this->check($this->withTopmost('0.56.0', $fenced));
 
-        self::assertSame(0, $patch, $patchErr);
+        self::assertSame(1, $patch);
+        self::assertStringContainsString('[0.55.2]  line 12:', $patchErr);
         self::assertSame(1, $middle);
         self::assertStringContainsString('[0.56.0]  raises the middle number', $middleErr);
+    }
+
+    #[Test]
+    public function anUnclosedFenceDoesNotHideAMarker(string $fence = '```'): void
+    {
+        // A fence left open swallows the rest of the section. The marker
+        // after it is refused rather than silently ignored.
+        $body = "### Changed\n\n- An example:\n\n  " . $fence . "\n  x\n\n" . self::BREAKING;
+
+        [$exit, $stderr] = $this->check($this->withTopmost('0.55.2', $body));
+
+        self::assertSame(1, $exit);
+        self::assertStringContainsString("the word 'breaking' is only allowed on a `- **BREAKING` marker line", $stderr);
     }
 
     #[Test]

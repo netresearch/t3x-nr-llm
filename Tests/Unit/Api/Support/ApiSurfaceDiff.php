@@ -21,11 +21,13 @@ use ReflectionClass;
  * to decide something, or does the snapshot not know?
  *
  * - **added** — a class, method, property, constant or enum case that was
- *   not there before. Additive; existing callers keep compiling. Two
+ *   not there before. Additive; existing callers keep compiling. Three
  *   additions are breaking all the same and are listed in
  *   `addedToContracts`: a new method on an existing interface (every
- *   implementation outside nr_llm lacks it) and a new case of an existing
- *   enum (every exhaustive `match` without a default arm fails on it).
+ *   implementation outside nr_llm lacks it), a new abstract method on an
+ *   abstract class or trait (every subclass or user lacks it) and a new case
+ *   of an existing enum (every exhaustive `match` without a default arm fails
+ *   on it).
  * - **removed** — gone. Every caller that used it breaks.
  * - **changed** — same member, different signature: a constructor or
  *   method that gained a required parameter (the constructor is the case the
@@ -117,7 +119,7 @@ final readonly class ApiSurfaceDiff
                         . ' — an abstract class leaves the methods of an interface from outside nr_llm or PHP'
                         . ' unrendered, so the snapshot cannot tell whether subclasses now have to implement any';
                 } elseif ($before[$fqcn][$key] !== $line && (($key === self::DECLARATION_KEY && self::isWidening($before[$fqcn][$key], $line)) || $onlyLostAbstract
-                    || self::isOptionalParameterWidening($members[self::DECLARATION_KEY] ?? '', $key, $before[$fqcn][$key], $line))) {
+                    || self::isOptionalParameterWidening($before[$fqcn][self::DECLARATION_KEY] ?? '', $key, $before[$fqcn][$key], $line))) {
                     $widened[] = ['entry' => $fqcn . ' :: ' . $key, 'was' => $before[$fqcn][$key], 'now' => $line];
                 } elseif ($before[$fqcn][$key] !== $line) {
                     $changed[] = [
@@ -251,10 +253,10 @@ final readonly class ApiSurfaceDiff
                 . 'remove later — and write a changelog.d/ fragment whose top-level bullet opens '
                 . 'with `- **BREAKING` and says what a consumer has to change, before you regenerate the '
                 . 'snapshot. During 0.x the release that ships it raises the middle version number '
-                . '(Documentation/Api/Stability.rst). Trailing optional parameters on a constructor, '
-                . 'a method of a final class or a final method are already reported as widened; on '
-                . 'any other method they break every override, and on an interface method every '
-                . 'implementation. '
+                . '(Documentation/Api/Stability.rst). Trailing optional parameters, and parameters '
+                . 'that gain a default, on a constructor, a method of a final class or an enum, or a '
+                . 'final method are already reported as widened; on any other method they break every '
+                . 'override, and on an interface method every implementation. '
                 . 'Documentation/Api/Stability.rst lists what is out of '
                 . 'contract; a constructor of a service you only ever obtain from the DI container '
                 . 'is, but it is still recorded here so a widened one cannot land unread.';
@@ -381,13 +383,16 @@ final readonly class ApiSurfaceDiff
      * extended) or a final method. No call breaks, and no override or
      * implementation can have the old signature. On an overridable method, an
      * interface method or an abstract one the same change breaks every
-     * override.
+     * override. Whether anything could override the member is read from the
+     * OLD header and line: what matters is whether an override with the old
+     * signature can exist, so a class made non-final in the same release
+     * still counts as final here.
      */
-    private static function isOptionalParameterWidening(string $header, string $key, string $was, string $now): bool
+    private static function isOptionalParameterWidening(string $headerBefore, string $key, string $was, string $now): bool
     {
         $overridable = $key !== 'constructor'
-            && !in_array(self::headerParts($header)['kind'], ['final class', 'enum'], true)
-            && !str_starts_with($now, 'method final ');
+            && !in_array(self::headerParts($headerBefore)['kind'], ['final class', 'enum'], true)
+            && !str_starts_with($was, 'method final ');
         if ($overridable) {
             return false;
         }

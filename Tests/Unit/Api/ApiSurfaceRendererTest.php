@@ -481,6 +481,17 @@ final class ApiSurfaceRendererTest extends TestCase
     }
 
     #[Test]
+    public function aClassMadeNonFinalThatGainsAnOptionalParameterIsAdditive(): void
+    {
+        // Before this release nothing could override run(), so no override
+        // with the old signature exists.
+        $diff = $this->diffBetween(FinalRunner::class, OpenRunnerWithOption::class);
+
+        self::assertSame('additive', $diff->verdict());
+        self::assertSame([], $diff->changed);
+    }
+
+    #[Test]
     public function anOptionalParameterOnAnEnumMethodIsAdditive(): void
     {
         $diff = $this->diffBetween(RunnerEnum::class, RunnerEnumWithOption::class);

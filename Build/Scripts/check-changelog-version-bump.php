@@ -32,8 +32,9 @@ declare(strict_types=1);
  * every variant out: in a judged section, in `[Unreleased]` and in a
  * changelog.d/ fragment the word "breaking" (any case, not preceded by a letter
  * or digit) may stand only there, once, as the marker. Inline code and fenced
- * code are no exception: every other occurrence is refused, so an entry cannot
- * even name a `breaking` verdict as code and has to reword it. Earlier rules
+ * code are no exception; inside a fence even an exact marker line is refused,
+ * since it marks nothing there. So an entry cannot even name a `breaking`
+ * verdict as code and has to reword it. Earlier rules
  * that exempted code or bold forms let a new variant through in three review
  * rounds; this one needs no parsing.
  *
@@ -104,12 +105,15 @@ function proseLines(string $text): array
 /**
  * Line numbers (1-based, counted from $firstLine) of every line where the word
  * "breaking" stands anywhere but as the one marker of a marker line. Every
- * line counts, inline code and fenced code included.
+ * line counts, inline code included. Inside a fenced code block even an exact
+ * marker line is refused: it marks nothing there, and a fence left open would
+ * otherwise hide a real marker.
  *
  * @return list<int>
  */
 function lookalikeLines(string $text, int $firstLine = 1): array
 {
+    $prose = proseLines($text);
     $lines = [];
     foreach (explode("\n", $text) as $i => $line) {
         $count = preg_match_all(WORD, $line, $hits, PREG_OFFSET_CAPTURE);
@@ -117,7 +121,7 @@ function lookalikeLines(string $text, int $firstLine = 1): array
             continue;
         }
 
-        $onlyTheMarker = $count === 1 && $hits[0][0][1] === 4 && preg_match(MARKER_LINE, $line) === 1;
+        $onlyTheMarker = isset($prose[$i]) && $count === 1 && $hits[0][0][1] === 4 && preg_match(MARKER_LINE, $line) === 1;
         if (!$onlyTheMarker) {
             $lines[] = $firstLine + $i;
         }
