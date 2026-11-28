@@ -41,8 +41,10 @@ abstract class AbstractOptions
      *
      * That is what makes a per-call outcome recordable at all. It is also the
      * reason this is not a return value: {@see CompletionResponse} is frozen
-     * (Tests/Unit/Api/api-surface.txt), so growing it would be a breaking
-     * change, while an option is additive.
+     * (Tests/Unit/Api/api-surface.txt). It is final, so an optional
+     * constructor parameter or property would be additive too, but every
+     * provider builds one and would have to fill it; an option needs no
+     * provider change.
      *
      * Like the idempotency key it is deliberately kept out of
      * {@see self::toArray()} and never reaches a provider.
