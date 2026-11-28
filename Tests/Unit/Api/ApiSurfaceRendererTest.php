@@ -21,6 +21,7 @@ use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\AbstractBaseWithPublicKind;
 use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\AbstractBaseWithStaticAbstract;
 use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\AddedMethod;
 use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\BackedFixtureEnum;
+use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\ChildPort;
 use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\ConcreteBase;
 use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\ConcreteBaseWithFinalKind;
 use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\ConcreteBaseWithProtectedKind;
@@ -32,6 +33,8 @@ use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\FinalRunner;
 use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\FinalRunnerWithDefault;
 use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\FinalRunnerWithOption;
 use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\FinalRunnerWithRequired;
+use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\ImplementsChildPort;
+use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\ImplementsParentPort;
 use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\InheritsForeignConstructor;
 use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\InheritsOwnConstructor;
 use Netresearch\NrLlm\Tests\Unit\Api\Fixtures\NarrowConstructor;
@@ -294,6 +297,17 @@ final class ApiSurfaceRendererTest extends TestCase
 
         self::assertSame('additive', $diff->verdict());
         self::assertSame(CountableBase::class . ' (class) implements Countable', $diff->widened[0]['now']);
+    }
+
+    #[Test]
+    public function aClassThatMovesToAChildInterfaceStaysAdditive(): void
+    {
+        // The header lists only the direct interfaces, so ParentPort leaves
+        // the line although the class still implements it through ChildPort.
+        $diff = $this->diffBetween(ImplementsParentPort::class, ImplementsChildPort::class);
+
+        self::assertSame('additive', $diff->verdict());
+        self::assertSame(ImplementsChildPort::class . ' (class) implements ' . ChildPort::class, $diff->widened[0]['now']);
     }
 
     #[Test]

@@ -508,7 +508,32 @@ final readonly class ApiSurfaceDiff
 
         return $kindOk
             && $before['extends'] === $after['extends']
-            && array_diff($before['implements'], $after['implements']) === [];
+            && self::keepsInterfaces($before['implements'], $after['implements']);
+    }
+
+    /**
+     * True when every interface the old header listed is still implemented:
+     * listed again, or extended by an interface the new header lists. The
+     * header names only direct interfaces, so moving from `GuardrailInterface`
+     * to `ContextualGuardrailInterface` (which extends it) drops the parent
+     * from the line without dropping it from the class.
+     *
+     * @param list<string> $before
+     * @param list<string> $after
+     */
+    private static function keepsInterfaces(array $before, array $after): bool
+    {
+        foreach (array_diff($before, $after) as $gone) {
+            $kept = array_filter(
+                $after,
+                static fn (string $name): bool => interface_exists($name) && is_subclass_of($name, $gone),
+            );
+            if ($kept === []) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
