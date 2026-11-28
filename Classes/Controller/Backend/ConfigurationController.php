@@ -23,6 +23,7 @@ use Netresearch\NrLlm\Domain\Model\Provider;
 use Netresearch\NrLlm\Domain\Repository\LlmConfigurationRepository;
 use Netresearch\NrLlm\Domain\Repository\ModelRepository;
 use Netresearch\NrLlm\Exception\GuardrailPolicyException;
+use Netresearch\NrLlm\Provider\Claude\ClaudeSamplingSupport;
 use Netresearch\NrLlm\Provider\Contract\DecisionCapableInterface;
 use Netresearch\NrLlm\Provider\Exception\ProviderException;
 use Netresearch\NrLlm\Provider\Exception\ProviderResponseException;
@@ -545,7 +546,9 @@ final class ConfigurationController extends ActionController
         $isReasoning = $this->isReasoningModel($model);
 
         return match ($adapterType) {
-            'anthropic'              => $this->getAnthropicConstraints(),
+            'anthropic' => ClaudeSamplingSupport::acceptsSamplingParameters($model->getModelId())
+                ? $this->getAnthropicConstraints()
+                : $this->getAnthropicNoSamplingConstraints(),
             'gemini'                 => $this->getGeminiConstraints(),
             'openai', 'azure_openai' => $isReasoning
                 ? $this->getOpenAIReasoningConstraints()
@@ -627,6 +630,25 @@ final class ConfigurationController extends ActionController
         return [
             'temperature'       => ['supported' => true, 'min' => 0.0, 'max' => 1.0],
             'top_p'             => ['supported' => true, 'min' => 0.0, 'max' => 1.0, 'hint' => 'Mutually exclusive with temperature'],
+            'frequency_penalty' => ['supported' => false, 'hint' => 'Not supported by Anthropic'],
+            'presence_penalty'  => ['supported' => false, 'hint' => 'Not supported by Anthropic'],
+        ];
+    }
+
+    /**
+     * Constraints for a Claude model that rejects `temperature` and `top_p`
+     * (Claude 4.7 and later, {@see ClaudeSamplingSupport}). The provider leaves
+     * both out of the request, so the form does not offer them.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function getAnthropicNoSamplingConstraints(): array
+    {
+        $hint = 'Not supported by Claude 4.7 and later; guide the model through the prompt';
+
+        return [
+            'temperature'       => ['supported' => false, 'hint' => $hint],
+            'top_p'             => ['supported' => false, 'hint' => $hint],
             'frequency_penalty' => ['supported' => false, 'hint' => 'Not supported by Anthropic'],
             'presence_penalty'  => ['supported' => false, 'hint' => 'Not supported by Anthropic'],
         ];

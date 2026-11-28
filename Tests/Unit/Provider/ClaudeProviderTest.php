@@ -920,6 +920,100 @@ class ClaudeProviderTest extends AbstractUnitTestCase
     }
 
     /**
+     * Claude 4.7 and later answer a non-default `temperature` or `top_p` with
+     * HTTP 400 "`temperature` is deprecated for this model" (#1484). The
+     * reporter's case: a configuration with temperature 0.30 on
+     * `claude-sonnet-5-5`.
+     */
+    #[Test]
+    public function chatCompletionOmitsSamplingParametersForClaudeSonnet55(): void
+    {
+        $payload = $this->captureRequestPayload(
+            static function (ClaudeProvider $s): void {
+                $s->chatCompletion(
+                    [['role' => 'user', 'content' => 'Hello']],
+                    ['model' => 'claude-sonnet-5-5', 'temperature' => 0.30, 'top_p' => 0.9, 'stop_sequences' => ['END']],
+                );
+            },
+        );
+
+        self::assertSame('claude-sonnet-5-5', $payload['model']);
+        self::assertArrayNotHasKey('temperature', $payload);
+        self::assertArrayNotHasKey('top_p', $payload);
+        self::assertSame(['END'], $payload['stop_sequences']);
+    }
+
+    /**
+     * Without a temperature the old code fell through to `top_p`; for a model
+     * that rejects both, neither is sent.
+     */
+    #[Test]
+    public function chatCompletionOmitsTopPForClaude47AndLater(): void
+    {
+        $payload = $this->captureRequestPayload(
+            static function (ClaudeProvider $s): void {
+                $s->chatCompletion(
+                    [['role' => 'user', 'content' => 'Hello']],
+                    ['model' => 'claude-opus-4-7', 'top_p' => 0.9],
+                );
+            },
+        );
+
+        self::assertArrayNotHasKey('temperature', $payload);
+        self::assertArrayNotHasKey('top_p', $payload);
+    }
+
+    #[Test]
+    public function chatCompletionWithToolsOmitsSamplingParametersForClaudeHaiku55(): void
+    {
+        $payload = $this->captureChatPayload(
+            ['model' => 'claude-haiku-5-5', 'temperature' => 0.3, 'stop_sequences' => ['STOP']],
+            [ToolSpec::fromArray(['type' => 'function', 'function' => ['name' => 'test', 'description' => 'Test', 'parameters' => []]])],
+        );
+
+        self::assertSame('claude-haiku-5-5', $payload['model']);
+        self::assertArrayNotHasKey('temperature', $payload);
+        self::assertArrayNotHasKey('top_p', $payload);
+        self::assertSame(['STOP'], $payload['stop_sequences']);
+    }
+
+    /**
+     * The gate reads the model the payload is sent to, so a request without
+     * `options['model']` is judged by the configured default model.
+     */
+    #[Test]
+    public function chatCompletionOmitsSamplingParametersForAClaude5DefaultModel(): void
+    {
+        $payload = $this->captureRequestPayload(
+            static function (ClaudeProvider $s): void {
+                $s->chatCompletion([['role' => 'user', 'content' => 'Hello']], ['temperature' => 0.3]);
+            },
+            'claude-opus-5-5',
+        );
+
+        self::assertSame('claude-opus-5-5', $payload['model']);
+        self::assertArrayNotHasKey('temperature', $payload);
+    }
+
+    #[Test]
+    public function chatCompletionKeepsTopPForAClaude46Model(): void
+    {
+        $payload = $this->captureRequestPayload(
+            static function (ClaudeProvider $s): void {
+                $s->chatCompletion(
+                    [['role' => 'user', 'content' => 'Hello']],
+                    ['model' => 'claude-sonnet-4-6', 'top_p' => 0.9],
+                );
+            },
+        );
+
+        self::assertArrayNotHasKey('temperature', $payload);
+        self::assertArrayHasKey('top_p', $payload);
+        self::assertIsNumeric($payload['top_p']);
+        self::assertEqualsWithDelta(0.9, (float) $payload['top_p'], 1e-9);
+    }
+
+    /**
      * Assert the (JSON-decoded) payload carries the expected temperature.
      * json_encode() serialises a whole float such as 1.0 as `1`, so the
      * decoded value may be an int — compare numerically after narrowing.
@@ -1566,7 +1660,7 @@ class ClaudeProviderTest extends AbstractUnitTestCase
      *
      * @return array<string, mixed>
      */
-    private function captureRequestPayload(callable $invoke): array
+    private function captureRequestPayload(callable $invoke, string $defaultModel = 'claude-sonnet-4-20250514'): array
     {
         $capturedBody  = null;
         $streamFactory = self::createStub(StreamFactoryInterface::class);
@@ -1590,7 +1684,7 @@ class ClaudeProviderTest extends AbstractUnitTestCase
         );
         $subject->configure([
             'apiKeyIdentifier' => $this->randomApiKey(),
-            'defaultModel'     => 'claude-sonnet-4-20250514',
+            'defaultModel'     => $defaultModel,
             'baseUrl'          => '',
             'timeout'          => 30,
         ]);
@@ -2089,6 +2183,21 @@ class ClaudeProviderTest extends AbstractUnitTestCase
         self::assertTrue($payload['stream']);
         self::assertSame('Be helpful', $payload['system']);
         $this->assertPayloadTemperature($payload, 1.0);
+    }
+
+    #[Test]
+    public function streamChatCompletionOmitsSamplingParametersForClaudeSonnet55(): void
+    {
+        $result = $this->runStreamingCapture(
+            [ChatMessage::user('Hello')],
+            ['model' => 'claude-sonnet-5-5', 'temperature' => 0.3, 'stop_sequences' => ['END']],
+        );
+
+        $payload = $result['payload'];
+        self::assertSame('claude-sonnet-5-5', $payload['model']);
+        self::assertArrayNotHasKey('temperature', $payload);
+        self::assertArrayNotHasKey('top_p', $payload);
+        self::assertSame(['END'], $payload['stop_sequences']);
     }
 
     /**

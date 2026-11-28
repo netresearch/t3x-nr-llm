@@ -982,7 +982,34 @@ final class ConfigurationControllerTest extends TestCase
         self::assertTrue($data['success']);
         $constraints = $this->extractConstraints($data);
         // Anthropic: temperature max is 1.0 (not 2.0), frequency_penalty unsupported
+        self::assertTrue($constraints['temperature']['supported']);
         self::assertEquals(1.0, $constraints['temperature']['max']);
+        self::assertFalse($constraints['frequency_penalty']['supported']);
+        self::assertFalse($constraints['presence_penalty']['supported']);
+    }
+
+    /**
+     * Claude 4.7 and later reject `temperature` and `top_p` (#1484), so the
+     * form offers neither for them.
+     */
+    #[Test]
+    public function getModelConstraintsActionOffersNoSamplingParametersForClaudeSonnet55(): void
+    {
+        $model = $this->createModelWithProvider('anthropic', 'claude-sonnet-5-5');
+
+        $this->modelRepository
+            ->expects(self::once())
+            ->method('findByUid')
+            ->with(1)
+            ->willReturn($model);
+
+        $constraints = $this->extractConstraints($this->decodeJsonResponse(
+            $this->subject->getModelConstraintsAction($this->createRequest(['modelUid' => 1])),
+        ));
+
+        self::assertFalse($constraints['temperature']['supported']);
+        self::assertArrayHasKey('hint', $constraints['temperature']);
+        self::assertFalse($constraints['top_p']['supported']);
         self::assertFalse($constraints['frequency_penalty']['supported']);
         self::assertFalse($constraints['presence_penalty']['supported']);
     }
