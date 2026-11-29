@@ -38,6 +38,9 @@ case "$NRLLM_POPPLER_TEST_MODE" in
             printf "page-one" > "${NRLLM_POPPLER_TEST_PREFIX}-1.png"
         '
         ;;
+    *)
+        # Any other mode renders the two default pages below.
+        ;;
 esac
 printf 'page-two' > "${prefix}-2.png"
 printf 'page-one' > "${prefix}-1.png"

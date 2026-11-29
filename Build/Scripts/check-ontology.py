@@ -41,7 +41,10 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-RESERVED = {"index.md", "log.md"}
+INDEX_FILE = "index.md"
+RELATIONS_HEADING = "# Relations"
+REPO_PREFIX = "repo:"
+RESERVED = {INDEX_FILE, "log.md"}
 REPO_TARGET = {"implementedBy", "verifiedBy"}
 NO_RELATIONS = {"Relation", "Competency Question", "Reference"}
 STATUSES = {"asserted", "hypothesis"}
@@ -55,6 +58,7 @@ ANSWER = re.compile(
 QUERY = re.compile(r"^--(impact|needs) (\S+)$")
 FENCE = re.compile(r"^\s*(```|~~~)")
 ENTRY = re.compile(r"^\* \[[^\]]*\]\(([^)]+\.md)\) - (.*)$")
+ATX_HEADING = re.compile(r"^#{1,6}(\s|$)")
 
 
 @dataclass
@@ -160,7 +164,7 @@ def resolve_target(bundle: Bundle, source: Path, cell: str) -> str:
         and inside(bundle, code.group(1))
         and (bundle.repo / code.group(1)).exists()
     ):
-        return "repo:" + code.group(1)
+        return REPO_PREFIX + code.group(1)
     return ""
 
 
@@ -226,9 +230,9 @@ def read_relations(bundle: Bundle, path: Path, text: str) -> None:
             continue
         if fenced:
             continue
-        if re.match(r"^#{1,6}(\s|$)", line):
+        if ATX_HEADING.match(line):
             in_section_before = in_section
-            in_section = line.strip() == "# Relations"
+            in_section = line.strip() == RELATIONS_HEADING
             rows_seen = 0
             has_section = has_section or in_section
             if in_section_before and re.match(r"^#{2,} ", line):
@@ -307,12 +311,12 @@ def check_links(bundle: Bundle) -> None:
     for path in sorted(bundle.root.rglob("*.md")):
         in_relations = False
         for number, line in body_lines(read(path)):
-            if re.match(r"^#{1,6}(\s|$)", line):
-                in_relations = line.strip() == "# Relations"
+            if ATX_HEADING.match(line):
+                in_relations = line.strip() == RELATIONS_HEADING
                 continue
             if in_relations and line.startswith("|"):
                 continue
-            if path.name == "index.md" and ENTRY.match(line.strip()):
+            if path.name == INDEX_FILE and ENTRY.match(line.strip()):
                 continue
             for href in LINKS.findall(re.sub(r"`[^`]*`", "", line)):
                 if re.match(r"^[a-z][a-z0-9+.-]*:", href) or href.startswith("#"):
@@ -329,7 +333,7 @@ def check_indexes(bundle: Bundle) -> None:
     directories = {p.parent for p in bundle.root.rglob("*.md")} | {bundle.root}
     for directory in sorted(directories):
         if directory != bundle.root:
-            parent_index = directory.parent / "index.md"
+            parent_index = directory.parent / INDEX_FILE
             linked = parent_index.is_file() and any(
                 match
                 and (
@@ -337,7 +341,7 @@ def check_indexes(bundle: Bundle) -> None:
                     if match.group(1).startswith("/")
                     else directory.parent / match.group(1)
                 ).resolve()
-                == (directory / "index.md").resolve()
+                == (directory / INDEX_FILE).resolve()
                 for match in (
                     ENTRY.match(line.strip())
                     for _, line in body_lines(read(parent_index))
@@ -345,9 +349,9 @@ def check_indexes(bundle: Bundle) -> None:
             )
             if not linked:
                 bundle.errors.append(
-                    f"{bundle.shown(directory / 'index.md')}: not listed in {bundle.shown(parent_index)}"
+                    f"{bundle.shown(directory / INDEX_FILE)}: not listed in {bundle.shown(parent_index)}"
                 )
-        index = directory / "index.md"
+        index = directory / INDEX_FILE
         if not index.is_file():
             bundle.errors.append(f"{bundle.shown(index)} does not exist")
             continue
@@ -420,11 +424,11 @@ def load(root: Path, repo: Path) -> Bundle:
             bundle.errors.append(
                 f"{relation.where}: relation {relation.name!r} is not defined in the vocabulary"
             )
-        if relation.name in REPO_TARGET and not relation.target.startswith("repo:"):
+        if relation.name in REPO_TARGET and not relation.target.startswith(REPO_PREFIX):
             bundle.errors.append(
                 f"{relation.where}: {relation.name} needs a path in the repository as its target"
             )
-        external = relation.target.startswith(("repo:", "url:"))
+        external = relation.target.startswith((REPO_PREFIX, "url:"))
         if not external and bundle.types.get(relation.target) in (None, *NO_RELATIONS):
             bundle.errors.append(
                 f"{relation.where}: target {relation.target_cell} is no concept of the bundle"
@@ -453,7 +457,7 @@ def traverse(bundle: Bundle, start: str, needs: bool) -> list[str]:
                 reached = r.target
             else:
                 continue
-            if reached in affected or reached.startswith("repo:"):
+            if reached in affected or reached.startswith(REPO_PREFIX):
                 continue
             step = f"{r.source} {r.name} {r.target}"
             if r.status != "asserted":
@@ -466,7 +470,7 @@ def traverse(bundle: Bundle, start: str, needs: bool) -> list[str]:
         lines.append(concept)
         lines.extend(f"  via {step}" for step in steps)
         lines.extend(
-            f"  test {r.target.removeprefix('repo:')}"
+            f"  test {r.target.removeprefix(REPO_PREFIX)}"
             + ("" if r.status == "asserted" else " (hypothesis)")
             for r in bundle.relations
             if r.source == concept and r.name == "verifiedBy"
@@ -535,7 +539,7 @@ def mermaid_text(text: str) -> str:
 
 
 def mermaid_node(bundle: Bundle, target: str) -> str:
-    if target.startswith("repo:"):
+    if target.startswith(REPO_PREFIX):
         return f'[/"{mermaid_text(target[5:])}"/]'
     if target.startswith("url:"):
         return f'(["{mermaid_text(target[4:])}"])'
@@ -594,7 +598,7 @@ def heading_lines(lines: list[str]) -> list[int]:
     for index, line in enumerate(lines):
         if FENCE.match(line):
             fenced = not fenced
-        elif not fenced and re.match(r"^#{1,6}(\s|$)", line):
+        elif not fenced and ATX_HEADING.match(line):
             found.append(index)
     return found
 
@@ -610,7 +614,7 @@ def with_diagram(text: str, lines: list[str] | None) -> str:
         del rows[start:end]
         headings = heading_lines(rows)
     if lines is not None:
-        relations = [i for i in headings if rows[i].strip() == "# Relations"]
+        relations = [i for i in headings if rows[i].strip() == RELATIONS_HEADING]
         at = relations[0] if relations else len(rows)
         rows[at:at] = neighbours_section(lines)
     return "\n".join(rows)

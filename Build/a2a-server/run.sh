@@ -75,7 +75,8 @@ php_run() {
 }
 
 sql() {
-    docker exec "${P}-db" mariadb -uroot -proot typo3 -e "$1"
+    local statements="$1"
+    docker exec "${P}-db" mariadb -uroot -proot typo3 -e "${statements}"
 }
 
 docker network create "${NETWORK}" >/dev/null
