@@ -754,6 +754,15 @@ services:
   Netresearch\NrLlm\Hook\ModelIdentityChangeHook:
     public: true
 
+  # Measures whether a Claude model record accepts temperature (ADR-330).
+  Netresearch\NrLlm\Provider\Claude\ClaudeSamplingProbe:
+    arguments:
+      $clock: '@nrllm.worker_clock'
+
+  # Runs that probe after a create or an identity change of a model record.
+  Netresearch\NrLlm\Hook\ModelSamplingProbeHook:
+    public: true
+
   # Fetched by the hook only once a field is opted in, because it brings the
   # whole agent runtime with it (ADR-237).
   Netresearch\NrLlm\Service\Agent\FieldFill\FieldFillPlanner:

@@ -198,6 +198,30 @@ sends by it, the configuration form offers no temperature for a reasoning
 model, and the model list shows below the capabilities whether the record
 resolves to a reasoning model and which source decided it.
 
+.. _administration-models-claude-sampling:
+
+Claude models and temperature
+=============================
+
+Claude 4.7 and later refuse ``temperature`` and ``top_p`` with an HTTP 400.
+The extension knows which older Claude models accept them. For every other
+model id, such as a new release or a name your gateway made up, it measures:
+
+*   Saving a model record whose provider has the ``anthropic`` adapter type
+    sends one short test request with ``temperature``, when the record is
+    created or its model id or provider changes. The record form shows the
+    result as a message.
+*   :guilabel:`Test model` sends the same request again after its own test,
+    so you can measure again without editing the record.
+
+The stored answer wins over the built-in list for that record's model id. The
+model list shows below the capabilities whether the record is sent
+``temperature`` and whether a measurement or the built-in list decided it.
+An answer that says nothing about ``temperature``, such as an unknown model
+or an invalid API key, stores nothing and keeps the earlier result. Changing
+the provider's endpoint URL or adapter type forgets the measurements of its
+models. See :ref:`configuration-model-sampling-measurement`.
+
 OpenRouter and Groq have their own adapters, which send ``temperature``
 whatever the profile says. For their models the profile is not applied: a
 discovered OpenRouter profile is shown on the record, read-only, and changes

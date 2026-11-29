@@ -3011,6 +3011,42 @@
                 <source>family default in code</source>
                 <target>Standard der Modellfamilie im Code</target>
             </trans-unit>
+            <trans-unit id="model.sampling.yes">
+                <source>Sends temperature</source>
+                <target>Sendet temperature</target>
+            </trans-unit>
+            <trans-unit id="model.sampling.no">
+                <source>Sends no temperature</source>
+                <target>Sendet kein temperature</target>
+            </trans-unit>
+            <trans-unit id="model.sampling.source.probe">
+                <source>measured</source>
+                <target>gemessen</target>
+            </trans-unit>
+            <trans-unit id="model.sampling.source.table">
+                <source>table in code</source>
+                <target>Tabelle im Code</target>
+            </trans-unit>
+            <trans-unit id="model.sampling.probe.title">
+                <source>Sampling parameters</source>
+                <target>Sampling-Parameter</target>
+            </trans-unit>
+            <trans-unit id="model.sampling.probe.accepted">
+                <source>Model "%s" accepts temperature, so nr_llm sends it.</source>
+                <target>Modell „%s“ akzeptiert temperature, daher sendet nr_llm den Wert.</target>
+            </trans-unit>
+            <trans-unit id="model.sampling.probe.rejected">
+                <source>Model "%s" refuses temperature, so nr_llm leaves it out.</source>
+                <target>Modell „%s“ lehnt temperature ab, daher lässt nr_llm den Wert weg.</target>
+            </trans-unit>
+            <trans-unit id="model.sampling.probe.inconclusive">
+                <source>The test request for model "%s" said nothing about temperature. nr_llm keeps the earlier result; without one, the table in code decides.</source>
+                <target>Die Testanfrage für Modell „%s“ hat nichts über temperature ergeben. nr_llm behält das frühere Ergebnis; ohne eines entscheidet die Tabelle im Code.</target>
+            </trans-unit>
+            <trans-unit id="model.sampling.probe.provider_failed">
+                <source>The provider of model "%s" did not answer the test request. nr_llm keeps the earlier result; without one, the table in code decides. The system log has the details.</source>
+                <target>Der Provider von Modell „%s“ hat die Testanfrage nicht beantwortet. nr_llm behält das frühere Ergebnis; ohne eines entscheidet die Tabelle im Code. Details stehen im Systemprotokoll.</target>
+            </trans-unit>
             <trans-unit id="error.model.notDiscoverable">
                 <source>The provider does not list this model, so its capabilities could not be confirmed.</source>
                 <target>Der Anbieter führt dieses Modell nicht, seine Fähigkeiten ließen sich daher nicht bestätigen.</target>

@@ -14,6 +14,7 @@ use Netresearch\NrLlm\Form\FieldControl\ManageRecordsControl;
 use Netresearch\NrLlm\Form\FieldWizard\ChoiceHelpWizard;
 use Netresearch\NrLlm\Form\FieldWizard\ModelConstraintsWizard;
 use Netresearch\NrLlm\Hook\ModelIdentityChangeHook;
+use Netresearch\NrLlm\Hook\ModelSamplingProbeHook;
 use Netresearch\NrLlm\Hook\ProviderEndpointNormalizationHook;
 use Netresearch\NrLlm\Hook\SkillDeletionGuardHook;
 use Netresearch\NrLlm\Hook\SkillDisabledByHook;
@@ -175,10 +176,19 @@ defined('TYPO3') || exit;
         = FieldFillHook::class;
 
     // A model record whose model id or provider changes forgets the reasoning
-    // profile discovered for the old one (ADR-275).
+    // profile discovered for the old one (ADR-275) and its sampling
+    // measurement (ADR-330); a provider whose endpoint or adapter type changes
+    // forgets the sampling measurements of its models.
     // @phpstan-ignore-next-line $GLOBALS access returns mixed at each nesting level
     $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['t3lib/class.t3lib_tcemain.php']['processDatamapClass'][]
         = ModelIdentityChangeHook::class;
+
+    // Then a Claude model record that was created or changed its identity is
+    // measured for its sampling parameters (ADR-330). Registered after the
+    // hook above, which has cleared the old measurement by then.
+    // @phpstan-ignore-next-line $GLOBALS access returns mixed at each nesting level
+    $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['t3lib/class.t3lib_tcemain.php']['processDatamapClass'][]
+        = ModelSamplingProbeHook::class;
 
     // Saving a remote A2A agent confirms a card whose interface or
     // capabilities changed on re-import (spec 051 A2A-C2).

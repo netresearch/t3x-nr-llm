@@ -104,6 +104,13 @@ CREATE TABLE tx_nrllm_model (
     reasoning_source varchar(30) DEFAULT '' NOT NULL,
     reasoning_confirmed_at int(11) unsigned DEFAULT '0' NOT NULL,
 
+    -- Sampling measurement (ADR-330), written by the Claude sampling probe
+    -- only: 'yes' / 'no', or '' when no probe answered ("not measured", never
+    -- "no"); the anthropic-version the probe sent; its time, 0 = never.
+    sampling_measured varchar(3) DEFAULT '' NOT NULL,
+    sampling_api_version varchar(20) DEFAULT '' NOT NULL,
+    sampling_measured_at int(11) unsigned DEFAULT '0' NOT NULL,
+
     -- Default timeout for LLM inference (seconds, 0 = provider default)
     default_timeout int(11) DEFAULT '120' NOT NULL,
 

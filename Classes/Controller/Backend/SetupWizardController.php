@@ -24,6 +24,8 @@ use Netresearch\NrLlm\Domain\Repository\LlmConfigurationRepository;
 use Netresearch\NrLlm\Domain\Repository\ModelRepository;
 use Netresearch\NrLlm\Domain\Repository\ProviderRepository;
 use Netresearch\NrLlm\Exception\InvalidArgumentException;
+use Netresearch\NrLlm\Provider\Claude\ClaudeSamplingProbe;
+use Netresearch\NrLlm\Provider\Claude\SamplingProbeOutcome;
 use Netresearch\NrLlm\Service\EmbeddingModelDimensions;
 use Netresearch\NrLlm\Service\SetupWizard\ConfigurationGenerator;
 use Netresearch\NrLlm\Service\SetupWizard\DTO\DetectedProvider;
@@ -81,6 +83,7 @@ final class SetupWizardController extends ActionController
         private readonly IconFactory $iconFactory,
         private readonly VaultServiceInterface $vaultService,
         private readonly LoggerInterface $logger,
+        private readonly ClaudeSamplingProbe $samplingProbe,
     ) {}
 
     protected function initializeAction(): void
@@ -383,6 +386,8 @@ final class SetupWizardController extends ActionController
         $savedModels = $this->createModels($modelsData, $provider, $pid);
         $this->persistenceManager->persistAll();
 
+        $this->probeSampling($savedModels);
+
         $this->createConfigurations($configurationsData, $savedModels, $pid);
         $this->persistenceManager->persistAll();
 
@@ -471,6 +476,28 @@ final class SetupWizardController extends ActionController
         }
 
         return $savedModels;
+    }
+
+    /**
+     * Measure the sampling parameters of every new Claude model (ADR-330).
+     *
+     * The models share one provider, so the first answer about the provider
+     * (an authentication error, a rate limit, a timeout) ends the batch: the
+     * next probe would wait for the same answer. The probe logs each outcome.
+     *
+     * @param array<string, Model> $models
+     */
+    private function probeSampling(array $models): void
+    {
+        foreach ($models as $model) {
+            if ($this->samplingProbe->measure($model) === SamplingProbeOutcome::ProviderFailed) {
+                $this->logger->warning('Setup wizard: sampling probe stopped after the provider did not answer', [
+                    'provider_uid' => $model->getProvider()?->getUid(),
+                ]);
+
+                return;
+            }
+        }
     }
 
     /**

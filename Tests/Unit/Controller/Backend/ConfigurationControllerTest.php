@@ -24,6 +24,7 @@ use Netresearch\NrLlm\Domain\ValueObject\Decision\DecisionAnswer;
 use Netresearch\NrLlm\Domain\ValueObject\Decision\DecisionSubject;
 use Netresearch\NrLlm\Domain\ValueObject\Decision\ProbabilityKind;
 use Netresearch\NrLlm\Domain\ValueObject\Decision\YesNoQuestion;
+use Netresearch\NrLlm\Provider\ClaudeProvider;
 use Netresearch\NrLlm\Provider\Contract\DecisionCapableInterface;
 use Netresearch\NrLlm\Provider\Contract\ProviderInterface;
 use Netresearch\NrLlm\Provider\Exception\UnsupportedFeatureException;
@@ -1012,6 +1013,37 @@ final class ConfigurationControllerTest extends TestCase
         self::assertFalse($constraints['top_p']['supported']);
         self::assertFalse($constraints['frequency_penalty']['supported']);
         self::assertFalse($constraints['presence_penalty']['supported']);
+    }
+
+    /**
+     * The form reads the same decision as the adapter (ADR-330): a measured
+     * "yes" offers temperature for a gateway name the table refuses, and a
+     * measured "no" withdraws it from an id the table lists.
+     */
+    #[Test]
+    public function getModelConstraintsActionFollowsTheSamplingMeasurementOfTheRecord(): void
+    {
+        $gateway = $this->createModelWithProvider('anthropic', 'my-claude-sonnet-4-5');
+        $gateway->_setProperty('samplingMeasured', 'yes');
+        $gateway->_setProperty('samplingApiVersion', ClaudeProvider::API_VERSION);
+        $older = $this->createModelWithProvider('anthropic', 'claude-sonnet-4-5', 2);
+        $older->_setProperty('samplingMeasured', 'no');
+        $older->_setProperty('samplingApiVersion', ClaudeProvider::API_VERSION);
+
+        $this->modelRepository
+            ->method('findByUid')
+            ->willReturnMap([[1, $gateway], [2, $older]]);
+
+        $gatewayConstraints = $this->extractConstraints($this->decodeJsonResponse(
+            $this->subject->getModelConstraintsAction($this->createRequest(['modelUid' => 1])),
+        ));
+        $olderConstraints = $this->extractConstraints($this->decodeJsonResponse(
+            $this->subject->getModelConstraintsAction($this->createRequest(['modelUid' => 2])),
+        ));
+
+        self::assertTrue($gatewayConstraints['temperature']['supported']);
+        self::assertFalse($olderConstraints['temperature']['supported']);
+        self::assertFalse($olderConstraints['top_p']['supported']);
     }
 
     #[Test]

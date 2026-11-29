@@ -23,7 +23,7 @@ use Netresearch\NrLlm\Domain\Model\Provider;
 use Netresearch\NrLlm\Domain\Repository\LlmConfigurationRepository;
 use Netresearch\NrLlm\Domain\Repository\ModelRepository;
 use Netresearch\NrLlm\Exception\GuardrailPolicyException;
-use Netresearch\NrLlm\Provider\Claude\ClaudeSamplingSupport;
+use Netresearch\NrLlm\Provider\Claude\ClaudeSamplingResolver;
 use Netresearch\NrLlm\Provider\Contract\DecisionCapableInterface;
 use Netresearch\NrLlm\Provider\Exception\ProviderException;
 use Netresearch\NrLlm\Provider\Exception\ProviderResponseException;
@@ -546,7 +546,7 @@ final class ConfigurationController extends ActionController
         $isReasoning = $this->isReasoningModel($model);
 
         return match ($adapterType) {
-            'anthropic' => ClaudeSamplingSupport::acceptsSamplingParameters($model->getModelId())
+            'anthropic' => ClaudeSamplingResolver::resolve($model)->acceptsSampling
                 ? $this->getAnthropicConstraints()
                 : $this->getAnthropicNoSamplingConstraints(),
             'gemini'                 => $this->getGeminiConstraints(),
@@ -636,15 +636,16 @@ final class ConfigurationController extends ActionController
     }
 
     /**
-     * Constraints for a Claude model that rejects `temperature` and `top_p`
-     * (Claude 4.7 and later, {@see ClaudeSamplingSupport}). The provider leaves
-     * both out of the request, so the form does not offer them.
+     * Constraints for a Claude model that is not sent `temperature` and
+     * `top_p`: its measurement or the table says it refuses them
+     * ({@see ClaudeSamplingResolver}, ADR-330). The provider leaves both out of
+     * the request, so the form does not offer them.
      *
      * @return array<string, array<string, mixed>>
      */
     private function getAnthropicNoSamplingConstraints(): array
     {
-        $hint = 'Not supported by Claude 4.7 and later; guide the model through the prompt';
+        $hint = 'Not sent to this model, which refuses it; guide the model through the prompt';
 
         return array_replace($this->getAnthropicConstraints(), [
             'temperature' => ['supported' => false, 'hint' => $hint],

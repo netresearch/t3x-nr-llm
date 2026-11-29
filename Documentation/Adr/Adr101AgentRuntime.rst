@@ -152,7 +152,9 @@ Consequences
   the instance the guardrail middleware records into — Category E, and to
   **47** by :ref:`ADR-280 <adr-280>`, whose ``A2aServerRecordSaveHook`` the
   DataHandler and whose ``A2aDomainHandlerItems`` the FormEngine create through
-  ``makeInstance()`` with their collaborators — Category E).
+  ``makeInstance()`` with their collaborators — Category E, and to **48** by
+  :ref:`ADR-330 <adr-330>`, whose ``ModelSamplingProbeHook`` the DataHandler
+  creates through ``makeInstance()`` with its probe — Category E).
   This ADR supersedes ADR-094
   as the count authority. It is a
   *consumer* interface: call it, do not

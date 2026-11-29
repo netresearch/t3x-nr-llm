@@ -139,6 +139,21 @@ Field inventory
      - ``0``
      - no
      - When the discovered reasoning profile was recorded.
+   * - ``sampling_measured``
+     - input
+     - ``""``
+     - no
+     - Claude probe: accepts ``temperature`` yes/no; empty means not measured (ADR-330).
+   * - ``sampling_api_version``
+     - input
+     - ``""``
+     - no
+     - The ``anthropic-version`` the probe sent.
+   * - ``sampling_measured_at``
+     - number
+     - ``0``
+     - no
+     - When the probe measured.
    * - ``cost_input``
      - number
      - ``0``
@@ -333,6 +348,29 @@ The four discovered fields (``reasoning_discovered``,
 writes them, never the operator fields, and only when the run stated
 something; empty means "not measured", not "no". See
 :ref:`administration-models-reasoning`.
+
+.. _configuration-model-sampling-measurement:
+
+Sampling measurement (Claude)
+=============================
+
+Claude 4.7 and later refuse ``temperature`` and ``top_p``. For a model record
+whose provider has the ``anthropic`` adapter type, nr_llm measures whether
+the record's model id accepts them (:ref:`ADR-330 <adr-330>`): one test request
+with ``temperature: 0.5`` and ``max_tokens: 1``, sent when the record is
+created, when its model id or provider changes, and when
+:guilabel:`Test model` runs. The request waits 10 seconds at most and never
+fails the save.
+
+The answer decides, for a request to the record's own model id, whether both
+parameters are sent; without a measurement the built-in table decides. A
+measurement counts only under the ``anthropic-version`` the adapter sends. A
+change of the provider's endpoint URL or adapter type clears the measurements of
+its models.
+
+The three fields (``sampling_measured``, ``sampling_api_version``,
+``sampling_measured_at``) are read-only. Only an accepted or a refused
+``temperature`` is stored; any other answer keeps the earlier measurement.
 
 .. confval:: cost_input
    :name: confval-model-cost-input

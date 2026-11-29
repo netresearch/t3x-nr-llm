@@ -12,6 +12,7 @@ namespace Netresearch\NrLlm\Provider;
 use Netresearch\NrLlm\Domain\Model\AdapterType;
 use Netresearch\NrLlm\Domain\Model\Model;
 use Netresearch\NrLlm\Domain\Model\Provider;
+use Netresearch\NrLlm\Provider\Claude\ClaudeSamplingResolver;
 use Netresearch\NrLlm\Provider\Contract\ProviderInterface;
 use Netresearch\NrLlm\Provider\Exception\ProviderConfigurationException;
 use Netresearch\NrLlm\Provider\OpenAi\ModelRecordProfileResolver;
@@ -229,6 +230,11 @@ final class ProviderAdapterRegistry implements ProviderAdapterRegistryInterface,
             if ($cached instanceof OpenAiProvider) {
                 $cached->clearRecordProfile();
             }
+            // The same holds for the sampling decision of a Claude model
+            // record (ADR-330).
+            if ($cached instanceof ClaudeProvider) {
+                $cached->clearRecordSampling();
+            }
 
             return $cached;
         }
@@ -297,6 +303,15 @@ final class ProviderAdapterRegistry implements ProviderAdapterRegistryInterface,
                 $model->getModelId(),
                 ModelRecordProfileResolver::resolve($model)->profile,
                 $model->getMaxOutputTokens(),
+            );
+        }
+
+        // The record's sampling decision (ADR-330): its measurement, then the
+        // table in code — for this model id only.
+        if ($adapter instanceof ClaudeProvider) {
+            $adapter->useRecordSampling(
+                $model->getModelId(),
+                ClaudeSamplingResolver::resolve($model)->acceptsSampling,
             );
         }
 

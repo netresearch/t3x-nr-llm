@@ -1,0 +1,174 @@
+<?php
+
+/*
+ * Copyright (c) 2025-2026 Netresearch DTT GmbH
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
+
+declare(strict_types=1);
+
+namespace Netresearch\NrLlm\Tests\Unit\Provider\Claude;
+
+use Netresearch\NrLlm\Domain\Model\Model;
+use Netresearch\NrLlm\Domain\Model\Provider;
+use Netresearch\NrLlm\Provider\Claude\ClaudeSamplingProbe;
+use Netresearch\NrLlm\Provider\Claude\SamplingProbeOutcome;
+use Netresearch\NrLlm\Provider\ClaudeProvider;
+use Netresearch\NrLlm\Provider\Contract\ProviderInterface;
+use Netresearch\NrLlm\Provider\Exception\ProviderConfigurationException;
+use Netresearch\NrLlm\Provider\ProviderAdapterRegistryInterface;
+use Netresearch\NrLlm\Tests\Unit\AbstractUnitTestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
+use Psr\Log\NullLogger;
+use Symfony\Component\Clock\MockClock;
+use Throwable;
+use TYPO3\CMS\Core\Database\Connection;
+use TYPO3\CMS\Core\Database\ConnectionPool;
+
+/**
+ * What the probe stores, and when it stores nothing (ADR-330, spec 066 R3,
+ * R4, R7).
+ */
+#[CoversClass(ClaudeSamplingProbe::class)]
+final class ClaudeSamplingProbeTest extends AbstractUnitTestCase
+{
+    use ScriptedClaudeProviderTrait;
+
+    private const NOW = '2026-11-29 12:00:00';
+
+    /** @var list<array{array<string, mixed>, array<string, mixed>}> */
+    private array $updates = [];
+
+    private int $adapterRequests = 0;
+
+    #[Test]
+    public function anAcceptedProbeStoresYesWithTheApiVersionAndTheTime(): void
+    {
+        $outcome = $this->probe($this->scriptedClaudeProvider([$this->messageResponse()]))->measure($this->claudeModel());
+
+        self::assertSame(SamplingProbeOutcome::Accepted, $outcome);
+        self::assertSame([[
+            ['sampling_measured' => 'yes', 'sampling_api_version' => ClaudeProvider::API_VERSION, 'sampling_measured_at' => (new MockClock(self::NOW))->now()->getTimestamp()],
+            ['uid' => 42],
+        ]], $this->updates);
+    }
+
+    #[Test]
+    public function aRejectedProbeStoresNo(): void
+    {
+        $provider = $this->scriptedClaudeProvider([$this->anthropicError(400, 'invalid_request_error', '`temperature` is deprecated for this model.')]);
+
+        $outcome = $this->probe($provider)->measure($this->claudeModel());
+
+        self::assertSame(SamplingProbeOutcome::Rejected, $outcome);
+        self::assertCount(1, $this->updates);
+        self::assertSame('no', $this->updates[0][0]['sampling_measured']);
+    }
+
+    /**
+     * An answer that is no measurement keeps what was stored before (R3).
+     */
+    #[Test]
+    public function anInconclusiveOrFailedProbeStoresNothing(): void
+    {
+        $inconclusive = $this->probe($this->scriptedClaudeProvider([$this->anthropicError(404, 'not_found_error', 'model: x')]))->measure($this->claudeModel());
+        $failed       = $this->probe($this->scriptedClaudeProvider([$this->anthropicError(401, 'authentication_error', 'invalid x-api-key')]))->measure($this->claudeModel());
+
+        self::assertSame(SamplingProbeOutcome::Inconclusive, $inconclusive);
+        self::assertSame(SamplingProbeOutcome::ProviderFailed, $failed);
+        self::assertSame([], $this->updates);
+    }
+
+    /**
+     * A probe never fails its caller (R7): an adapter that cannot be built is
+     * a provider failure, not an exception.
+     */
+    #[Test]
+    public function anAdapterThatCannotBeBuiltIsAProviderFailure(): void
+    {
+        $outcome = $this->probe(new ProviderConfigurationException('No API key', 1764403200))->measure($this->claudeModel());
+
+        self::assertSame(SamplingProbeOutcome::ProviderFailed, $outcome);
+        self::assertSame([], $this->updates);
+    }
+
+    #[Test]
+    public function aRecordOfAnotherAdapterTypeIsNotProbed(): void
+    {
+        $model = $this->claudeModel();
+        $model->getProvider()?->setAdapterType('openrouter');
+
+        self::assertNull($this->probe($this->scriptedClaudeProvider([]))->measure($model));
+        self::assertSame(0, $this->adapterRequests);
+    }
+
+    #[Test]
+    public function anUnsavedRecordOrOneWithoutModelIdIsNotProbed(): void
+    {
+        $unsaved = $this->claudeModel();
+        $unsaved->_setProperty('uid', null);
+        $noId = $this->claudeModel();
+        $noId->setModelId('');
+
+        $probe = $this->probe($this->scriptedClaudeProvider([]));
+
+        self::assertNull($probe->measure($unsaved));
+        self::assertNull($probe->measure($noId));
+        self::assertSame(0, $this->adapterRequests);
+    }
+
+    #[Test]
+    public function anAdapterOtherThanClaudeSendsNothing(): void
+    {
+        $outcome = $this->probe(self::createStub(ProviderInterface::class))->measure($this->claudeModel());
+
+        self::assertNull($outcome);
+        self::assertSame([], $this->updates);
+    }
+
+    private function probe(ProviderInterface|Throwable $adapter): ClaudeSamplingProbe
+    {
+        $registry = self::createStub(ProviderAdapterRegistryInterface::class);
+        $registry->method('createAdapterFromModel')->willReturnCallback(
+            function () use ($adapter): ProviderInterface {
+                ++$this->adapterRequests;
+                if ($adapter instanceof Throwable) {
+                    throw $adapter;
+                }
+
+                return $adapter;
+            },
+        );
+
+        $connection = self::createStub(Connection::class);
+        $connection->method('update')->willReturnCallback(
+            function (string $table, array $data, array $criteria): int {
+                self::assertSame('tx_nrllm_model', $table);
+                /** @var array<string, mixed> $data */
+                /** @var array<string, mixed> $criteria */
+                $this->updates[] = [$data, $criteria];
+
+                return 1;
+            },
+        );
+        $pool = self::createStub(ConnectionPool::class);
+        $pool->method('getConnectionForTable')->willReturn($connection);
+
+        return new ClaudeSamplingProbe($registry, $pool, new MockClock(self::NOW), new NullLogger());
+    }
+
+    private function claudeModel(): Model
+    {
+        $provider = new Provider();
+        $provider->setAdapterType('anthropic');
+
+        $model = new Model();
+        $model->_setProperty('uid', 42);
+        $model->setName('Sonnet');
+        $model->setModelId('claude-sonnet-5-5');
+        $model->setProvider($provider);
+
+        return $model;
+    }
+}

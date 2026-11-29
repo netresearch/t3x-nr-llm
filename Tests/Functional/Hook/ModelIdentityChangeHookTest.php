@@ -49,6 +49,51 @@ final class ModelIdentityChangeHookTest extends AbstractFunctionalTestCase
         self::assertSame(0, (int) $row['reasoning_confirmed_at']);
         // The operator's own statement about the record stays.
         self::assertSame('yes', $row['reasoning_override']);
+        // The sampling measurement described the old id too (ADR-330).
+        self::assertSame('', $row['sampling_measured']);
+        self::assertSame('', $row['sampling_api_version']);
+        self::assertSame(0, (int) $row['sampling_measured_at']);
+    }
+
+    /**
+     * A "yes" measured on the old endpoint would outrank a table that says
+     * "no" (ADR-330 section 5).
+     */
+    #[Test]
+    public function changingTheProviderEndpointForgetsTheSamplingMeasurementsOfItsModels(): void
+    {
+        $provider = $this->provider();
+        $uid      = $this->discoveredModel($provider, 'my-claude-sonnet-4-5');
+
+        $this->saveProvider($provider, ['endpoint_url' => 'https://gateway.example.com/v1']);
+
+        $row = $this->row($uid);
+        self::assertSame('', $row['sampling_measured']);
+        self::assertSame(0, (int) $row['sampling_measured_at']);
+        // Only the sampling measurement depends on the endpoint here.
+        self::assertSame('yes', $row['reasoning_discovered']);
+    }
+
+    #[Test]
+    public function changingTheAdapterTypeForgetsTheSamplingMeasurementsOfItsModels(): void
+    {
+        $provider = $this->provider();
+        $uid      = $this->discoveredModel($provider, 'my-claude-sonnet-4-5');
+
+        $this->saveProvider($provider, ['adapter_type' => 'anthropic']);
+
+        self::assertSame('', $this->row($uid)['sampling_measured']);
+    }
+
+    #[Test]
+    public function aProviderSaveThatKeepsTheEndpointKeepsTheSamplingMeasurements(): void
+    {
+        $provider = $this->provider();
+        $uid      = $this->discoveredModel($provider, 'my-claude-sonnet-4-5');
+
+        $this->saveProvider($provider, ['name' => 'Renamed provider']);
+
+        self::assertSame('yes', $this->row($uid)['sampling_measured']);
     }
 
     #[Test]
@@ -81,6 +126,8 @@ final class ModelIdentityChangeHookTest extends AbstractFunctionalTestCase
         self::assertSame('low,high', $row['reasoning_efforts_discovered']);
         self::assertSame('discovery', $row['reasoning_source']);
         self::assertSame(1762682400, (int) $row['reasoning_confirmed_at']);
+        self::assertSame('yes', $row['sampling_measured']);
+        self::assertSame(1764400000, (int) $row['sampling_measured_at']);
     }
 
     private function provider(): int
@@ -110,6 +157,9 @@ final class ModelIdentityChangeHookTest extends AbstractFunctionalTestCase
             'reasoning_efforts_discovered' => 'low,high',
             'reasoning_source'             => 'discovery',
             'reasoning_confirmed_at'       => 1762682400,
+            'sampling_measured'            => 'yes',
+            'sampling_api_version'         => '2023-06-01',
+            'sampling_measured_at'         => 1764400000,
         ]);
 
         return (int) $connection->lastInsertId();
@@ -123,6 +173,19 @@ final class ModelIdentityChangeHookTest extends AbstractFunctionalTestCase
         $dataHandler          = GeneralUtility::makeInstance(DataHandler::class);
         $dataHandler->BE_USER = $GLOBALS['BE_USER'];
         $dataHandler->start([self::TABLE => [$uid => $fields]], []);
+        $dataHandler->process_datamap();
+
+        self::assertSame([], $dataHandler->errorLog);
+    }
+
+    /**
+     * @param array<string, mixed> $fields
+     */
+    private function saveProvider(int $uid, array $fields): void
+    {
+        $dataHandler          = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->BE_USER = $GLOBALS['BE_USER'];
+        $dataHandler->start(['tx_nrllm_provider' => [$uid => $fields]], []);
         $dataHandler->process_datamap();
 
         self::assertSame([], $dataHandler->errorLog);

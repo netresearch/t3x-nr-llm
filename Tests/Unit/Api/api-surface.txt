@@ -703,6 +703,9 @@ Netresearch\NrLlm\Domain\Model\Model (class) extends TYPO3\CMS\Extbase\DomainObj
   method getReasoningOverrideFlag(): ?bool
   method getReasoningSource(): string
   method getReasoningSourceEnum(): ?Netresearch\NrLlm\Domain\Enum\CapabilitySource
+  method getSamplingApiVersion(): string
+  method getSamplingMeasuredDate(): ?DateTimeImmutable
+  method getSamplingMeasuredFlag(): ?bool
   method getSorting(): int
   method getToolRouteOverride(): string
   method getToolsOnChatCompletionsOverride(): ?bool
