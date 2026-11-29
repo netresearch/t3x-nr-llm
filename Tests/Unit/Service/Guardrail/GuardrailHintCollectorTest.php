@@ -74,6 +74,7 @@ final class GuardrailHintCollectorTest extends AbstractUnitTestCase
             });
             self::fail('Not rethrown.');
         } catch (RuntimeException) {
+            // Expected: the assertion below checks that the failed call closed its capture.
         }
 
         $collector->record($this->hint('after'));

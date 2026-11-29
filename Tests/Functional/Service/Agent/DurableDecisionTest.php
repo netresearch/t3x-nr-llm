@@ -182,6 +182,7 @@ final class DurableDecisionTest extends AbstractFunctionalTestCase
             $runtime->storeInput($this->owner(), $run->uuid, new InputSubmission(['answer' => 'B'], self::OWNER, $pause->turnDigest), $pause->generation - 1);
             self::fail('A stale generation was accepted.');
         } catch (StalePauseException) {
+            // Expected: the assertion below checks that the stale generation left the run waiting.
         }
 
         self::assertSame(AgentRunStatus::WAITING_FOR_INPUT, $this->runRow($run->uuid)->statusEnum());
@@ -209,6 +210,7 @@ final class DurableDecisionTest extends AbstractFunctionalTestCase
             $runtime->submitInput($this->owner(), $run->uuid, new InputSubmission(['answer' => 'B'], self::OWNER, $pause->turnDigest));
             self::fail('The in-request path won a pause the durable one had taken.');
         } catch (RunNotAwaitingInputException) {
+            // Expected: the assertions below check that the answer the durable path stored stands.
         }
 
         $data = $this->decisionOf($this->runRow($run->uuid))['data'] ?? null;
@@ -223,6 +225,7 @@ final class DurableDecisionTest extends AbstractFunctionalTestCase
             $runtime->storeInput($this->owner(), $other->uuid, new InputSubmission(['answer' => 'A'], self::OWNER, $later->turnDigest), $later->generation);
             self::fail('The durable path won a pause the in-request one had taken.');
         } catch (RunNotAwaitingInputException) {
+            // Expected: the assertion below checks that the in-request answer completed the run.
         }
 
         self::assertSame(AgentRunStatus::COMPLETED, $this->runRow($other->uuid)->statusEnum());
@@ -259,6 +262,7 @@ final class DurableDecisionTest extends AbstractFunctionalTestCase
             $runtime->storeInput($this->owner(), $run->uuid, new InputSubmission(['answer' => 'A'], self::OWNER, $pause->turnDigest), $pause->generation);
             self::fail('A submitter who may not run the tool was accepted.');
         } catch (SubmitterNotPermittedException) {
+            // Expected: the assertions below check that the run still waits and no decision was stored.
         }
 
         $stored = $this->runRow($run->uuid);

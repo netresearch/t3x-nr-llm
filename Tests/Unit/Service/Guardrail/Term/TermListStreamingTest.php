@@ -73,7 +73,9 @@ final class TermListStreamingTest extends AbstractUnitTestCase
         self::assertNull($this->dispatcher()->toolTextRelay(
             $this->call(ProviderOperation::Tools, null),
             $this->configuration(),
-            static function (): void {},
+            static function (): void {
+                // Ignores the text on purpose: the test checks only that no relay is returned.
+            },
         ));
     }
 
@@ -83,7 +85,9 @@ final class TermListStreamingTest extends AbstractUnitTestCase
         self::assertNull($this->dispatcher()->toolTextRelay(
             $this->call(ProviderOperation::Tools, new AgentRunReference(5, 'u')),
             $this->configuration(),
-            static function (): void {},
+            static function (): void {
+                // Ignores the text on purpose: the test checks only that no relay is returned.
+            },
         ));
     }
 
