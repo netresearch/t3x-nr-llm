@@ -52,6 +52,9 @@ request when a model record is saved and stores the answer on the record.
   clears the three fields when `model_id` or `provider_uid` changes, before
   the probe of R1 runs. A provider save that changes `endpoint_url` or
   `adapter_type` clears them on every model of that provider, without a probe.
+  A probe stores its answer only while the record still names the model id
+  and the provider it measured; a probe that a save of another identity
+  overlapped stores nothing.
 - **R7 The save does not fail.** A probe failure never refuses or rolls back
   the save. A DataHandler write queues the outcome as a flash message, which
   the record form shows; for a command-line user, who has no session, the
@@ -60,8 +63,8 @@ request when a model record is saved and stores the answer on the record.
   (401, 429, 5xx, timeout, transport error; a 403 can be about one model of a
   gateway key and does not count) the probe sends nothing to
   that provider for 60 seconds, so a request saving several of its models (the
-  wizard, a copy, an import) waits for one timeout at most, and the editor is
-  told that no request was sent. "Test model" is sent during that pause too.
+  wizard, a copy, an import) waits for one timeout per minute at most, and the
+  editor is told that no request was sent. "Test model" is sent during that pause too.
 - **R8 Backend display.** The model record editor shows the three fields of
   R4 read-only. The model list shows whether the record sends sampling
   parameters and which source decided it (the measurement or the table),
@@ -90,7 +93,7 @@ request when a model record is saved and stores the answer on the record.
 | R1 trigger paths | functional tests: DataHandler create, update with and without an identity change, wizard create; one probe request each where expected, none otherwise; unit tests: the "Test model" answer carries the probe outcome after a chat success and after a chat failure, and no probe follows when no chat request was sent (an embeddings probe that fails included) |
 | R2 wire | unit test on the probe with a captured request: `temperature` 0.5, `max_tokens` 1, the record's model id |
 | R3 outcomes | unit tests per answer class: 200, 400 naming `temperature`, 400 about another field, 401, 429, 500, timeout |
-| R4, R6 storage and reset | functional tests: fields written once per measurement, cleared on identity change and on a provider endpoint change, kept on any other save; unit tests: the stored version is the one sent, and a measurement under another version than the requests carry is ignored |
+| R4, R6 storage and reset | functional tests: fields written once per measurement, cleared on identity change and on a provider endpoint change, kept on any other save; unit tests: the write is conditional on the measured model id and provider, the stored version is the one sent, and a measurement under another version than the requests carry is ignored |
 | R5 resolution | unit tests on the resolver per source; `ClaudeProviderTest` with a record-built adapter and with a different `model` option; `ConfigurationControllerTest` |
 | R7 failure | functional tests: a probe failure leaves the save committed and the fields empty, a command-line save; unit tests: the 10-second timeout reaches the HTTP client, a provider is paused for 60 seconds after a provider-level failure and not after a 403, a skipped probe says nothing was sent, "Test model" is sent during the pause |
 | R8 backend | functional TCA test, model list template test |
