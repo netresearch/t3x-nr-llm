@@ -1067,12 +1067,13 @@ class TextToSpeechServiceTest extends AbstractUnitTestCase
     #[Test]
     public function loadConfigurationHandlesInvalidConfig(): void
     {
-        // An array, but with a providers entry of the wrong shape (the
-        // non-array configuration itself is loadConfigurationHandlesNonArrayConfig).
+        // A well-formed array whose key identifier is not a string (a
+        // non-array configuration and a non-array providers entry have their
+        // own tests: loadConfigurationHandlesNonArrayConfig/-NonArrayProviders).
         $this->extensionConfigMock
             ->expects(self::once())->method('get')
             ->with('nr_llm')
-            ->willReturn(['providers' => 'not-an-array']);
+            ->willReturn(['providers' => ['openai' => ['apiKeyIdentifier' => ['not-a-string']]]]);
 
         $subject = $this->buildService(
             $this->httpClientStub,
