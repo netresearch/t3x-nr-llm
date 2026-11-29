@@ -26,6 +26,9 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
  */
 final readonly class DatabaseRecordTopology implements RecordTopologyInterface
 {
+    /** Table and field names are identifiers; the pattern is matched against their concatenation. */
+    private const IDENTIFIER_PATTERN = '/\A\w+\z/';
+
     public function __construct(private ConnectionPool $connectionPool) {}
 
     public function row(string $table, int $uid, int $workspace): ?RecordFacts
@@ -84,7 +87,7 @@ final readonly class DatabaseRecordTopology implements RecordTopologyInterface
         foreach ($tca as $table => $schema) {
             $ctrl  = is_array($schema) && is_array($schema['ctrl'] ?? null) ? $schema['ctrl'] : [];
             $field = $ctrl['languageField'] ?? null;
-            if (!is_string($table) || !is_string($field) || preg_match('/\A\w+\z/', $table . $field) !== 1) {
+            if (!is_string($table) || !is_string($field) || preg_match(self::IDENTIFIER_PATTERN, $table . $field) !== 1) {
                 continue;
             }
 
@@ -108,7 +111,7 @@ final readonly class DatabaseRecordTopology implements RecordTopologyInterface
 
     public function storedValue(string $table, int $uid, string $field): ?string
     {
-        if (preg_match('/\A\w+\z/', $table . $field) !== 1 || $uid < 1) {
+        if (preg_match(self::IDENTIFIER_PATTERN, $table . $field) !== 1 || $uid < 1) {
             return null;
         }
 
@@ -127,7 +130,7 @@ final readonly class DatabaseRecordTopology implements RecordTopologyInterface
         $ctrl   = is_array($tca['ctrl'] ?? null) ? $tca['ctrl'] : [];
         $origin = $ctrl['transOrigPointerField'] ?? null;
         $field  = $ctrl['languageField'] ?? null;
-        if (!is_string($origin) || !is_string($field) || preg_match('/\A\w+\z/', $origin . $field) !== 1) {
+        if (!is_string($origin) || !is_string($field) || preg_match(self::IDENTIFIER_PATTERN, $origin . $field) !== 1) {
             return [];
         }
 
@@ -150,7 +153,7 @@ final readonly class DatabaseRecordTopology implements RecordTopologyInterface
         $ctrl   = is_array($tca['ctrl'] ?? null) ? $tca['ctrl'] : [];
         $source = $ctrl['translationSource'] ?? null;
         $field  = $ctrl['languageField'] ?? null;
-        if (!is_string($source) || !is_string($field) || preg_match('/\A\w+\z/', $source . $field) !== 1) {
+        if (!is_string($source) || !is_string($field) || preg_match(self::IDENTIFIER_PATTERN, $source . $field) !== 1) {
             return [];
         }
 

@@ -29,6 +29,9 @@ final class ChangeSets
     /** Identities the note a failed call gets names at most. */
     private const NOTE_LIMIT = 10;
 
+    /** Tail of a note that names fewer items than there are. */
+    private const MORE_SUFFIX = ' and %d more';
+
     public static function isEmpty(ObservedChangeSet $set): bool
     {
         return $set->changes === [] && $set->omitted === 0 && $set->refused === [];
@@ -161,7 +164,7 @@ final class ChangeSets
         return sprintf(
             'Before it failed this call changed: %s%s. Check these records before retrying.',
             implode(', ', $parts),
-            $more > 0 ? sprintf(' and %d more', $more) : '',
+            $more > 0 ? sprintf(self::MORE_SUFFIX, $more) : '',
         );
     }
 
@@ -188,7 +191,7 @@ final class ChangeSets
             'The assignment of this run (%s) refused %s%s. These writes did not happen. Work only inside the assignment.',
             $scope->describe(),
             implode(', ', $parts),
-            $more > 0 ? sprintf(' and %d more', $more) : '',
+            $more > 0 ? sprintf(self::MORE_SUFFIX, $more) : '',
         );
     }
 
@@ -243,7 +246,7 @@ final class ChangeSets
         return sprintf(
             $format,
             $scope->describe(),
-            implode(', ', $parts) . ($more > 0 ? sprintf(' and %d more', $more) : ''),
+            implode(', ', $parts) . ($more > 0 ? sprintf(self::MORE_SUFFIX, $more) : ''),
             $rolledBack
                 ? 'All database changes of this call were rolled back.'
                 : 'These changes were NOT rolled back (no transaction held them, or it could not be rolled back) and have to be reviewed.',

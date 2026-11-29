@@ -50,6 +50,9 @@ trait ReadsContentTypeChildrenTrait
     /** The most names a refusal offers in place of a processed item that does not exist. */
     private const MAX_OFFERED_NAMES = 40;
 
+    /** Every character that cannot be part of a column name; a key is reduced to the rest. */
+    private const NON_COLUMN_CHARACTERS = '/[^A-Za-z0-9_]/';
+
     /** The most choices of one select for which a later processed select's items are described apart. */
     private const MAX_ITEM_SETS = 50;
 
@@ -552,7 +555,7 @@ trait ReadsContentTypeChildrenTrait
         $offered = $this->flexFieldsOfType($type, $user);
         $plan    = [];
         foreach ($raw as $key => $values) {
-            $column = preg_replace('/[^A-Za-z0-9_]/', '', (string) $key) ?? '';
+            $column = preg_replace(self::NON_COLUMN_CHARACTERS, '', (string) $key) ?? '';
             if (!is_array($values) || ($values !== [] && array_is_list($values))) {
                 return sprintf('Refused: the value for "%s" must be an object of FlexForm fields to values.', $column);
             }
@@ -837,8 +840,8 @@ trait ReadsContentTypeChildrenTrait
         $linkType = match (true) {
             preg_match('~^https?://~i', $text) === 1 && filter_var($text, FILTER_VALIDATE_URL) !== false => 'url',
             preg_match('~^mailto:[^@\s]+@[^@\s]+\.[^@\s]+$~i', $text) === 1                              => 'email',
-            preg_match('~^tel:\+?[0-9][0-9()./-]*$~i', $text) === 1                                      => 'telephone',
-            preg_match('~^t3://page\?uid=[1-9][0-9]*$~', $text) === 1                                    => 'page',
+            preg_match('~^tel:\+?\d[0-9()./-]*$~i', $text) === 1                                         => 'telephone',
+            preg_match('~^t3://page\?uid=[1-9]\d*$~', $text) === 1                                       => 'page',
             default                                                                                      => null,
         };
         if ($linkType === null) {
@@ -885,7 +888,7 @@ trait ReadsContentTypeChildrenTrait
 
         $plan = [];
         foreach ($raw as $key => $list) {
-            $column = preg_replace('/[^A-Za-z0-9_]/', '', self::toStr($key)) ?? '';
+            $column = preg_replace(self::NON_COLUMN_CHARACTERS, '', self::toStr($key)) ?? '';
             if ($column !== $key || $column === '' || !isset($collections[$column])) {
                 return sprintf(
                     'Refused: "%s" is not a child-record column of content type "%s". Child-record columns: %s.',
@@ -999,7 +1002,7 @@ trait ReadsContentTypeChildrenTrait
                 ...array_intersect_key(array_replace(array_intersect_key($processed, $child), $child), array_intersect_key($processed, $child)),
             ];
             foreach ($ordered as $key => $value) {
-                $name = preg_replace('/[^A-Za-z0-9_]/', '', self::toStr($key)) ?? '';
+                $name = preg_replace(self::NON_COLUMN_CHARACTERS, '', self::toStr($key)) ?? '';
                 if ($name !== $key || $name === '' || !isset($fields[$name])) {
                     return sprintf(
                         'Refused: "%s" is not a column of the records in "children.%s". Columns: %s.',

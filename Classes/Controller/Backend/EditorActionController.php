@@ -73,6 +73,9 @@ final class EditorActionController extends ActionController
 
     private const SCOPE_FIELD = 'nrllm-batch-scope';
 
+    /** Controller the run list belongs to. */
+    private const AGENT_RUN_CONTROLLER = 'Backend\\AgentRun';
+
     public function __construct(
         private readonly ModuleTemplateFactory $moduleTemplateFactory,
         private readonly EditorActionCatalogueInterface $catalogue,
@@ -171,7 +174,7 @@ final class EditorActionController extends ActionController
             // The existing inbox, in this same module: the card there carries
             // the preview the pause captured (ADR-136).
             // nosemgrep: php.symfony.security.audit.symfony-non-literal-redirect.symfony-non-literal-redirect
-            return $this->redirect('list', 'Backend\\AgentRun');
+            return $this->redirect('list', self::AGENT_RUN_CONTROLLER);
         }
 
         $this->flashTerminalOutcome($result);
@@ -320,7 +323,7 @@ final class EditorActionController extends ActionController
 
         if ($started > 0) {
             // nosemgrep: php.symfony.security.audit.symfony-non-literal-redirect.symfony-non-literal-redirect
-            return $this->redirect('list', 'Backend\\AgentRun');
+            return $this->redirect('list', self::AGENT_RUN_CONTROLLER);
         }
 
         // Nothing is waiting anywhere, so the inbox would be the wrong place to
@@ -414,7 +417,7 @@ final class EditorActionController extends ActionController
         }
 
         // nosemgrep: php.symfony.security.audit.symfony-non-literal-redirect.symfony-non-literal-redirect
-        return $this->redirect('list', 'Backend\\AgentRun');
+        return $this->redirect('list', self::AGENT_RUN_CONTROLLER);
     }
 
     private function backgroundPlan(string $toolName, string $recordTable, string $scope, int $depth, string $onlyEmpty, string $instruction): ?EditorActionBatchPlan

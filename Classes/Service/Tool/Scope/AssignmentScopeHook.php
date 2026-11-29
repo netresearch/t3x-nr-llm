@@ -705,7 +705,7 @@ final class AssignmentScopeHook
             return $value >= 0 ? $value : null;
         }
 
-        return is_string($value) && preg_match('/\A(0|[1-9][0-9]{0,18})\z/', $value) === 1 ? (int) $value : null;
+        return is_string($value) && preg_match('/\A(0|[1-9]\d{0,18})\z/', $value) === 1 ? (int) $value : null;
     }
 
     private function isTable(string $name): bool

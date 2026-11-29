@@ -429,7 +429,7 @@ final readonly class A2aAdoptClientFileTool implements ToolInterface, ToolEffect
     {
         $name      = $folder->getStorage()->sanitizeFileName($wanted, $folder);
         $info      = PathUtility::pathinfo($name);
-        $stem      = (string) preg_replace('/_[0-9][0-9]$/', '', $info['filename'] ?? '');
+        $stem      = (string) preg_replace('/_\d\d$/', '', $info['filename'] ?? '');
         $extension = ($info['extension'] ?? '') !== '' ? '.' . $info['extension'] : '';
         // Keep the stem, the 3-byte "_NN" and the extension within the
         // 255 bytes a file system allows; never split a multibyte character.

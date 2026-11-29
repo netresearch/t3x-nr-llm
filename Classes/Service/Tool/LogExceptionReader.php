@@ -38,6 +38,9 @@ final readonly class LogExceptionReader
 
     private const ERROR_LEVELS = ['ERROR', 'CRITICAL', 'ALERT', 'EMERGENCY'];
 
+    /** Call name of the frame where the exception was thrown. */
+    private const THROW_SITE = '(throw site)';
+
     private const ENTRY_START_PATTERN
         = '/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{1,2} [A-Z][a-z]{2} \d{4} /';
 
@@ -185,7 +188,7 @@ final readonly class LogExceptionReader
         // The throw site ("in /file.php:12") leads the frame list so the
         // most relevant source location comes first.
         if (preg_match('/ in (?<file>\/[^\s:]+):(?<line>\d+)/', $trace, $tm) === 1) {
-            $frames[] = ['file' => $tm['file'], 'line' => (int) $tm['line'], 'call' => '(throw site)'];
+            $frames[] = ['file' => $tm['file'], 'line' => (int) $tm['line'], 'call' => self::THROW_SITE];
         }
 
         if (preg_match_all(self::FRAME_PATTERN, $trace, $fm, PREG_SET_ORDER) > 0) {
@@ -212,9 +215,9 @@ final readonly class LogExceptionReader
         if ($exceptionText === null && is_string($dataFile) && str_starts_with($dataFile, '/') && is_int($dataLine)) {
             // Without a trace the "in /file:line" above came from the message
             // text; the handler's own keys name the throw site.
-            $frames = [['file' => $dataFile, 'line' => $dataLine, 'call' => '(throw site)'], ...array_values(array_filter(
+            $frames = [['file' => $dataFile, 'line' => $dataLine, 'call' => self::THROW_SITE], ...array_values(array_filter(
                 $frames,
-                static fn (array $frame): bool => $frame['call'] !== '(throw site)',
+                static fn (array $frame): bool => $frame['call'] !== self::THROW_SITE,
             ))];
         }
 

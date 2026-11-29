@@ -64,7 +64,7 @@ final readonly class A2aFalInbox
      */
     public static function parse(string $combined): ?array
     {
-        if (preg_match('#^([0-9]+):(/[^\\\\]*)$#', trim($combined), $matches) !== 1) {
+        if (preg_match('#^(\d+):(/[^\\\\]*)$#', trim($combined), $matches) !== 1) {
             return null;
         }
 

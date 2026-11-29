@@ -150,6 +150,15 @@ final readonly class ToolLoopService implements ToolLoopServiceInterface, Depend
     /** Longest explanation of an invocation refusal that reaches the model (ADR-293). */
     private const DENIAL_EXPLANATION_LIMIT = 600;
 
+    /** Answer to a call whose tool needs an approval the run did not give. */
+    private const APPROVAL_NOT_GIVEN = 'Error: tool "%s" requires approval that was not given.';
+
+    /** Answer to a call of a tool the loop does not know. */
+    private const UNKNOWN_TOOL = 'Error: unknown tool "%s"';
+
+    /** Answer to a call that did not complete; the second %s is the refusal note. */
+    private const DID_NOT_COMPLETE = 'Error: tool "%s" did not complete. %s';
+
     public function __construct(
         private LlmServiceManagerInterface $mgr,
         private ToolRegistry $registry,
@@ -2739,7 +2748,7 @@ final readonly class ToolLoopService implements ToolLoopServiceInterface, Depend
                 // submission: the model re-requests in a fresh turn, which hits
                 // the approval scan and suspends for a real one.
                 $result = sprintf(
-                    'Error: tool "%s" requires approval that was not given.',
+                    self::APPROVAL_NOT_GIVEN,
                     $call->name,
                 );
                 $this->recordResumedRefusal($state, $call, $result, $runTrace);
@@ -3490,7 +3499,7 @@ final readonly class ToolLoopService implements ToolLoopServiceInterface, Depend
 
                     ToolChangeCollector::hold($changes);
 
-                    return ToolResult::error(sprintf('Error: tool "%s" did not complete. %s', $call->name, trim(ChangeSets::refusalNote($scope, $refused) . ' ' . ChangeSets::effectNote($scope, $violations, $rolledBack))));
+                    return ToolResult::error(sprintf(self::DID_NOT_COMPLETE, $call->name, trim(ChangeSets::refusalNote($scope, $refused) . ' ' . ChangeSets::effectNote($scope, $violations, $rolledBack))));
                 }
 
                 // Control flow, not a result: the call is not recorded, so neither
@@ -3574,7 +3583,7 @@ final readonly class ToolLoopService implements ToolLoopServiceInterface, Depend
             }
 
             if ($scope instanceof AssignmentScope && $refused !== []) {
-                $result = ToolResult::error(sprintf('Error: tool "%s" did not complete. %s', $call->name, ChangeSets::refusalNote($scope, $refused)));
+                $result = ToolResult::error(sprintf(self::DID_NOT_COMPLETE, $call->name, ChangeSets::refusalNote($scope, $refused)));
             }
 
             // A tool that returns an error after it wrote says so to the model as a
@@ -3594,7 +3603,7 @@ final readonly class ToolLoopService implements ToolLoopServiceInterface, Depend
                 }
 
                 $result = ToolResult::error(sprintf(
-                    'Error: tool "%s" did not complete. %s',
+                    self::DID_NOT_COMPLETE,
                     $call->name,
                     $listeners !== null ? ChangeSets::listenerEffectNote($scope, $violations, $rolledBack) : ChangeSets::effectNote($scope, $violations, $rolledBack),
                 ));
@@ -4122,7 +4131,7 @@ final readonly class ToolLoopService implements ToolLoopServiceInterface, Depend
             true,
         )) {
             $history = $this->recorded($history, $call, 'denied', null);
-            $message = $tool instanceof ToolInterface ? 'Error: tool "%s" not permitted' : 'Error: unknown tool "%s"';
+            $message = $tool instanceof ToolInterface ? 'Error: tool "%s" not permitted' : self::UNKNOWN_TOOL;
 
             return ToolResult::error(sprintf($message, $call->name));
         }
@@ -4287,7 +4296,7 @@ final readonly class ToolLoopService implements ToolLoopServiceInterface, Depend
             ),
         );
 
-        return ToolResult::error(sprintf('Error: tool "%s" requires approval that was not given.', $call->name));
+        return ToolResult::error(sprintf(self::APPROVAL_NOT_GIVEN, $call->name));
     }
 
     /**
@@ -4332,7 +4341,7 @@ final readonly class ToolLoopService implements ToolLoopServiceInterface, Depend
         $target = null;
         $denied = $this->admitInvocation($call, $allowedNames, $environment, $history, $target);
         if ($denied instanceof ToolResult || !$tool instanceof ToolInterface) {
-            return $denied ?? ToolResult::error(sprintf('Error: unknown tool "%s"', $call->name));
+            return $denied ?? ToolResult::error(sprintf(self::UNKNOWN_TOOL, $call->name));
         }
 
         $refusal = $this->refusalBeforeApprovalOf($call, $environment->execution);
@@ -4378,7 +4387,7 @@ final readonly class ToolLoopService implements ToolLoopServiceInterface, Depend
             ),
         );
 
-        return ToolResult::error(sprintf('Error: tool "%s" requires approval that was not given.', $call->name));
+        return ToolResult::error(sprintf(self::APPROVAL_NOT_GIVEN, $call->name));
     }
 
     /**
@@ -4395,7 +4404,7 @@ final readonly class ToolLoopService implements ToolLoopServiceInterface, Depend
         $target = null;
         $denied = $this->admitInvocation($call, $allowedNames, $environment, $history, $target);
         if ($denied instanceof ToolResult || !$tool instanceof ToolInterface) {
-            return $denied ?? ToolResult::error(sprintf('Error: unknown tool "%s"', $call->name));
+            return $denied ?? ToolResult::error(sprintf(self::UNKNOWN_TOOL, $call->name));
         }
 
         return $this->executed($call, $tool, $target, $remoteCalls, $environment, $history);

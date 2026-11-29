@@ -60,6 +60,9 @@ final readonly class A2aRpcServer
     /** The longest JSON-RPC id accepted (A2A-SSE3: it is in every frame). */
     private const MAX_ID_BYTES = 255;
 
+    /** Start of the error message for a method this agent does not offer; the method name follows. */
+    private const NOT_OFFERED = 'This agent does not offer ';
+
     private const PAGE_SIZE_MAX = 100;
 
     private LoggerInterface $logger;
@@ -214,18 +217,18 @@ final readonly class A2aRpcServer
     private function dispatch(A2aInboundClient $client, string $method, array $params, int $now, int|string|null $id, string $endpoint = ''): array|A2aRpcReply
     {
         if (array_key_exists($method, self::UNDECLARED)) {
-            throw A2aRpcError::a2a(self::UNDECLARED[$method], 'This agent does not offer ' . $method . '.');
+            throw A2aRpcError::a2a(self::UNDECLARED[$method], self::NOT_OFFERED . $method . '.');
         }
 
         $streaming = in_array($method, [A2aProtocol::METHOD_SEND_STREAMING_MESSAGE, A2aProtocol::METHOD_SUBSCRIBE_TO_TASK], true);
         if ($streaming && !$this->settings->streamingEnabled()) {
             // A2A-P7, A2A-OPS2: the card declares no streaming.
-            throw A2aRpcError::a2a(A2aErrorCode::UNSUPPORTED_OPERATION, 'This agent does not offer ' . $method . '.');
+            throw A2aRpcError::a2a(A2aErrorCode::UNSUPPORTED_OPERATION, self::NOT_OFFERED . $method . '.');
         }
 
         $push = in_array($method, self::PUSH_METHODS, true);
         if ($push && !$this->settings->pushEnabled()) {
-            throw A2aRpcError::a2a(A2aErrorCode::PUSH_NOTIFICATION_NOT_SUPPORTED, 'This agent does not offer ' . $method . '.');
+            throw A2aRpcError::a2a(A2aErrorCode::PUSH_NOTIFICATION_NOT_SUPPORTED, self::NOT_OFFERED . $method . '.');
         }
 
         if (!$streaming && !$push && !in_array($method, [A2aProtocol::METHOD_SEND_MESSAGE, A2aProtocol::METHOD_GET_TASK, A2aProtocol::METHOD_LIST_TASKS, A2aProtocol::METHOD_CANCEL_TASK], true)) {
