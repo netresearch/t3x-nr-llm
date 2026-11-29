@@ -19,6 +19,7 @@ use Netresearch\NrLlm\Domain\ValueObject\ChatMessage;
 use Netresearch\NrLlm\Domain\ValueObject\ToolCall;
 use Netresearch\NrLlm\Domain\ValueObject\ToolSpec;
 use Netresearch\NrLlm\Domain\ValueObject\VisionContent;
+use Netresearch\NrLlm\Provider\Claude\ClaudeSamplingSupport;
 use Netresearch\NrLlm\Provider\Contract\DocumentCapableInterface;
 use Netresearch\NrLlm\Provider\Contract\StreamingCapableInterface;
 use Netresearch\NrLlm\Provider\Contract\ToolCapableInterface;
@@ -144,18 +145,25 @@ final class ClaudeProvider extends AbstractProvider implements
      * sending `temperature` and `top_p` together, so prefer the (more commonly
      * configured) temperature when both are present.
      *
+     * Claude 4.7 and later reject both parameters with an HTTP 400, so they are
+     * left out for every model {@see ClaudeSamplingSupport} does not list as
+     * accepting them. `stop_sequences` is sent either way.
+     *
      * @param array<string, mixed> $options
+     * @param string               $model   the model id the payload is sent to
      *
      * @return array<string, mixed>
      */
-    private function buildSamplingParams(array $options): array
+    private function buildSamplingParams(array $options, string $model): array
     {
         $params = [];
 
-        if (isset($options['temperature'])) {
-            $params['temperature'] = max(0.0, min(1.0, $this->getFloat($options, 'temperature')));
-        } elseif (isset($options['top_p'])) {
-            $params['top_p'] = max(0.0, min(1.0, $this->getFloat($options, 'top_p')));
+        if (ClaudeSamplingSupport::acceptsSamplingParameters($model)) {
+            if (isset($options['temperature'])) {
+                $params['temperature'] = max(0.0, min(1.0, $this->getFloat($options, 'temperature')));
+            } elseif (isset($options['top_p'])) {
+                $params['top_p'] = max(0.0, min(1.0, $this->getFloat($options, 'top_p')));
+            }
         }
 
         if (isset($options['stop_sequences'])) {
@@ -189,7 +197,7 @@ final class ClaudeProvider extends AbstractProvider implements
             $payload['system'] = $converted['systemMessage'];
         }
 
-        $payload = array_merge($payload, $this->buildSamplingParams($options));
+        $payload = array_merge($payload, $this->buildSamplingParams($options, $model));
 
         // The Messages API has no response_format; the native way to enforce
         // a schema is a single forced tool whose input_schema IS the schema
@@ -286,7 +294,7 @@ final class ClaudeProvider extends AbstractProvider implements
             $payload['system'] = $converted['systemMessage'];
         }
 
-        $payload = array_merge($payload, $this->buildSamplingParams($options));
+        $payload = array_merge($payload, $this->buildSamplingParams($options, $model));
 
         if (isset($options['tool_choice'])) {
             $payload['tool_choice'] = $this->mapToolChoice($options['tool_choice']);
@@ -515,8 +523,10 @@ final class ClaudeProvider extends AbstractProvider implements
 
         $converted = $this->convertMessagesForClaude($messages);
 
+        $model = $this->getString($options, 'model', $this->getDefaultModel());
+
         $payload = [
-            'model'      => $this->getString($options, 'model', $this->getDefaultModel()),
+            'model'      => $model,
             'messages'   => $converted['messages'],
             'max_tokens' => $this->getInt($options, 'max_tokens', 4096),
             'stream'     => true,
@@ -526,7 +536,7 @@ final class ClaudeProvider extends AbstractProvider implements
             $payload['system'] = $converted['systemMessage'];
         }
 
-        $payload = array_merge($payload, $this->buildSamplingParams($options));
+        $payload = array_merge($payload, $this->buildSamplingParams($options, $model));
 
         $url = rtrim($this->baseUrl, '/') . '/messages';
 
