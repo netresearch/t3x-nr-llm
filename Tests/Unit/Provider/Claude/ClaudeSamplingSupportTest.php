@@ -39,6 +39,7 @@ final class ClaudeSamplingSupportTest extends AbstractUnitTestCase
         yield 'Claude Opus 4.6' => ['claude-opus-4-6'];
         yield 'Vertex spelling' => ['claude-sonnet-4-5@20250929'];
         yield 'Bedrock spelling' => ['anthropic.claude-sonnet-4-5-20250929-v1:0'];
+        yield 'Bedrock cross-region inference profile' => ['us.anthropic.claude-sonnet-4-5-20250929-v1:0'];
         yield 'upper case and blanks' => ['  Claude-Sonnet-4-5  '];
     }
 
@@ -68,6 +69,7 @@ final class ClaudeSamplingSupportTest extends AbstractUnitTestCase
         yield 'a two-digit Claude 4 minor version' => ['claude-opus-4-10'];
         yield 'a Claude 3 lookalike of a later major' => ['claude-30-opus'];
         yield 'a gateway deployment name' => ['my-claude-deployment'];
+        yield 'a gateway deployment name that ends in a Claude id' => ['my-claude-sonnet-4-5'];
         yield 'no Claude id at all' => ['gpt-4o'];
         yield 'empty' => [''];
     }

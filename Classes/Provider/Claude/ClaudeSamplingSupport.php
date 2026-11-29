@@ -32,13 +32,13 @@ final class ClaudeSamplingSupport
     {
         $model = strtolower(trim($modelId));
 
-        // Provider prefixes such as `anthropic.`, `global.anthropic.` or
-        // `anthropic/` come before the Claude id itself.
-        $start = strpos($model, 'claude-');
-        if ($start === false) {
+        // Only Bedrock's `anthropic.` prefix is removed, optionally behind an
+        // inference-profile region (`us.`, `global.`). Any other text before
+        // `claude-` is a deployment name, and the model behind it is unknown.
+        $model = (string) preg_replace('/^(?:[a-z]+\.)?anthropic\./', '', $model);
+        if (!str_starts_with($model, 'claude-')) {
             return false;
         }
-        $model = substr($model, $start);
 
         // Claude Instant, 1, 2 and 3.x (`claude-2.1`, `claude-3-5-sonnet-…`).
         if (preg_match('/^claude-(?:instant|[1-3](?!\d))/', $model) === 1) {
