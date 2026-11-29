@@ -10,10 +10,12 @@ declare(strict_types=1);
 namespace Netresearch\NrLlm\Tests\Unit\Provider\Claude;
 
 use Netresearch\NrLlm\Provider\ClaudeProvider;
+use PHPUnit\Framework\Attributes\After;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Http\Message\StreamInterface;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -37,9 +39,23 @@ trait ScriptedClaudeProviderTrait
     private int $httpSends = 0;
 
     /**
-     * @param list<ResponseInterface|Throwable> $answers one per request, in order
+     * Set when the provider sent more requests than the script answers. The
+     * provider catches whatever the HTTP client throws, so the overrun is
+     * asserted after the test instead of inside the client.
      */
-    private function scriptedClaudeProvider(array $answers, int $maxRetries = 3): ClaudeProvider
+    private bool $scriptOverrun = false;
+
+    #[After]
+    protected function assertTheScriptWasNotOverrun(): void
+    {
+        self::assertFalse($this->scriptOverrun, 'The provider sent more requests than the script answers.');
+    }
+
+    /**
+     * @param list<ResponseInterface|Throwable> $answers       one per request, in order
+     * @param array<string, string>             $customHeaders the provider options' `customHeaders`
+     */
+    private function scriptedClaudeProvider(array $answers, int $maxRetries = 3, array $customHeaders = []): ClaudeProvider
     {
         $this->sentPayloads = [];
         $this->httpSends    = 0;
@@ -72,6 +88,7 @@ trait ScriptedClaudeProviderTrait
             'baseUrl'          => '',
             'timeout'          => 30,
             'maxRetries'       => $maxRetries,
+            'customHeaders'    => $customHeaders,
         ]);
 
         $httpClient = self::createStub(ClientInterface::class);
@@ -82,7 +99,11 @@ trait ScriptedClaudeProviderTrait
                 if ($answer instanceof Throwable) {
                     throw $answer;
                 }
-                self::assertInstanceOf(ResponseInterface::class, $answer, 'The provider sent more requests than the script answers.');
+                if (!$answer instanceof ResponseInterface) {
+                    $this->scriptOverrun = true;
+
+                    throw new RuntimeException('The provider sent more requests than the script answers.', 4048635550);
+                }
 
                 return $answer;
             },

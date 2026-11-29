@@ -364,9 +364,12 @@ fails the save.
 
 The answer decides, for a request to the record's own model id, whether both
 parameters are sent; without a measurement the built-in table decides. A
-measurement counts only under the ``anthropic-version`` the adapter sends. A
-change of the provider's endpoint URL or adapter type clears the measurements of
-its models.
+measurement counts only under the ``anthropic-version`` the requests carry: the
+adapter's, unless the provider's ``customHeaders`` option replaces it. A change
+of the provider's endpoint URL or adapter type clears the measurements of its
+models. After an answer about the provider rather than the model, such as an
+invalid API key or a timeout, no further probe goes to that provider for 60
+seconds; :guilabel:`Test model` is sent anyway.
 
 The three fields (``sampling_measured``, ``sampling_api_version``,
 ``sampling_measured_at``) are read-only. Only an accepted or a refused

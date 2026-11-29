@@ -174,6 +174,37 @@ final class ClaudeProvider extends AbstractProvider implements
     }
 
     /**
+     * The `anthropic-version` a request of a provider with these custom
+     * headers carries: an operator's `anthropic-version` entry replaces the
+     * adapter's {@see self::API_VERSION} (ADR-330). A sampling measurement is
+     * valid only for this version.
+     *
+     * @param array<mixed> $customHeaders the provider options' `customHeaders`
+     *
+     * @internal not part of the @api surface; may change without notice (ADR-127)
+     */
+    public static function apiVersionFor(array $customHeaders): string
+    {
+        foreach ($customHeaders as $name => $value) {
+            if (is_string($name) && strcasecmp($name, 'anthropic-version') === 0 && is_string($value) && trim($value) !== '') {
+                return trim($value);
+            }
+        }
+
+        return self::API_VERSION;
+    }
+
+    /**
+     * The `anthropic-version` this adapter's requests carry.
+     *
+     * @internal not part of the @api surface; may change without notice (ADR-127)
+     */
+    public function sentApiVersion(): string
+    {
+        return self::apiVersionFor($this->customHeaders);
+    }
+
+    /**
      * Back to {@see ClaudeSamplingSupport} for every model id.
      *
      * @internal not part of the @api surface; may change without notice (ADR-127)

@@ -24,33 +24,58 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
  * The probe never fails its caller: every error becomes an outcome that
  * stores nothing, so a save that triggered it stays committed.
  *
+ * After an answer about the provider rather than the model (an
+ * authentication error, a rate limit, a timeout) the probe sends nothing to
+ * that provider for {@see self::PROVIDER_COOLDOWN_SECONDS}. A batch of saves
+ * of one provider's models (the setup wizard, a copy or an import of many
+ * records) then waits for one timeout at most. The service is shared, so the
+ * pause holds for every caller in the same process.
+ *
  * @internal not part of the @api surface; may change without notice (ADR-127)
  */
-final readonly class ClaudeSamplingProbe
+final class ClaudeSamplingProbe
 {
     /** The longest a probe may delay the save that triggered it (ADR-330). */
     public const TIMEOUT_SECONDS = 10;
 
+    /** How long a provider that did not answer is left alone (ADR-330). */
+    public const PROVIDER_COOLDOWN_SECONDS = 60;
+
     private const TABLE = 'tx_nrllm_model';
 
+    /** @var array<int, int> provider uid => when it last did not answer */
+    private array $providerFailedAt = [];
+
     public function __construct(
-        private ProviderAdapterRegistryInterface $adapterRegistry,
-        private ConnectionPool $connectionPool,
-        private ClockInterface $clock,
-        private LoggerInterface $logger,
+        private readonly ProviderAdapterRegistryInterface $adapterRegistry,
+        private readonly ConnectionPool $connectionPool,
+        private readonly ClockInterface $clock,
+        private readonly LoggerInterface $logger,
     ) {}
 
     /**
      * Probe `$model` and store a measurement on its record.
      *
      * Returns null when the record is no persisted Claude model with a model
-     * id, so nothing was sent.
+     * id, so nothing was sent. `$evenWhilePaused` sends even to a provider
+     * that did not answer within the cooldown: an operator who asks for a
+     * test gets one.
      */
-    public function measure(Model $model): ?SamplingProbeOutcome
+    public function measure(Model $model, bool $evenWhilePaused = false): ?SamplingProbeOutcome
     {
         $uid = $model->getUid();
         if ($uid === null || $model->getModelId() === '' || !ClaudeSamplingResolver::appliesTo($model)) {
             return null;
+        }
+
+        $providerUid = $model->getProvider()?->getUid() ?? 0;
+        if (!$evenWhilePaused && $this->isPaused($providerUid)) {
+            $this->logger->info('Claude sampling probe skipped: the provider did not answer a moment ago', [
+                'model_uid'    => $uid,
+                'provider_uid' => $providerUid,
+            ]);
+
+            return SamplingProbeOutcome::ProviderFailed;
         }
 
         try {
@@ -61,7 +86,7 @@ final readonly class ClaudeSamplingProbe
                 'exception' => $e,
             ]);
 
-            return SamplingProbeOutcome::ProviderFailed;
+            return $this->remember($providerUid, SamplingProbeOutcome::ProviderFailed);
         }
 
         if (!$adapter instanceof ClaudeProvider) {
@@ -75,7 +100,7 @@ final readonly class ClaudeSamplingProbe
                 self::TABLE,
                 [
                     'sampling_measured'    => $outcome === SamplingProbeOutcome::Accepted ? 'yes' : 'no',
-                    'sampling_api_version' => ClaudeProvider::API_VERSION,
+                    'sampling_api_version' => $adapter->sentApiVersion(),
                     'sampling_measured_at' => $this->clock->now()->getTimestamp(),
                 ],
                 ['uid' => $uid],
@@ -87,6 +112,25 @@ final readonly class ClaudeSamplingProbe
             'model'     => $model->getModelId(),
             'outcome'   => $outcome->value,
         ]);
+
+        return $this->remember($providerUid, $outcome);
+    }
+
+    private function isPaused(int $providerUid): bool
+    {
+        $failedAt = $this->providerFailedAt[$providerUid] ?? null;
+
+        return $failedAt !== null
+            && $this->clock->now()->getTimestamp() - $failedAt < self::PROVIDER_COOLDOWN_SECONDS;
+    }
+
+    private function remember(int $providerUid, SamplingProbeOutcome $outcome): SamplingProbeOutcome
+    {
+        if ($outcome === SamplingProbeOutcome::ProviderFailed) {
+            $this->providerFailedAt[$providerUid] = $this->clock->now()->getTimestamp();
+        } else {
+            unset($this->providerFailedAt[$providerUid]);
+        }
 
         return $outcome;
     }

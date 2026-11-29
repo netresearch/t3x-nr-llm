@@ -18,8 +18,9 @@ use Netresearch\NrLlm\Provider\ClaudeProvider;
  *
  * The order is: the measurement stored on the record, then
  * {@see ClaudeSamplingSupport}. A measurement counts only when the probe sent
- * the API version the adapter sends now; one taken under another version is
- * ignored, because `2026-10-21` refuses the parameters for every model.
+ * the `anthropic-version` the record's requests carry now (the adapter's, or
+ * the provider's custom header); one taken under another version is ignored,
+ * because `2026-10-21` refuses the parameters for every model.
  *
  * Static like {@see \Netresearch\NrLlm\Provider\OpenAi\ModelRecordProfileResolver}:
  * it reads only the record and the table.
@@ -39,7 +40,7 @@ final class ClaudeSamplingResolver
     public static function resolve(Model $model): ClaudeSamplingDecision
     {
         $measured = $model->getSamplingMeasuredFlag();
-        if ($measured !== null && $model->getSamplingApiVersion() === ClaudeProvider::API_VERSION) {
+        if ($measured !== null && $model->getSamplingApiVersion() === self::apiVersionOf($model)) {
             return new ClaudeSamplingDecision($measured, SamplingDecisionSource::Probe);
         }
 
@@ -47,6 +48,17 @@ final class ClaudeSamplingResolver
             ClaudeSamplingSupport::acceptsSamplingParameters($model->getModelId()),
             SamplingDecisionSource::Table,
         );
+    }
+
+    /**
+     * The `anthropic-version` the record's requests carry, as
+     * {@see ClaudeProvider::apiVersionFor()} reads it from the provider options.
+     */
+    private static function apiVersionOf(Model $model): string
+    {
+        $headers = $model->getProvider()?->getOptionsArray()['customHeaders'] ?? [];
+
+        return ClaudeProvider::apiVersionFor(is_array($headers) ? $headers : []);
     }
 
     /**

@@ -15,6 +15,9 @@ use Netresearch\NrLlm\Provider\Claude\ClaudeSamplingProbe;
 use Netresearch\NrLlm\Provider\Claude\ClaudeSamplingResolver;
 use Netresearch\NrLlm\Provider\Claude\SamplingProbeOutcome;
 use Netresearch\NrLlm\Service\Model\SamplingProbeMessage;
+use Psr\Log\LoggerInterface;
+use Throwable;
+use TYPO3\CMS\Core\Authentication\CommandLineUserAuthentication;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Messaging\FlashMessage;
 use TYPO3\CMS\Core\Messaging\FlashMessageService;
@@ -40,6 +43,7 @@ final readonly class ModelSamplingProbeHook
         private ClaudeSamplingProbe $probe,
         private SamplingProbeMessage $message,
         private FlashMessageService $flashMessageService,
+        private LoggerInterface $logger,
     ) {}
 
     /**
@@ -89,15 +93,29 @@ final readonly class ModelSamplingProbeHook
         return MathUtility::canBeInterpretedAsInteger($id) && (int) $id > 0 ? (int) $id : null;
     }
 
+    /**
+     * Queue the outcome for the record form. A command-line user has no
+     * session to store it in, so there the message lives for this process
+     * only; a failure to queue it never fails the save (ADR-330).
+     */
     private function flash(Model $model, SamplingProbeOutcome $outcome): void
     {
-        $this->flashMessageService
-            ->getMessageQueueByIdentifier()
-            ->enqueue(new FlashMessage(
-                $this->message->describe($model, $outcome),
-                $this->message->title(),
-                $outcome->isMeasurement() ? ContextualFeedbackSeverity::INFO : ContextualFeedbackSeverity::WARNING,
-                true,
-            ));
+        $user = $GLOBALS['BE_USER'] ?? null;
+
+        try {
+            $this->flashMessageService
+                ->getMessageQueueByIdentifier()
+                ->enqueue(new FlashMessage(
+                    $this->message->describe($model, $outcome),
+                    $this->message->title(),
+                    $outcome->isMeasurement() ? ContextualFeedbackSeverity::INFO : ContextualFeedbackSeverity::WARNING,
+                    !$user instanceof CommandLineUserAuthentication,
+                ));
+        } catch (Throwable $e) {
+            $this->logger->warning('Claude sampling probe: the outcome could not be shown', [
+                'model_uid' => $model->getUid(),
+                'exception' => $e,
+            ]);
+        }
     }
 }

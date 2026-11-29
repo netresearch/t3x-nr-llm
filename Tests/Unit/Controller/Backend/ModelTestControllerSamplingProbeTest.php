@@ -43,6 +43,8 @@ final class ModelTestControllerSamplingProbeTest extends AbstractUnitTestCase
 
     private mixed $previousBeUser;
 
+    private int $adapterCreations = 0;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -98,7 +100,9 @@ final class ModelTestControllerSamplingProbeTest extends AbstractUnitTestCase
     {
         $message = $this->testModel(new ProviderConfigurationException('No API key', 1764403201), $this->claudeModel(1, 'claude-sonnet-5-5'));
 
-        self::assertStringNotContainsString('temperature', $message);
+        // The chat test's own attempt only; a probe would build a second one.
+        self::assertSame(1, $this->adapterCreations);
+        self::assertSame('LLM provider rejected the test request. See system log for details.', $message);
     }
 
     /**
@@ -119,13 +123,35 @@ final class ModelTestControllerSamplingProbeTest extends AbstractUnitTestCase
     }
 
     /**
+     * "Test model" is an explicit request: it measures even while an earlier
+     * provider failure has paused the probe for that provider.
+     */
+    #[Test]
+    public function theTestMeasuresEvenWhileTheProviderIsPaused(): void
+    {
+        $adapter = $this->scriptedClaudeProvider([
+            $this->anthropicError(401, 'authentication_error', 'invalid x-api-key'),
+            $this->messageResponse(),
+            $this->messageResponse(),
+        ]);
+
+        $message = $this->testModel($adapter, $this->claudeModel(1, 'claude-sonnet-5-5'), pauseFirst: true);
+
+        self::assertSame(3, $this->httpSends);
+        self::assertStringEndsWith('accepts temperature, so nr_llm sends it.', $message);
+    }
+
+    /**
+     * @param bool $pauseFirst run one failing probe first, which pauses the provider
+     *
      * @return string the answer's message
      */
-    private function testModel(ProviderInterface|ProviderConfigurationException $adapter, Model $model): string
+    private function testModel(ProviderInterface|ProviderConfigurationException $adapter, Model $model, bool $pauseFirst = false): string
     {
         $registry = self::createStub(ProviderAdapterRegistryInterface::class);
         $registry->method('createAdapterFromModel')->willReturnCallback(
-            static function () use ($adapter): ProviderInterface {
+            function () use ($adapter): ProviderInterface {
+                ++$this->adapterCreations;
                 if ($adapter instanceof ProviderConfigurationException) {
                     throw $adapter;
                 }
@@ -150,7 +176,11 @@ final class ModelTestControllerSamplingProbeTest extends AbstractUnitTestCase
         $this->setPrivateProperty($controller, 'providerAdapterRegistry', $registry);
         $this->setPrivateProperty($controller, 'testPromptResolver', $prompt);
         $this->setPrivateProperty($controller, 'logger', new NullLogger());
-        $this->setPrivateProperty($controller, 'samplingProbe', new ClaudeSamplingProbe($registry, $pool, new MockClock('2026-11-29 12:00:00'), new NullLogger()));
+        $probe = new ClaudeSamplingProbe($registry, $pool, new MockClock('2026-11-29 12:00:00'), new NullLogger());
+        if ($pauseFirst) {
+            $probe->measure($model);
+        }
+        $this->setPrivateProperty($controller, 'samplingProbe', $probe);
         $this->setPrivateProperty($controller, 'samplingProbeMessage', new SamplingProbeMessage());
 
         $response = $controller->testModelAction((new ServerRequest('/ajax/test', 'POST'))->withParsedBody(['uid' => 1]));

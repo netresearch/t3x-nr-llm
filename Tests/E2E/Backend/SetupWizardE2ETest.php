@@ -13,12 +13,16 @@ use Netresearch\NrLlm\Controller\Backend\SetupWizardController;
 use Netresearch\NrLlm\Domain\Repository\LlmConfigurationRepository;
 use Netresearch\NrLlm\Domain\Repository\ModelRepository;
 use Netresearch\NrLlm\Domain\Repository\ProviderRepository;
+use Netresearch\NrLlm\Provider\Claude\ClaudeSamplingProbe;
+use Netresearch\NrLlm\Provider\ProviderAdapterRegistryInterface;
 use Netresearch\NrLlm\Service\SetupWizard\ConfigurationGenerator;
 use Netresearch\NrLlm\Service\SetupWizard\ModelDiscoveryInterface;
 use Netresearch\NrLlm\Service\SetupWizard\ProviderDetector;
 use Netresearch\NrVault\Service\VaultServiceInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\Log\NullLogger;
+use Symfony\Component\Clock\MockClock;
 use TYPO3\CMS\Extbase\Persistence\PersistenceManagerInterface;
 
 /**
@@ -125,6 +129,15 @@ final class SetupWizardE2ETest extends AbstractBackendE2ETestCase
             // save flow returns 500. Inject a stub (no-op void store(), null
             // retrieve()) so the wizard's persist path completes as in prod.
             'vaultService' => self::createStub(VaultServiceInterface::class),
+            // The Claude sampling probe (ADR-330) must not reach a real
+            // endpoint: a registry stub hands out no Claude adapter, so the
+            // probe sends nothing.
+            'samplingProbe' => new ClaudeSamplingProbe(
+                self::createStub(ProviderAdapterRegistryInterface::class),
+                $this->getConnectionPool(),
+                new MockClock(),
+                new NullLogger(),
+            ),
         ]);
     }
 

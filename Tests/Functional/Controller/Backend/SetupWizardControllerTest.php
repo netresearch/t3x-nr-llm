@@ -15,6 +15,9 @@ use Netresearch\NrLlm\Controller\Backend\SetupWizardController;
 use Netresearch\NrLlm\Domain\Repository\LlmConfigurationRepository;
 use Netresearch\NrLlm\Domain\Repository\ModelRepository;
 use Netresearch\NrLlm\Domain\Repository\ProviderRepository;
+use Netresearch\NrLlm\Provider\Claude\ClaudeSamplingProbe;
+use Netresearch\NrLlm\Provider\Contract\ProviderInterface;
+use Netresearch\NrLlm\Provider\ProviderAdapterRegistryInterface;
 use Netresearch\NrLlm\Service\SetupWizard\ConfigurationGenerator;
 use Netresearch\NrLlm\Service\SetupWizard\ModelDiscoveryInterface;
 use Netresearch\NrLlm\Service\SetupWizard\ProviderDetector;
@@ -25,6 +28,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use ReflectionClass;
+use Symfony\Component\Clock\MockClock;
 use TYPO3\CMS\Extbase\Persistence\PersistenceManagerInterface;
 
 /**
@@ -54,6 +58,8 @@ final class SetupWizardControllerTest extends AbstractFunctionalTestCase
     private const APPLICATION_JSON = 'application/json';
 
     private SetupWizardController $controller;
+
+    private int $samplingProbeLookups = 0;
 
     protected function setUp(): void
     {
@@ -142,6 +148,21 @@ final class SetupWizardControllerTest extends AbstractFunctionalTestCase
         $this->setPrivateProperty($controller, 'persistenceManager', $persistenceManager);
         $this->setPrivateProperty($controller, 'vaultService', $vaultService);
         $this->setPrivateProperty($controller, 'logger', $logger);
+        // The Claude sampling probe (ADR-330) must not reach a real endpoint:
+        // a registry stub hands out no Claude adapter, so it sends nothing.
+        // It counts the probe's adapter lookups instead.
+        $registry = self::createStub(ProviderAdapterRegistryInterface::class);
+        $registry->method('createAdapterFromModel')->willReturnCallback(function (): ProviderInterface {
+            ++$this->samplingProbeLookups;
+
+            return self::createStub(ProviderInterface::class);
+        });
+        $this->setPrivateProperty($controller, 'samplingProbe', new ClaudeSamplingProbe(
+            $registry,
+            $this->getConnectionPool(),
+            new MockClock(),
+            new NullLogger(),
+        ));
 
         return $controller;
     }
@@ -503,6 +524,37 @@ final class SetupWizardControllerTest extends AbstractFunctionalTestCase
         self::assertArrayHasKey('modelsCount', $body);
         self::assertGreaterThan(0, $provider['uid']);
         self::assertSame(1, $body['modelsCount']);
+    }
+
+    /**
+     * The wizard probes every Claude model it creates (ADR-330 section 1).
+     * Counted on the probe's adapter lookups: the registry stub hands out no
+     * Claude adapter, so nothing is sent.
+     */
+    #[Test]
+    public function saveActionProbesEveryClaudeModelItCreates(): void
+    {
+        $request = new ServerRequest('POST', self::AJAX_NRLLM_WIZARD_SAVE);
+        $request = $request->withHeader('Content-Type', self::APPLICATION_JSON);
+        $request = $request->withBody(Utils::streamFor(json_encode([
+            'provider' => [
+                'suggestedName' => 'Anthropic',
+                'adapterType'   => 'anthropic',
+                'endpoint'      => 'https://api.anthropic.com/v1',
+                'apiKey'        => 'sk-ant-test-key-12345',
+            ],
+            'models' => [
+                ['modelId' => 'claude-sonnet-5-5', 'name' => 'Sonnet 5.5', 'capabilities' => ['chat'], 'selected' => true],
+                ['modelId' => 'claude-haiku-5-5', 'name' => 'Haiku 5.5', 'capabilities' => ['chat'], 'selected' => true],
+            ],
+            'configurations' => [],
+            'pid'            => 0,
+        ], JSON_THROW_ON_ERROR)));
+
+        $response = $this->controller->saveAction($request);
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame(2, $this->samplingProbeLookups);
     }
 
     #[Test]

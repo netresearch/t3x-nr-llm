@@ -82,6 +82,22 @@ final class ClaudeSamplingResolverTest extends TestCase
         self::assertSame(SamplingDecisionSource::Table, $decision->source);
     }
 
+    /**
+     * A provider custom header can replace the adapter's version; a
+     * measurement counts only under the version the requests carry now.
+     */
+    #[Test]
+    public function aMeasurementCountsOnlyUnderTheVersionTheProviderHeaderSends(): void
+    {
+        $stale = $this->model('my-claude-sonnet-4-5', 'yes', ClaudeProvider::API_VERSION);
+        $stale->getProvider()?->setOptions('{"customHeaders":{"anthropic-version":"2026-10-21"}}');
+        $current = $this->model('my-claude-sonnet-4-5', 'yes', '2026-10-21');
+        $current->getProvider()?->setOptions('{"customHeaders":{"anthropic-version":"2026-10-21"}}');
+
+        self::assertSame(SamplingDecisionSource::Table, ClaudeSamplingResolver::resolve($stale)->source);
+        self::assertSame(SamplingDecisionSource::Probe, ClaudeSamplingResolver::resolve($current)->source);
+    }
+
     #[Test]
     public function onlyTheAnthropicAdapterTypeIsCovered(): void
     {

@@ -15,6 +15,7 @@ use Netresearch\NrLlm\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
 use Throwable;
@@ -103,6 +104,26 @@ final class ClaudeProviderSamplingProbeTest extends AbstractUnitTestCase
         self::assertTrue(SamplingProbeOutcome::Rejected->isMeasurement());
         self::assertFalse(SamplingProbeOutcome::Inconclusive->isMeasurement());
         self::assertFalse(SamplingProbeOutcome::ProviderFailed->isMeasurement());
+    }
+
+    /**
+     * A request that outlives the probe's timeout is a provider failure. The
+     * adapter tells a timeout from a refused connection by the elapsed time,
+     * so the client here fails after the one-second limit has passed.
+     */
+    #[Test]
+    public function aTimeoutIsAProviderFailure(): void
+    {
+        $provider = $this->scriptedClaudeProvider([]);
+        $client   = self::createStub(ClientInterface::class);
+        $client->method('sendRequest')->willReturnCallback(static function (): never {
+            usleep(600_000);
+
+            throw new RuntimeException('cURL error 28: Operation timed out', 4335171869);
+        });
+        $provider->setHttpClient($client);
+
+        self::assertSame(SamplingProbeOutcome::ProviderFailed, $provider->probeSamplingSupport('claude-sonnet-5-5', 1));
     }
 
     /**

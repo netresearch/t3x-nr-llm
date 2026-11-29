@@ -25,7 +25,6 @@ use Netresearch\NrLlm\Domain\Repository\ModelRepository;
 use Netresearch\NrLlm\Domain\Repository\ProviderRepository;
 use Netresearch\NrLlm\Exception\InvalidArgumentException;
 use Netresearch\NrLlm\Provider\Claude\ClaudeSamplingProbe;
-use Netresearch\NrLlm\Provider\Claude\SamplingProbeOutcome;
 use Netresearch\NrLlm\Service\EmbeddingModelDimensions;
 use Netresearch\NrLlm\Service\SetupWizard\ConfigurationGenerator;
 use Netresearch\NrLlm\Service\SetupWizard\DTO\DetectedProvider;
@@ -481,22 +480,17 @@ final class SetupWizardController extends ActionController
     /**
      * Measure the sampling parameters of every new Claude model (ADR-330).
      *
-     * The models share one provider, so the first answer about the provider
-     * (an authentication error, a rate limit, a timeout) ends the batch: the
-     * next probe would wait for the same answer. The probe logs each outcome.
+     * The models share one provider. After an answer about the provider (an
+     * authentication error, a rate limit, a timeout) the probe sends nothing
+     * more to it for a while, so the batch waits for one timeout at most. The
+     * probe logs each outcome.
      *
      * @param array<string, Model> $models
      */
     private function probeSampling(array $models): void
     {
         foreach ($models as $model) {
-            if ($this->samplingProbe->measure($model) === SamplingProbeOutcome::ProviderFailed) {
-                $this->logger->warning('Setup wizard: sampling probe stopped after the provider did not answer', [
-                    'provider_uid' => $model->getProvider()?->getUid(),
-                ]);
-
-                return;
-            }
+            $this->samplingProbe->measure($model);
         }
     }
 

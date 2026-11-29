@@ -1026,6 +1026,7 @@ final class ConfigurationControllerTest extends TestCase
         $gateway = $this->createModelWithProvider('anthropic', 'my-claude-sonnet-4-5');
         $gateway->_setProperty('samplingMeasured', 'yes');
         $gateway->_setProperty('samplingApiVersion', ClaudeProvider::API_VERSION);
+
         $older = $this->createModelWithProvider('anthropic', 'claude-sonnet-4-5', 2);
         $older->_setProperty('samplingMeasured', 'no');
         $older->_setProperty('samplingApiVersion', ClaudeProvider::API_VERSION);

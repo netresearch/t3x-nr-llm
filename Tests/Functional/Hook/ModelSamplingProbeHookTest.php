@@ -29,6 +29,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Log\NullLogger;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DependencyInjection\ContainerInterface as SymfonyContainerInterface;
+use TYPO3\CMS\Core\Authentication\CommandLineUserAuthentication;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Messaging\FlashMessageService;
@@ -78,6 +79,7 @@ final class ModelSamplingProbeHookTest extends AbstractFunctionalTestCase
             ),
             new SamplingProbeMessage(),
             $flashMessageService,
+            new NullLogger(),
         ));
     }
 
@@ -133,6 +135,40 @@ final class ModelSamplingProbeHookTest extends AbstractFunctionalTestCase
         self::assertCount(1, $this->sent);
         self::assertSame('claude-sonnet-5-5', $this->sent[0]['model']);
         self::assertSame('no', $this->row($uid)['sampling_measured']);
+    }
+
+    #[Test]
+    public function movingTheRecordToAnotherProviderMeasuresItThere(): void
+    {
+        $uid           = $this->measuredModel($this->provider('anthropic'), 'my-claude-sonnet-4-5', 'no');
+        $other         = $this->provider('anthropic');
+        $this->answers = [$this->messageResponse()];
+
+        $this->save($uid, ['provider_uid' => $other]);
+
+        self::assertCount(1, $this->sent);
+        self::assertSame('yes', $this->row($uid)['sampling_measured']);
+    }
+
+    /**
+     * A command-line user (an import, a scheduler task) has no session to keep
+     * the flash message in; the save must still go through (R7).
+     */
+    #[Test]
+    public function aCommandLineSaveIsMeasuredWithoutASession(): void
+    {
+        $cliUser = GeneralUtility::makeInstance(CommandLineUserAuthentication::class);
+        $cliUser->authenticate();
+        $GLOBALS['BE_USER'] = $cliUser;
+        $this->answers      = [$this->messageResponse()];
+
+        $uid = $this->create($this->provider('anthropic'), 'claude-sonnet-5-5');
+
+        self::assertSame('yes', $this->row($uid)['sampling_measured']);
+        // Kept for this process instead of a session the CLI user lacks.
+        $flashMessageService = $this->get(FlashMessageService::class);
+        self::assertInstanceOf(FlashMessageService::class, $flashMessageService);
+        self::assertCount(1, $flashMessageService->getMessageQueueByIdentifier()->getAllMessages());
     }
 
     /**

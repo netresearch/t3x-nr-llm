@@ -240,7 +240,9 @@ final class ModelTestController extends ActionController
             return $message;
         }
 
-        $outcome = $this->samplingProbe->measure($model);
+        // An operator who asks for a test gets one, even right after a
+        // provider failure paused the probe for that provider.
+        $outcome = $this->samplingProbe->measure($model, true);
 
         return $outcome instanceof SamplingProbeOutcome
             ? $message . ' ' . $this->samplingProbeMessage->describe($model, $outcome)

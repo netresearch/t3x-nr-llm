@@ -18,6 +18,8 @@ use Netresearch\NrLlm\Provider\Contract\ProviderInterface;
 use Netresearch\NrLlm\Provider\Exception\ProviderConfigurationException;
 use Netresearch\NrLlm\Provider\ProviderAdapterRegistryInterface;
 use Netresearch\NrLlm\Tests\Unit\AbstractUnitTestCase;
+use Netresearch\NrVault\Http\VaultHttpClientInterface;
+use Netresearch\NrVault\Service\VaultServiceInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\NullLogger;
@@ -41,6 +43,8 @@ final class ClaudeSamplingProbeTest extends AbstractUnitTestCase
     private array $updates = [];
 
     private int $adapterRequests = 0;
+
+    private MockClock $clock;
 
     #[Test]
     public function anAcceptedProbeStoresYesWithTheApiVersionAndTheTime(): void
@@ -93,6 +97,114 @@ final class ClaudeSamplingProbeTest extends AbstractUnitTestCase
         self::assertSame([], $this->updates);
     }
 
+    /**
+     * A provider custom header replaces the adapter's `anthropic-version`;
+     * the measurement is stored under the version actually sent.
+     */
+    #[Test]
+    public function theMeasurementCarriesTheApiVersionTheRequestSent(): void
+    {
+        $provider = $this->scriptedClaudeProvider([$this->messageResponse()], 3, ['Anthropic-Version' => '2026-10-21']);
+
+        $this->probe($provider)->measure($this->claudeModel());
+
+        self::assertSame('2026-10-21', $this->updates[0][0]['sampling_api_version']);
+    }
+
+    /**
+     * The probe waits ten seconds at most (ADR-330 section 6). Observed on
+     * the vault client the adapter builds, which is where the timeout lands.
+     */
+    #[Test]
+    public function theProbeAsksTheHttpClientForTheTenSecondTimeout(): void
+    {
+        $timeouts = [];
+        $client   = self::createStub(VaultHttpClientInterface::class);
+        $client->method('withAuthentication')->willReturn($client);
+        $client->method('withReason')->willReturn($client);
+        $client->method('withTimeout')->willReturnCallback(static function (int $seconds) use ($client, &$timeouts): VaultHttpClientInterface {
+            $timeouts[] = $seconds;
+
+            return $client;
+        });
+        $client->method('sendRequest')->willReturn($this->messageResponse());
+
+        $vault = self::createStub(VaultServiceInterface::class);
+        $vault->method('http')->willReturn($client);
+
+        $adapter = new ClaudeProvider(
+            $this->createRequestFactoryMock(),
+            $this->createStreamFactoryMock(),
+            $this->createLoggerMock(),
+            $vault,
+            $this->createSecureHttpClientFactoryMock(),
+        );
+        $adapter->configure(['apiKeyIdentifier' => 'nr_claude', 'baseUrl' => '', 'timeout' => 120]);
+
+        self::assertSame(SamplingProbeOutcome::Accepted, $this->probe($adapter)->measure($this->claudeModel()));
+        self::assertSame([ClaudeSamplingProbe::TIMEOUT_SECONDS], $timeouts);
+        self::assertSame(10, ClaudeSamplingProbe::TIMEOUT_SECONDS);
+    }
+
+    /**
+     * After an answer about the provider, a batch of its models waits for one
+     * timeout at most: the next probe of that provider sends nothing until the
+     * pause has passed (ADR-330 section 6).
+     */
+    #[Test]
+    public function aProviderThatDidNotAnswerIsLeftAloneForAMinute(): void
+    {
+        $probe = $this->probe($this->scriptedClaudeProvider([
+            $this->anthropicError(401, 'authentication_error', 'invalid x-api-key'),
+            $this->messageResponse(),
+        ]));
+
+        self::assertSame(SamplingProbeOutcome::ProviderFailed, $probe->measure($this->claudeModel()));
+        self::assertSame(SamplingProbeOutcome::ProviderFailed, $probe->measure($this->claudeModel()));
+        self::assertSame(1, $this->httpSends);
+
+        $this->clock->sleep(ClaudeSamplingProbe::PROVIDER_COOLDOWN_SECONDS);
+
+        self::assertSame(SamplingProbeOutcome::Accepted, $probe->measure($this->claudeModel()));
+        self::assertSame(2, $this->httpSends);
+    }
+
+    /**
+     * "Test model" is an operator's explicit request: it is sent even while
+     * the provider is paused.
+     */
+    #[Test]
+    public function anExplicitTestIsSentEvenWhileTheProviderIsPaused(): void
+    {
+        $probe = $this->probe($this->scriptedClaudeProvider([
+            $this->anthropicError(401, 'authentication_error', 'invalid x-api-key'),
+            $this->messageResponse(),
+        ]));
+
+        $probe->measure($this->claudeModel());
+
+        self::assertSame(SamplingProbeOutcome::Accepted, $probe->measure($this->claudeModel(), true));
+        self::assertSame(2, $this->httpSends);
+    }
+
+    /**
+     * The pause is per provider: another provider's models are still probed.
+     */
+    #[Test]
+    public function thePauseHoldsForTheProviderThatFailedOnly(): void
+    {
+        $probe = $this->probe($this->scriptedClaudeProvider([
+            $this->anthropicError(401, 'authentication_error', 'invalid x-api-key'),
+            $this->messageResponse(),
+        ]));
+        $other = $this->claudeModel();
+        $other->getProvider()?->_setProperty('uid', 8);
+
+        $probe->measure($this->claudeModel());
+
+        self::assertSame(SamplingProbeOutcome::Accepted, $probe->measure($other));
+    }
+
     #[Test]
     public function aRecordOfAnotherAdapterTypeIsNotProbed(): void
     {
@@ -108,6 +220,7 @@ final class ClaudeSamplingProbeTest extends AbstractUnitTestCase
     {
         $unsaved = $this->claudeModel();
         $unsaved->_setProperty('uid', null);
+
         $noId = $this->claudeModel();
         $noId->setModelId('');
 
@@ -155,12 +268,15 @@ final class ClaudeSamplingProbeTest extends AbstractUnitTestCase
         $pool = self::createStub(ConnectionPool::class);
         $pool->method('getConnectionForTable')->willReturn($connection);
 
-        return new ClaudeSamplingProbe($registry, $pool, new MockClock(self::NOW), new NullLogger());
+        $this->clock = new MockClock(self::NOW);
+
+        return new ClaudeSamplingProbe($registry, $pool, $this->clock, new NullLogger());
     }
 
     private function claudeModel(): Model
     {
         $provider = new Provider();
+        $provider->_setProperty('uid', 7);
         $provider->setAdapterType('anthropic');
 
         $model = new Model();
