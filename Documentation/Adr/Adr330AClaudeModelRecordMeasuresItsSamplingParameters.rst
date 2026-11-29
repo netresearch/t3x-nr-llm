@@ -60,10 +60,11 @@ Decision
 
 For a model record whose provider uses the ``anthropic`` adapter type, a probe
 runs after the record is created and after a save that changes ``model_id`` or
-``provider_uid``. It runs on every path that writes a model record: the record
-form (DataHandler), the setup wizard and the model module. The "Test model"
-action runs it too, so an operator can measure again without editing the
-record. Any other save sends nothing.
+``provider_uid``. It runs on every path that writes either field: the record
+form (DataHandler) and the setup wizard. The model module writes neither field:
+it toggles the active flag, sets the default and confirms capabilities. The
+"Test model" action runs the probe too, so an operator can measure again
+without editing the record. Any other save sends nothing.
 
 2. The probe sends one non-default value, past the gate it feeds
 ----------------------------------------------------------------
@@ -73,6 +74,8 @@ user message, ``max_tokens: 1`` and ``temperature: 0.5``. It builds the
 request itself. Going through the adapter's chat path would not work, because
 that path strips ``temperature`` for every id the table does not list: the
 request would succeed and record "accepted" for a parameter it never sent.
+The probe sends exactly one attempt: the adapter's retries would multiply the
+timeout of section 6.
 
 3. Only two answers are measurements
 ------------------------------------
@@ -88,8 +91,10 @@ and empty never means "no".
 4. The measurement outranks the table for the record's own model id
 --------------------------------------------------------------------
 
-The record stores the measurement (empty / yes / no), its source and its time.
-For a request to the record's own model id the order is:
+The record stores the measurement (empty / yes / no), the API version the
+probe sent (``anthropic-version``) and the time. A measurement taken under
+another API version than the adapter sends counts as no measurement. For a
+request to the record's own model id the order is:
 
 #.  the stored measurement;
 #.  :php:`ClaudeSamplingSupport`;
@@ -112,12 +117,22 @@ model id, which is the measurement the table rows were made from.
 ``provider_uid`` changes, as it clears the discovered reasoning profile, and the
 probe of section 1 measures the new identity.
 
+A save of the provider record that changes its endpoint URL or its adapter type
+clears the three fields on every model of that provider. A "yes" measured on the
+old endpoint would otherwise outrank a table that says "no". Nothing is probed
+then; the table decides until the next probe of section 1.
+
 6. A probe never fails a save
 -----------------------------
 
 The probe has a timeout of 10 seconds. Its failure never refuses or rolls back
-the save. The record form shows the outcome as a flash message; the wizard and
-the model module log it.
+the save. The record form shows the outcome as a flash message; the wizard logs
+it.
+
+The wizard saves several models of one provider in one request. After the first
+answer that is not about the model (an authentication error, a rate limit, a
+server error, a timeout, a transport error) it probes no further model of that
+request, so an unreachable provider delays the wizard by one timeout at most.
 
 Decisions of the product owner
 ==============================
@@ -149,8 +164,8 @@ Consequences
     ``temperature``, is stored as "yes". The parameter then has no effect, which
     is the same outcome as leaving it out.
 *   On API version ``2026-10-21`` every model refuses the parameters. If the
-    adapter moves to that version, every probe answers "no" and the table must
-    say the same.
+    adapter moves to that version, the stored measurements stop counting
+    (section 4), every new probe answers "no", and the table must say the same.
 
 Alternatives considered
 =======================

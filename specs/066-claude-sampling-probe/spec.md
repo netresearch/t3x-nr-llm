@@ -15,22 +15,25 @@ request when a model record is saved and stores the answer on the record.
 - **R1 When the probe runs.** For a model record whose provider uses the
   `anthropic` adapter type, the probe runs after the record is created and
   after a save that changes `model_id` or `provider_uid`, on every path that
-  writes a model record: the record form (DataHandler), the setup wizard and
-  the model module (Extbase repository). The "Test model" action runs it too,
-  so an operator can measure again without editing the record. A save that
-  changes neither field sends no request.
+  writes either field: the record form (DataHandler) and the setup wizard. The
+  model module writes neither field (active flag, default, capability
+  confirmation). The "Test model" action runs the probe too, so an operator
+  can measure again without editing the record. A save that changes neither
+  field sends no request.
 - **R2 What the probe sends.** One Messages request to the record's provider
   with the record's model id, `max_tokens: 1`, a one-word user message and
   `temperature: 0.5`. Anthropic's default is 1.0, and the documented 400 only
   comes for a non-default value. The request is built by the probe itself, so
-  the gate it feeds cannot strip the parameter it measures.
+  the gate it feeds cannot strip the parameter it measures. It sends exactly
+  one attempt, without the adapter's retries.
 - **R3 Three outcomes.** HTTP 200: accepted. HTTP 400 whose error message
   names `temperature`: rejected. Any other answer (401, 403, 404, 429, 5xx,
   a 400 about something else, a timeout, a transport error) stores nothing and
   leaves an earlier measurement as it was.
 - **R4 What is stored.** Three fields on the model record: the measurement
-  (empty / yes / no), its source (`probe`) and the time. Empty means "not
-  measured" and never "no".
+  (empty / yes / no), the `anthropic-version` the probe sent, and the time.
+  Empty means "not measured" and never "no". A measurement under another API
+  version than the adapter sends counts as no measurement.
 - **R5 Resolution order.** For a request to the record's own model id: the
   stored measurement, then `ClaudeSamplingSupport`. A request whose `model`
   option names a different id uses the table alone. The configuration form
@@ -38,16 +41,20 @@ request when a model record is saved and stores the answer on the record.
   same resolver.
 - **R6 Identity change forgets the measurement.** `ModelIdentityChangeHook`
   clears the three fields when `model_id` or `provider_uid` changes, before
-  the probe of R1 runs.
+  the probe of R1 runs. A provider save that changes `endpoint_url` or
+  `adapter_type` clears them on every model of that provider, without a probe.
 - **R7 The save does not fail.** A probe failure never refuses or rolls back
-  the save. The record form shows the outcome as a flash message; the other
-  paths log it. The probe has a timeout of 10 seconds.
+  the save. The record form shows the outcome as a flash message; the wizard
+  logs it. The probe has a timeout of 10 seconds. After the first answer that
+  is not about the model (401, 403, 429, 5xx, timeout, transport error) the
+  wizard probes no further model of the same request.
 - **R8 Backend display.** The model record editor shows the measurement, its
   source and date read-only. The model list shows whether the record sends
   sampling parameters and which source decided it.
 - **R9 Compatibility.** Existing records keep their behaviour: the new fields
-  default to empty, so the table decides as today. No `@api` signature
-  changes; `CapabilitySource` (`@api`) gains no case.
+  default to empty, so the table decides as today. The `@api` class `Model`
+  gains read-only getters; no existing `@api` signature changes, and
+  `CapabilitySource` (`@api`) gains no case.
 
 ## Out of scope
 
@@ -65,12 +72,12 @@ request when a model record is saved and stores the answer on the record.
 
 | Requirement | Evidence |
 | --- | --- |
-| R1 trigger paths | functional tests: form create, form update with and without an identity change, wizard create, model module update; one probe request each where expected, none otherwise |
+| R1 trigger paths | functional tests: form create, form update with and without an identity change, wizard create; one probe request each where expected, none otherwise |
 | R2 wire | unit test on the probe with a captured request: `temperature` 0.5, `max_tokens` 1, the record's model id |
 | R3 outcomes | unit tests per answer class: 200, 400 naming `temperature`, 400 about another field, 401, 429, 500, timeout |
-| R4, R6 storage and reset | functional tests: fields written once per measurement, cleared on identity change, kept on any other save |
+| R4, R6 storage and reset | functional tests: fields written once per measurement, cleared on identity change and on a provider endpoint change, kept on any other save; unit test: a measurement under another API version is ignored |
 | R5 resolution | unit tests on the resolver per source; `ClaudeProviderTest` with a record-built adapter and with a different `model` option; `ConfigurationControllerTest` |
-| R7 failure | functional test: a probe timeout leaves the save committed and the fields empty |
+| R7 failure | functional test: a probe failure leaves the save committed and the fields empty; unit test: the wizard stops after a provider-level failure |
 | R8 backend | functional TCA test, model list template test |
 | R9 compatibility | API surface test unchanged; functional schema test with defaults |
 | Final checks | `make gate`; GitHub matrix |
