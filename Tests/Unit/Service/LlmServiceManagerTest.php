@@ -2477,8 +2477,8 @@ class LlmServiceManagerTest extends AbstractUnitTestCase
      * ('anthropic'), and the adapter registered for that type calls itself
      * 'claude'. The two strings differ for anthropic, custom, together,
      * fireworks and perplexity, so the adapter type is no key into the keyed
-     * registry: a vision() or embed() call with no pinned provider on an
-     * installation whose default configuration runs on Claude failed with
+     * registry: a vision() call with no pinned provider on an installation
+     * whose default configuration runs on Claude failed with
      * 'Provider "anthropic" not found'.
      */
     #[Test]
@@ -2486,7 +2486,12 @@ class LlmServiceManagerTest extends AbstractUnitTestCase
     {
         $adapter = new TestableVisionProvider();
 
-        [$manager, $model] = $this->managerWithAnthropicDefault($adapter);
+        [$manager] = $this->managerWithDefaultOn(
+            'anthropic',
+            'claude-sonnet-4-5',
+            $adapter,
+            new TestableProvider('claude', 'Claude'),
+        );
 
         $result = $manager->vision([['type' => 'text', 'text' => 'What is on this image?']]);
 
@@ -2494,12 +2499,23 @@ class LlmServiceManagerTest extends AbstractUnitTestCase
         self::assertSame('claude-sonnet-4-5', $adapter->capturedVisionOptions['model'] ?? null);
     }
 
+    /**
+     * A 'custom' provider record runs on the OpenAI-compatible adapter, which
+     * calls itself 'openai' and supports embeddings (Claude has none). An
+     * embed() call with no pinned provider on such a default configuration
+     * failed with 'Provider "custom" not found'.
+     */
     #[Test]
-    public function embedWithoutAPinnedProviderRunsOnTheDefaultConfigurationsAnthropicAdapter(): void
+    public function embedWithoutAPinnedProviderRunsOnTheDefaultConfigurationsCustomAdapter(): void
     {
-        $adapter = new TestableProvider('claude', 'Claude');
+        $adapter = new TestableProvider('openai', 'OpenAI');
 
-        [$manager] = $this->managerWithAnthropicDefault($adapter);
+        [$manager] = $this->managerWithDefaultOn(
+            'custom',
+            'text-embedding-3-small',
+            $adapter,
+            new TestableProvider('openai', 'OpenAI'),
+        );
 
         $result = $manager->embed('hello');
 
@@ -2508,25 +2524,30 @@ class LlmServiceManagerTest extends AbstractUnitTestCase
     }
 
     /**
-     * A manager whose default configuration runs on a model of an 'anthropic'
-     * provider record, the shape the setup wizard writes, with the adapter the
-     * registry builds for that record and nothing registered under 'anthropic'.
+     * A manager whose default configuration runs on a model of a provider
+     * record with the given adapter type, the shape the setup wizard writes,
+     * with the adapter the registry builds for that record and a keyed adapter
+     * registered under its own identifier, never under the adapter type.
      *
      * @return array{0: LlmServiceManager, 1: Model}
      */
-    private function managerWithAnthropicDefault(ProviderInterface $adapter): array
-    {
+    private function managerWithDefaultOn(
+        string $adapterType,
+        string $modelId,
+        ProviderInterface $adapter,
+        ProviderInterface $keyedAdapter,
+    ): array {
         $providerRecord = self::createStub(Provider::class);
-        $providerRecord->method('getIdentifier')->willReturn('anthropic-4b1e9d');
-        $providerRecord->method('getAdapterType')->willReturn('anthropic');
+        $providerRecord->method('getIdentifier')->willReturn($adapterType . '-4b1e9d');
+        $providerRecord->method('getAdapterType')->willReturn($adapterType);
 
         $model = self::createStub(Model::class);
         $model->method('getProvider')->willReturn($providerRecord);
-        $model->method('getModelId')->willReturn('claude-sonnet-4-5');
+        $model->method('getModelId')->willReturn($modelId);
 
         $config = self::createStub(LlmConfiguration::class);
         $config->method('getLlmModel')->willReturn($model);
-        $config->method('getIdentifier')->willReturn('default-claude');
+        $config->method('getIdentifier')->willReturn('default-' . $adapterType);
         $config->method('hasAccessRestrictions')->willReturn(false);
         $config->method('toOptionsArray')->willReturn([]);
 
@@ -2544,7 +2565,7 @@ class LlmServiceManagerTest extends AbstractUnitTestCase
             self::createStub(CacheManagerInterface::class),
             $configRepo,
         );
-        $manager->registerProvider(new TestableProvider('claude', 'Claude'));
+        $manager->registerProvider($keyedAdapter);
 
         return [$manager, $model];
     }
