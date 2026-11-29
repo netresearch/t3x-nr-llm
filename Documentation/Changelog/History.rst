@@ -11,6 +11,21 @@ Earlier release highlights
 
 These are selected historical highlights, not a complete release ledger.
 
+.. _version-0-55-1:
+
+Version 0.55.1 (2026-11-25)
+===========================
+
+Refused drafts reach the model without an approval card, and a model can list
+computed choices such as icons.
+
+- **Refused drafts:** a ``create_content_element_draft`` call whose plan
+  refuses it no longer waits for approval. A call that skips its approval
+  because its tool refuses it is never executed (ADR-328).
+- **Choices:** the read-only tool ``list_content_element_choices`` lists and
+  searches the names of a computed select of a child record. See
+  :ref:`ADR-328 <adr-328>`.
+
 .. _version-0-55-0:
 
 Version 0.55.0 (2026-11-24)
