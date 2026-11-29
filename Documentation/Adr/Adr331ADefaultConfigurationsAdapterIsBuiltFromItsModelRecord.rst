@@ -32,7 +32,8 @@ type it names). This is the follow-up to
 handed the registry the record's row identifier and was fixed by switching to
 the adapter type.
 
-Where the names happen to match (``openai``, ``gemini``), the call did run,
+Where the names happen to match (``openai``, ``gemini``, ``mistral``,
+``groq``, ``openrouter``, ``ollama``), the call did run,
 but on the keyed adapter. That adapter is configured from the extension
 configuration, not from the provider record's vault key and endpoint, so a
 matching key was a second defect, not a correct path.
@@ -77,8 +78,10 @@ Consequences
 ============
 
 - ●● ``vision()`` and the document probe work for a default configuration on
-  an Anthropic provider; ``embed()`` works for a default configuration on a
-  Custom, Together, Fireworks or Perplexity provider. ``embed()`` on an
+  an Anthropic provider; ``vision()`` and ``embed()`` work for a default
+  configuration on a Custom, Together, Fireworks or Perplexity provider, and on
+  an Azure OpenAI provider, whose adapter the keyed registry never held
+  (``AzureOpenAiProvider`` carries no ``#[AsLlmProvider]`` of its own). ``embed()`` on an
   Anthropic default reports that Claude does not support embeddings instead of
   ``Provider "anthropic" not found``.
 - ● A default configuration on an OpenAI, Gemini, Mistral, Groq, OpenRouter or

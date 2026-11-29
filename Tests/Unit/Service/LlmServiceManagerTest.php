@@ -2486,7 +2486,7 @@ class LlmServiceManagerTest extends AbstractUnitTestCase
     {
         $adapter = new TestableVisionProvider();
 
-        [$manager] = $this->managerWithDefaultOn(
+        $manager = $this->managerWithDefaultOn(
             'anthropic',
             'claude-sonnet-4-5',
             $adapter,
@@ -2510,7 +2510,7 @@ class LlmServiceManagerTest extends AbstractUnitTestCase
     {
         $adapter = new TestableProvider('openai', 'OpenAI');
 
-        [$manager] = $this->managerWithDefaultOn(
+        $manager = $this->managerWithDefaultOn(
             'custom',
             'text-embedding-3-small',
             $adapter,
@@ -2528,15 +2528,13 @@ class LlmServiceManagerTest extends AbstractUnitTestCase
      * record with the given adapter type, the shape the setup wizard writes,
      * with the adapter the registry builds for that record and a keyed adapter
      * registered under its own identifier, never under the adapter type.
-     *
-     * @return array{0: LlmServiceManager, 1: Model}
      */
     private function managerWithDefaultOn(
         string $adapterType,
         string $modelId,
         ProviderInterface $adapter,
         ProviderInterface $keyedAdapter,
-    ): array {
+    ): LlmServiceManager {
         $providerRecord = self::createStub(Provider::class);
         $providerRecord->method('getIdentifier')->willReturn($adapterType . '-4b1e9d');
         $providerRecord->method('getAdapterType')->willReturn($adapterType);
@@ -2567,7 +2565,7 @@ class LlmServiceManagerTest extends AbstractUnitTestCase
         );
         $manager->registerProvider($keyedAdapter);
 
-        return [$manager, $model];
+        return $manager;
     }
 
     #[Test]
