@@ -9,8 +9,9 @@
 ADR-330: A Claude model record measures its sampling parameters
 ===============================================================
 
-:Status: Proposed
+:Status: Accepted
 :Date: 2026-11-29
+:Amends: :ref:`ADR-275 <adr-275>` (for the ``anthropic`` adapter type, a measurement of the record's own endpoint outranks the bundled table)
 :Authors: Netresearch DTT GmbH
 
 Context
@@ -99,7 +100,7 @@ and the table's answer for an id it does not list is "no". A request whose
 configuration form read the same resolver.
 
 This is the reverse of :ref:`ADR-275 <adr-275>`, where the bundled table
-outranks discovered data; accepting this record amends ADR-275 for the
+outranks discovered data, and this record amends ADR-275 for the
 ``anthropic`` adapter type. That ranking holds against a third party's catalogue.
 A probe asks the record's own endpoint with the record's own credential and
 model id, which is the measurement the table rows were made from.
@@ -118,10 +119,10 @@ The probe has a timeout of 10 seconds. Its failure never refuses or rolls back
 the save. The record form shows the outcome as a flash message; the wizard and
 the model module log it.
 
-Proposals for the product owner
-===============================
+Decisions of the product owner
+==============================
 
-Three choices in this record are proposals:
+On 2026-11-29 the product owner decided three points of this record:
 
 *   **Scope: the ``anthropic`` adapter type only.** The OpenAI adapters already
     strip sampling parameters by the reasoning profile

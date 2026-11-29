@@ -2,7 +2,7 @@
 <!-- SPDX-FileCopyrightText: Netresearch DTT GmbH -->
 # A Claude model record measures whether it accepts sampling parameters
 
-Governing decision: ADR-330 (proposed). Since #1484 the Claude adapter sends
+Governing decision: ADR-330 (accepted 2026-11-29: `anthropic` adapter type only, synchronous in the save, the measurement outranks the table). Since #1484 the Claude adapter sends
 `temperature` and `top_p` only to the model ids `ClaudeSamplingSupport`
 lists (Claude 1 to 4.6). Every other id gets neither parameter: a model
 released after the table, and a deployment name a gateway made up, even when
