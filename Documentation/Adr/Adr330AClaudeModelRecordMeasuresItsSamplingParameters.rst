@@ -142,8 +142,10 @@ One request can save several models of one provider: the wizard does, and so
 does a copy or an import of many records. After an answer that is not about the
 model (an authentication error, a rate limit, a server error, a timeout, a
 transport error) the probe sends nothing to that provider for 60 seconds, so
-such a request waits for one timeout at most. "Test model" is an operator's
-explicit request and is sent during that pause too.
+such a request waits for one timeout at most, and the editor is told that no
+request was sent. A 403 does not pause the provider: a gateway key can be
+limited to some models, so it is an answer about the model. "Test model" is an
+operator's explicit request and is sent during that pause too.
 
 Decisions of the product owner
 ==============================
