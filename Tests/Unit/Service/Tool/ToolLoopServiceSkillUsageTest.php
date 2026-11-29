@@ -338,6 +338,7 @@ final class ToolLoopServiceSkillUsageTest extends TestCase
             $this->service()->resume($state, true, $configuration, ToolExecutionContext::none(), null, $resumed);
             self::fail('A revoked instruction must stop the resume.');
         } catch (SkillInstructionWithdrawnException) {
+            // Expected: the assertion below checks that the stopped resume recorded no skill usage.
         }
 
         self::assertSame([], $this->usageSteps($resumed));

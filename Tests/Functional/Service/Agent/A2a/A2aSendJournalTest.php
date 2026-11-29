@@ -73,6 +73,7 @@ final class A2aSendJournalTest extends AbstractFunctionalTestCase
             $this->journal()->begin(self::OWNER, self::AGENT, 0, 'm-1', str_repeat('b', 64));
             self::fail('A conflicting intent was accepted');
         } catch (A2aIntentConflictException) {
+            // Expected: the assertions below check that the first intent is the only row and unchanged.
         }
 
         self::assertSame(1, $this->rowCount());

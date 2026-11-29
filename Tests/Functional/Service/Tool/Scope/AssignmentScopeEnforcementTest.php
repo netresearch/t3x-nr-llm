@@ -1578,7 +1578,9 @@ final class AssignmentScopeEnforcementTest extends AbstractFunctionalTestCase
     {
         self::assertFalse(AssignmentScopeGuard::isArmed(), 'the scope guard is disarmed');
         self::assertFalse(ToolChangeCollector::isArmed(), 'the change collector is disarmed');
-        self::assertFalse(AssignmentScopeTransaction::defer(static function (): void {}), 'no call is open');
+        self::assertFalse(AssignmentScopeTransaction::defer(static function (): void {
+            // Never run: with no call open, defer() keeps no flush and returns false.
+        }), 'no call is open');
     }
 
     private function transactionIsOpen(): bool
@@ -1934,7 +1936,9 @@ final class AssignmentScopeEnforcementTest extends AbstractFunctionalTestCase
 
         self::assertSame(['outer', 'inner kept'], $order, 'in the order they were asked for, none of a rolled-back call');
         self::assertFalse($this->transactionIsOpen());
-        self::assertFalse(AssignmentScopeTransaction::defer(static function (): void {}), 'no call is open any more');
+        self::assertFalse(AssignmentScopeTransaction::defer(static function (): void {
+            // Never run: with no call open, defer() keeps no flush and returns false.
+        }), 'no call is open any more');
     }
 
     private function recordingLogger(): RecordingLogger
@@ -3477,7 +3481,9 @@ final class AssignmentScopeEnforcementTest extends AbstractFunctionalTestCase
 
         self::assertSame($writesOutside ? 0 : 1, $flushes);
         self::assertSame($writesOutside ? null : false, $flushedInsideTheTransaction, 'the flush found the connection outside any transaction');
-        self::assertFalse(AssignmentScopeTransaction::defer(static function (): void {}), 'no call is open any more');
+        self::assertFalse(AssignmentScopeTransaction::defer(static function (): void {
+            // Never run: with no call open, defer() keeps no flush and returns false.
+        }), 'no call is open any more');
     }
 
     #[Test]

@@ -289,6 +289,7 @@ final class A2aCardImporterTest extends AbstractFunctionalTestCase
             $this->importer->import($agent);
             self::fail('A record without data class imported a card');
         } catch (A2aAgentUnavailableException) {
+            // Expected: the assertion below checks that no request was sent.
         }
 
         self::assertSame([], $this->transport->requests);

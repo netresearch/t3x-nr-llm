@@ -145,6 +145,7 @@ final class DeepLTranslatorSiteKeyTest extends AbstractUnitTestCase
             $translator->translate('Hello', 'de', 'en', ['site' => 'shop']);
             self::fail('A site key the vault does not hold must fail the call');
         } catch (ServiceUnavailableException) {
+            // Expected: the assertion below checks that no request was sent.
         }
 
         self::assertSame([], $this->requests);

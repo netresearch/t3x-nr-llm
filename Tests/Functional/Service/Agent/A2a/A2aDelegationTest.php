@@ -787,6 +787,7 @@ final class A2aDelegationTest extends AbstractFunctionalTestCase
                 $try();
                 self::fail($way . ' accepted an answer from another user');
             } catch (RunAccessDeniedException) {
+                // Expected: both ways refuse; the assertions after the loop check that nothing more was sent and the run still waits.
             }
         }
 
@@ -992,6 +993,7 @@ final class A2aDelegationTest extends AbstractFunctionalTestCase
             $runtime->submitInput(AiActorContext::backendUser(self::OWNER), $runUuid, new InputSubmission(['answer' => '2025'], self::OWNER, 'another-turn'));
             self::fail('a stale digest was accepted');
         } catch (StaleInputTurnException) {
+            // Expected: the assertions below check that the run still waits and kept its remote task.
         }
 
         self::assertSame(AgentRunStatus::WAITING_FOR_INPUT, $this->runOf($runUuid)->statusEnum());
@@ -1058,6 +1060,7 @@ final class A2aDelegationTest extends AbstractFunctionalTestCase
             $runtime->submitInput($owner, $runUuid, new InputSubmission(['answer' => 'the late answer'], self::OWNER, $pause->turnDigest));
             self::fail('an answer to a replaced question was accepted');
         } catch (StaleInputTurnException) {
+            // Expected: the assertions below check that the run still waits, kept its remote task and sent nothing more.
         }
 
         self::assertSame(AgentRunStatus::WAITING_FOR_INPUT, $this->runOf($runUuid)->statusEnum());
@@ -1138,6 +1141,7 @@ final class A2aDelegationTest extends AbstractFunctionalTestCase
             $runtime->submitInput(AiActorContext::backendUser(self::OWNER), $runUuid, new InputSubmission(['answer' => '2025'], self::OWNER, 'another-turn'));
             self::fail('a stale digest was accepted');
         } catch (StaleInputTurnException) {
+            // Expected: the assertions below check that the run failed and sent nothing more.
         }
 
         $repository->beforeFindByUuid = null;
@@ -1164,12 +1168,14 @@ final class A2aDelegationTest extends AbstractFunctionalTestCase
             $runtime->submitInput($owner, $runUuid, new InputSubmission(['answer' => " \n\t "], self::OWNER, $first->turnDigest));
             self::fail('a blank answer was accepted');
         } catch (InvalidInputSubmissionException) {
+            // Expected: a blank answer is refused; the next try checks other kinds of white space.
         }
 
         try {
             $runtime->submitInput($owner, $runUuid, new InputSubmission(['answer' => "\u{00A0}\u{3000}"], self::OWNER, $first->turnDigest));
             self::fail('an answer of non-breaking and ideographic spaces was accepted');
         } catch (InvalidInputSubmissionException) {
+            // Expected: non-breaking and ideographic spaces count as blank too.
         }
 
         $this->transport->thenJson(['result' => ['task' => $this->asking('task-1', 'Which year?')]]);
@@ -1181,6 +1187,7 @@ final class A2aDelegationTest extends AbstractFunctionalTestCase
             $runtime->submitInput($owner, $runUuid, new InputSubmission(['answer' => 'from the old form'], self::OWNER, $first->turnDigest));
             self::fail('an answer from the old form was accepted');
         } catch (StaleInputTurnException) {
+            // Expected: the assertions below check that the run still waits and sent nothing more.
         }
 
         self::assertSame(AgentRunStatus::WAITING_FOR_INPUT, $this->runOf($runUuid)->statusEnum());

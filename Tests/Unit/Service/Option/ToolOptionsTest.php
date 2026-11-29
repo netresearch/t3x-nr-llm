@@ -86,7 +86,9 @@ class ToolOptionsTest extends AbstractUnitTestCase
     #[Test]
     public function aTextSinkIsCarriedOnACopyAndIsNoProviderOption(): void
     {
-        $sink    = static function (string $text, bool $restart): void {};
+        $sink = static function (string $text, bool $restart): void {
+            // Ignores the text on purpose: the test checks only where the sink is carried.
+        };
         $options = new ToolOptions();
         $with    = $options->withTextSink($sink);
 

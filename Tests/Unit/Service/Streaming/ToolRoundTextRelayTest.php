@@ -136,7 +136,9 @@ final class ToolRoundTextRelayTest extends AbstractUnitTestCase
         self::assertNull($this->dispatcher(new HoldingGuardrail(GuardrailResult::allow()))->toolTextRelay(
             $this->context(),
             $this->configuration(),
-            static function (string $text, bool $restart): void {},
+            static function (string $text, bool $restart): void {
+                // Ignores the text on purpose: the test checks only that no relay is returned.
+            },
         ));
     }
 
@@ -146,7 +148,9 @@ final class ToolRoundTextRelayTest extends AbstractUnitTestCase
         self::assertInstanceOf(ToolRoundTextRelay::class, $this->dispatcher(new HoldingGuardrail(GuardrailResult::allow(), holds: false))->toolTextRelay(
             $this->context(),
             $this->configuration(),
-            static function (string $text, bool $restart): void {},
+            static function (string $text, bool $restart): void {
+                // Ignores the text on purpose: the test checks only that a relay is returned.
+            },
         ));
     }
 

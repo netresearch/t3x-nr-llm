@@ -443,7 +443,7 @@ final class AssignmentScopeHook
             }
         }
 
-        return $this->childRefusal($scope, $checker, $table, $schema, $fields, $workspace);
+        return $this->childRefusal($scope, $checker, $schema, $fields, $workspace);
     }
 
     /**
@@ -728,7 +728,7 @@ final class AssignmentScopeHook
      * @param array<array-key, mixed> $schema the TCA of the table
      * @param array<array-key, mixed> $fields
      */
-    private function childRefusal(AssignmentScope $scope, AssignmentScopeChecker $checker, string $table, array $schema, array $fields, int $workspace): ?ScopeRefusal
+    private function childRefusal(AssignmentScope $scope, AssignmentScopeChecker $checker, array $schema, array $fields, int $workspace): ?ScopeRefusal
     {
         $columns = is_array($schema['columns'] ?? null) ? $schema['columns'] : [];
         foreach ($fields as $name => $value) {

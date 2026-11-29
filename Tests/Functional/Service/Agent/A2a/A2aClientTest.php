@@ -92,6 +92,7 @@ final class A2aClientTest extends AbstractFunctionalTestCase
             $this->client->sendMessage($this->agent(), self::OWNER, A2aMessage::userText('m-1', 'hello'));
             self::fail('The forced accounting failure did not surface');
         } catch (DbalException) {
+            // Expected: the assertion below checks that the accepted task kept its handle.
         } finally {
             TestTrigger::drop($connection, 'fail_bytes', A2aSendJournal::TABLE);
         }
@@ -198,6 +199,7 @@ final class A2aClientTest extends AbstractFunctionalTestCase
             $this->client->sendMessage($agent, self::OWNER, A2aMessage::userText('m-1', 'something else'));
             self::fail('A different request under a used message id was accepted');
         } catch (A2aIntentConflictException) {
+            // Expected: the assertion below checks that only the first request went out.
         }
 
         self::assertCount(1, $this->transport->requests);
@@ -356,6 +358,7 @@ final class A2aClientTest extends AbstractFunctionalTestCase
                 $call();
                 self::fail('A task without a handle was reached');
             } catch (A2aTaskHandleNotFoundException) {
+                // Expected: the assertion after the loop checks that only the original send went out.
             }
         }
 
