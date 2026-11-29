@@ -89,6 +89,9 @@ final readonly class A2aSendMessageHandler
 
     private const DEDUP_TABLE = 'tx_nrllm_a2a_dedup';
 
+    /** Refusal of a message to a task that does not wait for one. */
+    private const NOT_WAITING = 'The task is not waiting for a message from the client.';
+
     private const RUN_TABLE = 'tx_nrllm_agentrun';
 
     private const MAX_MESSAGE_ID_LENGTH = 255;
@@ -470,7 +473,7 @@ final readonly class A2aSendMessageHandler
         }
 
         if ($state !== A2aTaskState::INPUT_REQUIRED && $state !== A2aTaskState::AUTH_REQUIRED) {
-            throw A2aRpcError::a2a(A2aErrorCode::UNSUPPORTED_OPERATION, 'The task is not waiting for a message from the client.');
+            throw A2aRpcError::a2a(A2aErrorCode::UNSUPPORTED_OPERATION, self::NOT_WAITING);
         }
 
         $this->checkOutputModes($configuration, $profile);
@@ -490,7 +493,7 @@ final readonly class A2aSendMessageHandler
 
         $pause = $runUuid !== '' ? $this->intake->pendingPause($actor, $runUuid) : null;
         if (!$pause instanceof PendingPause || !$pause->isInput()) {
-            throw A2aRpcError::a2a(A2aErrorCode::UNSUPPORTED_OPERATION, 'The task is not waiting for a message from the client.');
+            throw A2aRpcError::a2a(A2aErrorCode::UNSUPPORTED_OPERATION, self::NOT_WAITING);
         }
 
         // The workspace the run was started in is the one it resumes in
@@ -617,7 +620,7 @@ final readonly class A2aSendMessageHandler
             // user may no longer answer it: nothing was stored.
             $this->logger->notice('A continuation of an A2A task was not taken in', ['client' => $client->uid, 'reason' => $refusal->getMessage()]);
 
-            throw A2aRpcError::a2a(A2aErrorCode::UNSUPPORTED_OPERATION, 'The task is not waiting for a message from the client.');
+            throw A2aRpcError::a2a(A2aErrorCode::UNSUPPORTED_OPERATION, self::NOT_WAITING);
         } catch (Throwable $exception) {
             $this->logger->error('A continuation of an A2A task could not be stored; nothing was stored', ['client' => $client->uid, 'exception' => $exception]);
 

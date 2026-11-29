@@ -55,6 +55,9 @@ final readonly class DependencyResumeCoordinator
     /** The longest answer to a remote question (spec 060 RQ1). */
     public const MAX_ANSWER = 4000;
 
+    /** Failure reason when the event stream cannot say where the claimed run stands. */
+    private const POSITION_UNKNOWN = 'The event-stream position could not be determined after the dependency claim';
+
     public function __construct(
         private AgentRunPersister $persister,
         private LlmConfigurationRepository $configurations,
@@ -127,7 +130,7 @@ final readonly class DependencyResumeCoordinator
         $claimed = $this->persister->findRun($run->uuid);
         if (!$claimed instanceof AgentRun) {
             if (!$this->persister->releaseDependencyClaim($run, $leaseOwner)) {
-                $this->fail(new AgentRunHandle($run->uid, $run->uuid), 'The event-stream position could not be determined after the dependency claim', $leaseOwner);
+                $this->fail(new AgentRunHandle($run->uid, $run->uuid), self::POSITION_UNKNOWN, $leaseOwner);
             }
 
             return null;
@@ -187,7 +190,7 @@ final readonly class DependencyResumeCoordinator
         $handle  = $claimed instanceof AgentRun ? $this->persister->resumeHandle($claimed) : null;
         if (!$claimed instanceof AgentRun || !$handle instanceof AgentRunHandle) {
             if (!$this->persister->releaseDependencyClaim($run, $leaseOwner)) {
-                $this->fail(new AgentRunHandle($run->uid, $run->uuid), 'The event-stream position could not be determined after the dependency claim', $leaseOwner);
+                $this->fail(new AgentRunHandle($run->uid, $run->uuid), self::POSITION_UNKNOWN, $leaseOwner);
             }
 
             return false;
@@ -290,7 +293,7 @@ final readonly class DependencyResumeCoordinator
                 return null;
             }
 
-            return $this->fail(new AgentRunHandle($run->uid, $run->uuid), 'The event-stream position could not be determined after the dependency claim', $leaseOwner);
+            return $this->fail(new AgentRunHandle($run->uid, $run->uuid), self::POSITION_UNKNOWN, $leaseOwner);
         }
 
         [$state, $checkpoint] = $this->decode($claimed) ?? [null, null];

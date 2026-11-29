@@ -402,7 +402,7 @@ final readonly class RuleSetJudgeGuardrail implements StreamAnnotatingGuardrailI
      */
     private function judgedText(string $content): string
     {
-        $body    = preg_replace('/(?:^\s*```[a-z]*\s*)|(?:\s*```\s*$)/i', '', $content) ?? $content;
+        $body    = preg_replace('/^\s*```[a-z]*\s*|\s*```\s*$/i', '', $content) ?? $content;
         $decoded = json_decode($body, true);
         if (!is_array($decoded)) {
             return $content;

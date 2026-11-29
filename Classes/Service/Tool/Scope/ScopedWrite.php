@@ -57,7 +57,7 @@ final readonly class ScopedWrite
      */
     public static function uid(mixed $value): ?int
     {
-        if (is_string($value) && preg_match('/\A[1-9][0-9]{0,18}\z/', $value) === 1) {
+        if (is_string($value) && preg_match('/\A[1-9]\d{0,18}\z/', $value) === 1) {
             $value = (int) $value;
         }
 
@@ -70,7 +70,7 @@ final readonly class ScopedWrite
      */
     public static function pid(mixed $value): ?int
     {
-        if (is_string($value) && preg_match('/\A(0|[1-9][0-9]{0,18})\z/', $value) === 1) {
+        if (is_string($value) && preg_match('/\A(0|[1-9]\d{0,18})\z/', $value) === 1) {
             $value = (int) $value;
         }
 

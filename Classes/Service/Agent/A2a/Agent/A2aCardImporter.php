@@ -52,6 +52,9 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
  */
 final readonly class A2aCardImporter
 {
+    /** The operation a local failure of the import names. */
+    private const OPERATION = 'Card import';
+
     public function __construct(
         private A2aTransportInterface $transport,
         private A2aResponseParser $parser,
@@ -75,7 +78,7 @@ final readonly class A2aCardImporter
             $interface            = $card->selectInterface();
             if (!$interface instanceof A2aAgentInterface) {
                 throw A2aCallFailedException::local(
-                    'Card import',
+                    self::OPERATION,
                     'NO_JSONRPC_1_0_INTERFACE',
                     sprintf('the card offers no JSONRPC 1.0 interface, only: %s', $card->describeInterfaces()),
                 );
@@ -83,7 +86,7 @@ final readonly class A2aCardImporter
 
             $target = $this->guardFactory->create()->check(A2aUrlGuardFactory::GROUP_AGENT, $interface->url);
             if (!$target->allowed) {
-                throw A2aCallFailedException::local('Card import', 'INTERFACE_ADDRESS_REFUSED', 'the interface URL of the card is refused: ' . $target->reason);
+                throw A2aCallFailedException::local(self::OPERATION, 'INTERFACE_ADDRESS_REFUSED', 'the interface URL of the card is refused: ' . $target->reason);
             }
         } catch (A2aCallFailedException $e) {
             $this->update($agent, ['import_error' => mb_substr($e->getMessage(), 0, 2000)]);
@@ -166,25 +169,25 @@ final readonly class A2aCardImporter
         ));
 
         if ($result->outcome !== A2aTransportOutcome::RESPONSE) {
-            throw A2aCallFailedException::local('Card import', $result->reason, $result->detail);
+            throw A2aCallFailedException::local(self::OPERATION, $result->reason, $result->detail);
         }
 
         if ($result->oversized) {
-            throw A2aCallFailedException::local('Card import', 'RESPONSE_TOO_LARGE', "the card is larger than the record's maximum response size");
+            throw A2aCallFailedException::local(self::OPERATION, 'RESPONSE_TOO_LARGE', "the card is larger than the record's maximum response size");
         }
 
         if ($result->status !== 200) {
-            throw A2aCallFailedException::local('Card import', 'HTTP_STATUS', sprintf('the card URL answered HTTP %d', $result->status));
+            throw A2aCallFailedException::local(self::OPERATION, 'HTTP_STATUS', sprintf('the card URL answered HTTP %d', $result->status));
         }
 
         try {
             $decoded = json_decode($result->body, true, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException) {
-            throw A2aCallFailedException::local('Card import', 'INVALID_CARD', 'the card is not JSON');
+            throw A2aCallFailedException::local(self::OPERATION, 'INVALID_CARD', 'the card is not JSON');
         }
 
         if (!is_array($decoded) || array_is_list($decoded)) {
-            throw A2aCallFailedException::local('Card import', 'INVALID_CARD', 'the card is not a JSON object');
+            throw A2aCallFailedException::local(self::OPERATION, 'INVALID_CARD', 'the card is not a JSON object');
         }
 
         $object = [];
@@ -195,7 +198,7 @@ final readonly class A2aCardImporter
         try {
             $card = $this->parser->parseAgentCard($object);
         } catch (A2aInvalidAgentResponseException $e) {
-            throw A2aCallFailedException::local('Card import', 'INVALID_CARD', $e->getMessage());
+            throw A2aCallFailedException::local(self::OPERATION, 'INVALID_CARD', $e->getMessage());
         }
 
         return [$card, $result->body, $result->etag];

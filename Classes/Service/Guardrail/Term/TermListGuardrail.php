@@ -259,7 +259,7 @@ final readonly class TermListGuardrail implements ContextualGuardrailInterface
 
     private function withoutFence(string $content): string
     {
-        return preg_replace('/(?:^\s*```[a-z]*\s*)|(?:\s*```\s*$)/i', '', $content) ?? $content;
+        return preg_replace('/^\s*```[a-z]*\s*|\s*```\s*$/i', '', $content) ?? $content;
     }
 
     /**

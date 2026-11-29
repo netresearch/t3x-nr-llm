@@ -40,6 +40,9 @@ final readonly class A2aAgentCardBuilder
 {
     private const SCHEME = 'bearer';
 
+    /** The only input and output mode the server speaks. */
+    private const TEXT_MODE = 'text/plain';
+
     public function __construct(
         private A2aSkillProfileRepository $profiles,
         private A2aDomainHandlerRegistry $handlers,
@@ -76,8 +79,8 @@ final readonly class A2aAgentCardBuilder
             ],
             'securitySchemes'      => [self::SCHEME => ['httpAuthSecurityScheme' => ['scheme' => 'Bearer']]],
             'securityRequirements' => [['schemes' => [self::SCHEME => ['list' => []]]]],
-            'defaultInputModes'    => ['text/plain'],
-            'defaultOutputModes'   => ['text/plain'],
+            'defaultInputModes'    => [self::TEXT_MODE],
+            'defaultOutputModes'   => [self::TEXT_MODE],
             'skills'               => array_map($this->skill(...), array_values(array_filter($this->profiles->findPublic(), $this->servable(...)))),
         ];
     }
@@ -95,7 +98,7 @@ final readonly class A2aAgentCardBuilder
     {
         $skill = $profile->toAgentSkill();
         if (!$this->fileSettings instanceof A2aFileSettings || !$this->fileSettings->enabled()) {
-            $skill['inputModes'] = ['text/plain'];
+            $skill['inputModes'] = [self::TEXT_MODE];
 
             return $skill;
         }

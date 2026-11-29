@@ -30,7 +30,7 @@ final readonly class FieldFillTarget
 
     public static function fromOrigin(string $origin): ?self
     {
-        if (preg_match('/^fill:([a-zA-Z0-9_]+):([1-9][0-9]*):([a-zA-Z0-9_]+)$/', $origin, $match) !== 1) {
+        if (preg_match('/^fill:([a-zA-Z0-9_]+):([1-9]\d*):([a-zA-Z0-9_]+)$/', $origin, $match) !== 1) {
             return null;
         }
 

@@ -55,6 +55,18 @@ final class A2aResponseParser
 
     private const LOG_KEY_BYTES = 128;
 
+    /** Path suffix of a task's or event's status object in a refusal. */
+    private const STATUS_PATH = '.status';
+
+    /** Path suffix of an artifact-update event's artifact in a refusal. */
+    private const ARTIFACT_PATH = '.artifact';
+
+    /** Path suffix of an agent card's capabilities object in a refusal. */
+    private const CAPABILITIES_PATH = '.capabilities';
+
+    /** Why a field that must be a string was refused. */
+    private const NOT_A_STRING = 'not a string';
+
     /** @var array<string, true> */
     private array $logged = [];
 
@@ -139,13 +151,13 @@ final class A2aResponseParser
             A2aStreamEvent::KIND_STATUS_UPDATE => A2aStreamEvent::ofStatusUpdate(
                 $this->requiredString($json, 'taskId', $path),
                 $this->requiredString($json, 'contextId', $path),
-                $this->parseStatus($this->object($json['status'] ?? throw A2aInvalidAgentResponseException::missingField($path . '.status'), $path . '.status'), $path . '.status'),
+                $this->parseStatus($this->object($json['status'] ?? throw A2aInvalidAgentResponseException::missingField($path . self::STATUS_PATH), $path . self::STATUS_PATH), $path . self::STATUS_PATH),
                 $this->struct($json, 'metadata', $path),
             ),
             default => A2aStreamEvent::ofArtifactUpdate(
                 $this->requiredString($json, 'taskId', $path),
                 $this->requiredString($json, 'contextId', $path),
-                $this->parseArtifact($this->object($json['artifact'] ?? throw A2aInvalidAgentResponseException::missingField($path . '.artifact'), $path . '.artifact'), $path . '.artifact'),
+                $this->parseArtifact($this->object($json['artifact'] ?? throw A2aInvalidAgentResponseException::missingField($path . self::ARTIFACT_PATH), $path . self::ARTIFACT_PATH), $path . self::ARTIFACT_PATH),
                 $this->flag($json, 'append', $path),
                 $this->flag($json, 'lastChunk', $path),
                 $this->struct($json, 'metadata', $path),
@@ -177,7 +189,7 @@ final class A2aResponseParser
     {
         $id = $this->requiredString($json, 'id', $path);
         if (!array_key_exists('status', $json)) {
-            throw A2aInvalidAgentResponseException::missingField($path . '.status');
+            throw A2aInvalidAgentResponseException::missingField($path . self::STATUS_PATH);
         }
 
         $artifacts = [];
@@ -195,7 +207,7 @@ final class A2aResponseParser
         return new A2aTask(
             $id,
             $this->optionalString($json, 'contextId', $path),
-            $this->parseStatus($this->object($json['status'], $path . '.status'), $path . '.status'),
+            $this->parseStatus($this->object($json['status'], $path . self::STATUS_PATH), $path . self::STATUS_PATH),
             $artifacts,
             $history,
             $this->struct($json, 'metadata', $path),
@@ -266,10 +278,10 @@ final class A2aResponseParser
         }
 
         if (!array_key_exists('capabilities', $json)) {
-            throw A2aInvalidAgentResponseException::missingField($path . '.capabilities');
+            throw A2aInvalidAgentResponseException::missingField($path . self::CAPABILITIES_PATH);
         }
 
-        $capabilities = $this->object($json['capabilities'], $path . '.capabilities');
+        $capabilities = $this->object($json['capabilities'], $path . self::CAPABILITIES_PATH);
 
         $skills = [];
         foreach ($this->requiredList($json, 'skills', $path) as $index => $entry) {
@@ -289,9 +301,9 @@ final class A2aResponseParser
             $this->requiredString($json, 'version', $path),
             $interfaces,
             new A2aAgentCapabilities(
-                $this->optionalBool($capabilities, 'streaming', $path . '.capabilities'),
-                $this->optionalBool($capabilities, 'pushNotifications', $path . '.capabilities'),
-                $this->optionalBool($capabilities, 'extendedAgentCard', $path . '.capabilities'),
+                $this->optionalBool($capabilities, 'streaming', $path . self::CAPABILITIES_PATH),
+                $this->optionalBool($capabilities, 'pushNotifications', $path . self::CAPABILITIES_PATH),
+                $this->optionalBool($capabilities, 'extendedAgentCard', $path . self::CAPABILITIES_PATH),
             ),
             $this->requiredStringList($json, 'defaultInputModes', $path),
             $this->requiredStringList($json, 'defaultOutputModes', $path),
@@ -321,7 +333,7 @@ final class A2aResponseParser
         if (($json['timestamp'] ?? null) !== null) {
             $value = $json['timestamp'];
             if (!is_string($value)) {
-                throw A2aInvalidAgentResponseException::invalidField($path . '.timestamp', 'not a string');
+                throw A2aInvalidAgentResponseException::invalidField($path . '.timestamp', self::NOT_A_STRING);
             }
 
             $timestamp = A2aTimestamp::parse($value);
@@ -429,7 +441,7 @@ final class A2aResponseParser
     private function base64(mixed $value, string $path): string
     {
         if (!is_string($value)) {
-            throw A2aInvalidAgentResponseException::invalidField($path, 'not a string');
+            throw A2aInvalidAgentResponseException::invalidField($path, self::NOT_A_STRING);
         }
 
         // ProtoJSON accepts the URL-safe alphabet and missing padding on input.
@@ -529,7 +541,7 @@ final class A2aResponseParser
         $strings = [];
         foreach ($this->list($json[$key], $path . '.' . $key) as $index => $value) {
             if (!is_string($value)) {
-                throw A2aInvalidAgentResponseException::invalidField(sprintf('%s.%s[%d]', $path, $key, $index), 'not a string');
+                throw A2aInvalidAgentResponseException::invalidField(sprintf('%s.%s[%d]', $path, $key, $index), self::NOT_A_STRING);
             }
 
             $strings[] = $value;
@@ -558,7 +570,7 @@ final class A2aResponseParser
     private function stringValue(mixed $value, string $path): string
     {
         if (!is_string($value)) {
-            throw A2aInvalidAgentResponseException::invalidField($path, 'not a string');
+            throw A2aInvalidAgentResponseException::invalidField($path, self::NOT_A_STRING);
         }
 
         return $value;
@@ -586,7 +598,7 @@ final class A2aResponseParser
     {
         $value = $json[$key] ?? '';
         if (!is_string($value)) {
-            throw A2aInvalidAgentResponseException::invalidField($path . '.' . $key, 'not a string');
+            throw A2aInvalidAgentResponseException::invalidField($path . '.' . $key, self::NOT_A_STRING);
         }
 
         return $value;

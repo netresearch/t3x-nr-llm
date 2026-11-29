@@ -120,6 +120,9 @@ final readonly class CreateContentElementDraftTool implements ToolInterface, Too
     /** Upper bound for the header. The core column is `varchar(255)`. */
     private const MAX_HEADER_LENGTH = 255;
 
+    /** What the description lists when this process offers no choice. */
+    private const NONE_OFFERED = 'none in this process';
+
     /** How many same-header elements the duplicate warning looks at. */
     private const TWIN_SCAN_LIMIT = 20;
 
@@ -137,7 +140,7 @@ final readonly class CreateContentElementDraftTool implements ToolInterface, Too
         // process without a TCA offers none rather than a list it cannot vouch
         // for — execute() refuses such a process outright.
         $available = $this->availableTypes();
-        $listed    = $available === [] ? 'none in this process' : implode(', ', $available);
+        $listed    = $available === [] ? self::NONE_OFFERED : implode(', ', $available);
         $children  = $this->childrenLines($available);
         $flexForms = $this->flexLines($available);
 
@@ -150,8 +153,8 @@ final readonly class CreateContentElementDraftTool implements ToolInterface, Too
             . 'and the element to place it after may be ones that exist in that draft workspace only. Only content '
             . 'types that pass the '
             . 'exclusion rule are available (' . $listed . "), and the page's TSconfig may narrow them and their "
-            . 'options further; "fields" takes further scalar columns of the chosen type and the FlexForm fields of a type that has them, as {FlexForm column: {field: value}} (' . ($flexForms === [] ? 'none in this process' : implode('; ', $flexForms)) . '), "children" the records of a '
-            . 'type with child records (' . ($children === [] ? 'none in this process' : implode('; ', $children)) . '). '
+            . 'options further; "fields" takes further scalar columns of the chosen type and the FlexForm fields of a type that has them, as {FlexForm column: {field: value}} (' . ($flexForms === [] ? self::NONE_OFFERED : implode('; ', $flexForms)) . '), "children" the records of a '
+            . 'type with child records (' . ($children === [] ? self::NONE_OFFERED : implode('; ', $children)) . '). '
             . 'Files, folders and category or record references are left empty and attached separately. To translate an EXISTING '
             . 'element, use '
             . 'create_translation_draft instead — this tool creates a standalone element in the language given, '
