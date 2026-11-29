@@ -23,6 +23,7 @@ use Netresearch\NrVault\Service\VaultServiceInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\NullLogger;
+use RuntimeException;
 use Symfony\Component\Clock\MockClock;
 use Throwable;
 use TYPO3\CMS\Core\Database\Connection;
@@ -45,6 +46,8 @@ final class ClaudeSamplingProbeTest extends AbstractUnitTestCase
     private int $adapterRequests = 0;
 
     private MockClock $clock;
+
+    private bool $updateFails = false;
 
     #[Test]
     public function anAcceptedProbeStoresYesWithTheApiVersionAndTheTime(): void
@@ -109,6 +112,34 @@ final class ClaudeSamplingProbeTest extends AbstractUnitTestCase
         $this->probe($provider)->measure($this->claudeModel());
 
         self::assertSame('2026-10-21', $this->updates[0][0]['sampling_api_version']);
+    }
+
+    /**
+     * A measurement that cannot be stored never fails the save that
+     * triggered it, and it does not pause the provider (CodeRabbit on #1491).
+     */
+    #[Test]
+    public function aMeasurementThatCannotBeStoredIsReportedAsNone(): void
+    {
+        $probe             = $this->probe($this->scriptedClaudeProvider([$this->messageResponse(), $this->messageResponse()]));
+        $this->updateFails = true;
+
+        self::assertNull($probe->measure($this->claudeModel()));
+
+        $this->updateFails = false;
+        self::assertSame(SamplingProbeOutcome::Accepted, $probe->measure($this->claudeModel()));
+        self::assertSame(2, $this->httpSends);
+    }
+
+    /**
+     * Of two `anthropic-version` entries the request sends the last, so the
+     * stored version is the last too.
+     */
+    #[Test]
+    public function theLastVersionHeaderIsTheOneStored(): void
+    {
+        self::assertSame('2026-10-21', ClaudeProvider::apiVersionFor(['anthropic-version' => '2023-06-01', 'Anthropic-Version' => '2026-10-21']));
+        self::assertSame(ClaudeProvider::API_VERSION, ClaudeProvider::apiVersionFor(['X-Other' => 'x']));
     }
 
     /**
@@ -273,6 +304,9 @@ final class ClaudeSamplingProbeTest extends AbstractUnitTestCase
         $connection = self::createStub(Connection::class);
         $connection->method('update')->willReturnCallback(
             function (string $table, array $data, array $criteria): int {
+                if ($this->updateFails) {
+                    throw new RuntimeException('Deadlock found when trying to get lock', 1764403300);
+                }
                 self::assertSame('tx_nrllm_model', $table);
                 /** @var array<string, mixed> $data */
                 /** @var array<string, mixed> $criteria */

@@ -185,13 +185,15 @@ final class ClaudeProvider extends AbstractProvider implements
      */
     public static function apiVersionFor(array $customHeaders): string
     {
+        // The last matching entry wins, as the request's withHeader() calls do.
+        $version = self::API_VERSION;
         foreach ($customHeaders as $name => $value) {
             if (is_string($name) && strcasecmp($name, 'anthropic-version') === 0 && is_string($value) && trim($value) !== '') {
-                return trim($value);
+                $version = trim($value);
             }
         }
 
-        return self::API_VERSION;
+        return $version;
     }
 
     /**

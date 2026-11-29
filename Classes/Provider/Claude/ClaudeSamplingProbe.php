@@ -57,7 +57,7 @@ final class ClaudeSamplingProbe
      * Probe `$model` and store a measurement on its record.
      *
      * Returns null when the record is no persisted Claude model with a model
-     * id, so nothing was sent. `$evenWhilePaused` sends even to a provider
+     * id, so nothing was sent, and when the measurement could not be stored. `$evenWhilePaused` sends even to a provider
      * that did not answer within the cooldown: an operator who asks for a
      * test gets one.
      */
@@ -96,17 +96,28 @@ final class ClaudeSamplingProbe
         $outcome = $adapter->probeSamplingSupport($model->getModelId(), self::TIMEOUT_SECONDS);
 
         if ($outcome->isMeasurement()) {
-            $this->connectionPool->getConnectionForTable(self::TABLE)->update(
-                self::TABLE,
-                [
-                    'sampling_measured'    => $outcome === SamplingProbeOutcome::Accepted ? 'yes' : 'no',
-                    'sampling_api_version' => $adapter->sentApiVersion(),
-                    'sampling_measured_at' => $this->clock->now()->getTimestamp(),
-                ],
-                // Only while the record still names what was measured: a save
-                // of another identity that overlapped this probe wins (ADR-330).
-                ['uid' => $uid, 'model_id' => $model->getModelId(), 'provider_uid' => $providerUid],
-            );
+            try {
+                $this->connectionPool->getConnectionForTable(self::TABLE)->update(
+                    self::TABLE,
+                    [
+                        'sampling_measured'    => $outcome === SamplingProbeOutcome::Accepted ? 'yes' : 'no',
+                        'sampling_api_version' => $adapter->sentApiVersion(),
+                        'sampling_measured_at' => $this->clock->now()->getTimestamp(),
+                    ],
+                    // Only while the record still names what was measured: a save
+                    // of another identity that overlapped this probe wins (ADR-330).
+                    ['uid' => $uid, 'model_id' => $model->getModelId(), 'provider_uid' => $providerUid],
+                );
+            } catch (Throwable $e) {
+                // The save is committed; a measurement that cannot be stored
+                // is reported as none, and the provider is not paused for it.
+                $this->logger->error('Claude sampling probe: the measurement could not be stored', [
+                    'model_uid' => $uid,
+                    'exception' => $e,
+                ]);
+
+                return null;
+            }
         }
 
         $this->logger->info('Claude sampling probe finished', [
