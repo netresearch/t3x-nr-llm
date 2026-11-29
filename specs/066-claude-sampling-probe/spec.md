@@ -22,10 +22,11 @@ request when a model record is saved and stores the answer on the record.
   directly and stays unprobed: its demo Claude provider carries no API key
   and is inactive, so a probe could not measure. The "Test model" action runs the
   probe too, so an operator can measure again without editing the record. It
-  runs on the chat-test path only, after the chat request, whether that
-  succeeded or failed, and the answer adds the probe's outcome after the chat
-  result. A record the action does not chat-test (no provider, embeddings,
-  decisions, capabilities served elsewhere) is not probed there. A save that
+  runs only once the action has sent its chat request, whether that succeeded
+  or failed, and the answer adds the probe's outcome after the chat result.
+  When no chat request was sent (no provider, an adapter that could not be
+  built, embeddings, decisions, capabilities served elsewhere) the action
+  sends no probe either. A save that
   changes neither field sends no request.
 - **R2 What the probe sends.** One Messages request to the record's provider
   with the record's model id, `max_tokens: 1`, a one-word user message and
@@ -80,7 +81,7 @@ request when a model record is saved and stores the answer on the record.
 
 | Requirement | Evidence |
 | --- | --- |
-| R1 trigger paths | functional tests: DataHandler create, update with and without an identity change, wizard create; one probe request each where expected, none otherwise; unit tests: the "Test model" answer carries the probe outcome after a chat success and after a chat failure, and a record without a chat test sends no probe |
+| R1 trigger paths | functional tests: DataHandler create, update with and without an identity change, wizard create; one probe request each where expected, none otherwise; unit tests: the "Test model" answer carries the probe outcome after a chat success and after a chat failure, and no probe follows when no chat request was sent (an embeddings probe that fails included) |
 | R2 wire | unit test on the probe with a captured request: `temperature` 0.5, `max_tokens` 1, the record's model id |
 | R3 outcomes | unit tests per answer class: 200, 400 naming `temperature`, 400 about another field, 401, 429, 500, timeout |
 | R4, R6 storage and reset | functional tests: fields written once per measurement, cleared on identity change and on a provider endpoint change, kept on any other save; unit test: a measurement under another API version is ignored |

@@ -66,11 +66,11 @@ field: it toggles the active flag, sets the default and confirms capabilities.
 The demo-data seed command writes model rows directly, without DataHandler, and
 stays unprobed: its demo Claude provider carries no API key and is inactive, so a
 probe could not measure. The "Test model" action runs the probe too, so an operator
-can measure again without editing the record. It runs on the chat-test path
-only, after the chat request, whether that succeeded or failed, and the answer
-names the probe's outcome after the chat result. A record the action does not
-chat-test (no provider, embeddings, decisions, capabilities served elsewhere)
-is not probed there. Any other save sends nothing.
+can measure again without editing the record. It runs only once the action
+has sent its chat request, whether that succeeded or failed, and the answer
+names the probe's outcome after the chat result. When no chat request was sent
+(no provider, an adapter that could not be built, embeddings, decisions,
+capabilities served elsewhere) the action sends no probe either. Any other save sends nothing.
 
 2. The probe sends one non-default value, past the gate it feeds
 ----------------------------------------------------------------
