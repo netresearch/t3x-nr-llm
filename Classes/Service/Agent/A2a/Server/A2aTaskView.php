@@ -324,7 +324,11 @@ final readonly class A2aTaskView
             return array_merge($row, array_fill_keys(self::CONTENT, ''));
         }
 
-        $level = $stored === '' ? PrivacyLevel::FULL : (is_string($stored) ? PrivacyLevel::tryFrom($stored) ?? PrivacyLevel::NONE : PrivacyLevel::NONE);
+        $level = match (true) {
+            $stored === ''     => PrivacyLevel::FULL,
+            is_string($stored) => PrivacyLevel::tryFrom($stored) ?? PrivacyLevel::NONE,
+            default            => PrivacyLevel::NONE,
+        };
         if (PrivacyLevel::strictest($level, $this->levels->forRunAnswer($runUid)) !== $level) {
             $this->privacy->withAnswerCeiling($runUid, static fn (PrivacyLevel $ceiling): null => null);
         }

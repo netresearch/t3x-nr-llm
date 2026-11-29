@@ -487,8 +487,12 @@ final readonly class A2aClient
         try {
             $response = A2aJsonRpcCodec::decodeResponse($result->body, $id);
         } catch (A2aInvalidAgentResponseException) {
-            return $result->status >= 500 || $result->isSuccess()
-                ? A2aPushCreateResult::outcomeUnknown($result->status >= 500 ? 'SERVER_ERROR_WITHOUT_RESPONSE' : 'INVALID_AGENT_RESPONSE')
+            if ($result->status >= 500) {
+                return A2aPushCreateResult::outcomeUnknown('SERVER_ERROR_WITHOUT_RESPONSE');
+            }
+
+            return $result->isSuccess()
+                ? A2aPushCreateResult::outcomeUnknown('INVALID_AGENT_RESPONSE')
                 : A2aPushCreateResult::refused('INVALID_AGENT_RESPONSE');
         }
 

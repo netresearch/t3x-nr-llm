@@ -313,7 +313,9 @@ final readonly class AssignmentScopeChecker
             return new ScopeRefusal($operation, $table, 0, max(0, $pid), ScopeRefusal::TABLE_NOT_ALLOWED);
         }
 
-        return $pid > 0 && $this->pageInScope($scope, $pid, $workspace, $table === 'pages' ? 1 : 0)
+        $depth = $table === 'pages' ? 1 : 0;
+
+        return $pid > 0 && $this->pageInScope($scope, $pid, $workspace, $depth)
             ? null
             : new ScopeRefusal($operation, $table, 0, max(0, $pid), ScopeRefusal::OUTSIDE_SCOPE);
     }

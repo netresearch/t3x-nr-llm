@@ -72,7 +72,8 @@ final readonly class A2aOutboundFileArtifacts
                 $part['filename'] = $filename;
             }
 
-            $bytes = $size <= $budget ? $this->store->content(is_numeric($row['uid'] ?? null) ? (int) $row['uid'] : 0, $ownerClientUid) : null;
+            $uid   = is_numeric($row['uid'] ?? null) ? (int) $row['uid'] : 0;
+            $bytes = $size <= $budget ? $this->store->content($uid, $ownerClientUid) : null;
             if ($bytes !== null && hash_equals($sha256, hash('sha256', $bytes))) {
                 $budget -= $size;
                 $part = ['raw' => base64_encode($bytes)] + $part;

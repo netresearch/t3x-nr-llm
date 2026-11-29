@@ -490,7 +490,12 @@ final class WritesFieldsIntoTheActorsWorkspaceTest extends AbstractFunctionalTes
 
             self::assertTrue($result->isError, $name);
             self::assertStringContainsString('the TCA of ' . $table . ' has no versioning or allows editing live', $result->content, $name);
-            self::assertSame(0, $this->versionCount($table, $name === 'set_file_reference_alternative_text' ? self::REFERENCE : ($table === 'pages' ? self::PAGE : self::HIDDEN_ELEMENT)), $name);
+            $target = match (true) {
+                $name === 'set_file_reference_alternative_text' => self::REFERENCE,
+                $table === 'pages'                              => self::PAGE,
+                default                                         => self::HIDDEN_ELEMENT,
+            };
+            self::assertSame(0, $this->versionCount($table, $target), $name);
         }
 
         self::assertSame('Live description', $this->column('pages', self::PAGE, 'description'));

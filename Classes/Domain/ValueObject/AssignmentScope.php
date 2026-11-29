@@ -167,7 +167,8 @@ final readonly class AssignmentScope
     {
         $parts = [];
         foreach ($this->pages as $page) {
-            $parts[] = $page->depth === 0 ? sprintf('page %d', $page->uid) : sprintf('page %d and %d level%s below it', $page->uid, $page->depth, $page->depth === 1 ? '' : 's');
+            $plural  = $page->depth === 1 ? '' : 's';
+            $parts[] = $page->depth === 0 ? sprintf('page %d', $page->uid) : sprintf('page %d and %d level%s below it', $page->uid, $page->depth, $plural);
         }
 
         foreach ($this->records as $record) {

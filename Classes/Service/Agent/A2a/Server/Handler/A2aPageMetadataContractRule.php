@@ -137,7 +137,11 @@ final readonly class A2aPageMetadataContractRule implements ToolInvocationRuleIn
     public function scopeRefuses(ToolInvocationContext $context): bool
     {
         $uid = $context->arguments['uid'] ?? null;
-        $uid = is_int($uid) ? $uid : (is_string($uid) ? filter_var($uid, FILTER_VALIDATE_INT) : false);
+        $uid = match (true) {
+            is_int($uid)    => $uid,
+            is_string($uid) => filter_var($uid, FILTER_VALIDATE_INT),
+            default         => false,
+        };
 
         $scope = $context->execution->actor->assignmentScope;
 
@@ -236,7 +240,11 @@ final readonly class A2aPageMetadataContractRule implements ToolInvocationRuleIn
         $workspace = $execution->actor->workspaceId ?? 0;
         $target    = $this->rows->target($request, $workspace);
         $uid       = $arguments['uid'] ?? null;
-        $uid       = is_int($uid) ? $uid : (is_string($uid) ? filter_var($uid, FILTER_VALIDATE_INT) : false);
+        $uid       = match (true) {
+            is_int($uid)    => $uid,
+            is_string($uid) => filter_var($uid, FILTER_VALIDATE_INT),
+            default         => false,
+        };
         if ($target === null) {
             return ToolInvocationDecision::deny(self::REASON_ROW, sprintf(
                 'The %s of page %d no longer exists in this workspace. Nothing was changed.',

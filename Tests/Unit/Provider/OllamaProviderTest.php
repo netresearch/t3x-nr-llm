@@ -560,8 +560,8 @@ class OllamaProviderTest extends AbstractUnitTestCase
             'timeout'          => 30,
         ]);
 
-        // After configure, baseUrl should be set to default
-        self::assertTrue($subject->isAvailable());
+        // After configure, baseUrl is the provider's default
+        self::assertSame('http://localhost:11434', (new ReflectionClass($subject))->getProperty('baseUrl')->getValue($subject));
     }
 
     #[Test]
