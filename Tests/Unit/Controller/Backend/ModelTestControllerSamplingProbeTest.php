@@ -36,7 +36,8 @@ use TYPO3\CMS\Core\Http\ServerRequest;
  * "Test model" measures a Claude record's sampling parameters again after
  * its chat request (ADR-330 section 1, spec 066 R1).
  */
-#[CoversClass(ModelTestController::class)]
+// Backend controllers are outside the unit suite's coverage source; their
+// coverage comes from the functional suite (codecov.yml).
 #[CoversClass(SamplingProbeMessage::class)]
 final class ModelTestControllerSamplingProbeTest extends AbstractUnitTestCase
 {

@@ -17,7 +17,7 @@ use Netresearch\NrLlm\Provider\Contract\ProviderInterface;
 use Netresearch\NrLlm\Provider\ProviderAdapterRegistryInterface;
 use Netresearch\NrLlm\Tests\Unit\AbstractUnitTestCase;
 use Netresearch\NrLlm\Tests\Unit\Provider\Claude\ScriptedClaudeProviderTrait;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\NullLogger;
 use ReflectionClass;
@@ -30,7 +30,9 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
  * unreachable provider may delay it by one probe timeout at most (ADR-330
  * section 6, spec 066 R7).
  */
-#[CoversClass(SetupWizardController::class)]
+// Backend controllers are outside the unit suite's coverage source; their
+// coverage comes from the functional suite (codecov.yml).
+#[CoversNothing]
 final class SetupWizardSamplingProbeTest extends AbstractUnitTestCase
 {
     use ScriptedClaudeProviderTrait;
