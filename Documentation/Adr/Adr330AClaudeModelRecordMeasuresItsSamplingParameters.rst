@@ -98,9 +98,11 @@ and empty never means "no".
 --------------------------------------------------------------------
 
 The record stores the measurement (empty / yes / no), the API version the
-probe sent (``anthropic-version``) and the time. A measurement taken under
-another API version than the adapter sends counts as no measurement. For a
-request to the record's own model id the order is:
+probe sent (``anthropic-version``) and the time. The version sent is the
+adapter's, unless the provider's ``customHeaders`` option replaces it. A
+measurement taken under another version than the record's requests carry now
+counts as no measurement. For a request to the record's own model id the order
+is:
 
 #.  the stored measurement;
 #.  :php:`ClaudeSamplingSupport`;
@@ -133,12 +135,15 @@ then; the table decides until the next probe of section 1.
 
 The probe has a timeout of 10 seconds. Its failure never refuses or rolls back
 the save. A DataHandler write queues the outcome as a flash message, which the
-record form shows; the wizard logs it.
+record form shows; a command-line user has no session, so there the message is
+kept for the running process only. The wizard logs the outcome.
 
-The wizard saves several models of one provider in one request. After the first
-answer that is not about the model (an authentication error, a rate limit, a
-server error, a timeout, a transport error) it probes no further model of that
-request, so an unreachable provider delays the wizard by one timeout at most.
+One request can save several models of one provider: the wizard does, and so
+does a copy or an import of many records. After an answer that is not about the
+model (an authentication error, a rate limit, a server error, a timeout, a
+transport error) the probe sends nothing to that provider for 60 seconds, so
+such a request waits for one timeout at most. "Test model" is an operator's
+explicit request and is sent during that pause too.
 
 Decisions of the product owner
 ==============================
