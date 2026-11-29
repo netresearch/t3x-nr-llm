@@ -34,8 +34,8 @@ before upgrading.
 Version 0.55.2 (2026-11-29)
 ===========================
 
-A paused run no longer executes a tool that was not offered when it paused,
-and current Claude models accept the requests again.
+A paused run no longer executes a writing call whose tool was not offered when
+it paused, and current Claude models accept the requests again.
 
 - **Approval at resume:** a writing call whose tool was not offered when the
   run paused for approval is not executed when the tool is offered at the
