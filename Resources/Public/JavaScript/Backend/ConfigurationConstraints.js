@@ -119,8 +119,8 @@ import AjaxRequest from '@typo3/core/ajax/ajax-request.js';
                 }
 
                 // Clamp current value to new range
-                const current = parseFloat(input.value);
-                if (!isNaN(current)) {
+                const current = Number.parseFloat(input.value);
+                if (!Number.isNaN(current)) {
                     if (constraint.min !== undefined && current < constraint.min) {
                         input.value = String(constraint.min);
                         if (hiddenField) hiddenField.value = String(constraint.min);
@@ -209,12 +209,12 @@ import AjaxRequest from '@typo3/core/ajax/ajax-request.js';
             // Apply constraints for the initially selected model
             const initialValue = select.value;
             if (initialValue && initialValue !== '0') {
-                fetchAndApplyConstraints(initialValue);
+                void fetchAndApplyConstraints(initialValue);
             }
 
             // Watch for changes
             select.addEventListener('change', function () {
-                fetchAndApplyConstraints(select.value);
+                void fetchAndApplyConstraints(select.value);
             });
         });
     }
