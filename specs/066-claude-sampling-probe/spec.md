@@ -15,11 +15,14 @@ request when a model record is saved and stores the answer on the record.
 - **R1 When the probe runs.** For a model record whose provider uses the
   `anthropic` adapter type, the probe runs after the record is created and
   after a save that changes `model_id` or `provider_uid`, on every path that
-  writes either field: the record form (DataHandler) and the setup wizard. The
-  model module writes neither field (active flag, default, capability
-  confirmation). The "Test model" action runs the probe too, so an operator
-  can measure again without editing the record. A save that changes neither
-  field sends no request.
+  writes either field through nr_llm: every DataHandler write (the record
+  form among them) and the setup wizard. The model module writes neither field
+  (active flag, default, capability confirmation). The demo-data seed command
+  writes rows directly and stays unprobed; its demo providers use no
+  `anthropic` adapter type. The "Test model" action runs the probe too, so an
+  operator can measure again without editing the record: its own chat test
+  still runs, and its answer adds the probe's outcome. A save that changes
+  neither field sends no request.
 - **R2 What the probe sends.** One Messages request to the record's provider
   with the record's model id, `max_tokens: 1`, a one-word user message and
   `temperature: 0.5`. Anthropic's default is 1.0, and the documented 400 only
@@ -44,13 +47,14 @@ request when a model record is saved and stores the answer on the record.
   the probe of R1 runs. A provider save that changes `endpoint_url` or
   `adapter_type` clears them on every model of that provider, without a probe.
 - **R7 The save does not fail.** A probe failure never refuses or rolls back
-  the save. The record form shows the outcome as a flash message; the wizard
-  logs it. The probe has a timeout of 10 seconds. After the first answer that
+  the save. A DataHandler write queues the outcome as a flash message, which
+  the record form shows; the wizard logs it. The probe has a timeout of 10 seconds. After the first answer that
   is not about the model (401, 403, 429, 5xx, timeout, transport error) the
   wizard probes no further model of the same request.
-- **R8 Backend display.** The model record editor shows the measurement, its
-  source and date read-only. The model list shows whether the record sends
-  sampling parameters and which source decided it.
+- **R8 Backend display.** The model record editor shows the three fields of
+  R4 read-only. The model list shows whether the record sends sampling
+  parameters and which source decided it (the measurement or the table),
+  derived when the list renders.
 - **R9 Compatibility.** Existing records keep their behaviour: the new fields
   default to empty, so the table decides as today. The `@api` class `Model`
   gains read-only getters; no existing `@api` signature changes, and
@@ -72,14 +76,14 @@ request when a model record is saved and stores the answer on the record.
 
 | Requirement | Evidence |
 | --- | --- |
-| R1 trigger paths | functional tests: form create, form update with and without an identity change, wizard create; one probe request each where expected, none otherwise |
+| R1 trigger paths | functional tests: DataHandler create, update with and without an identity change, wizard create; one probe request each where expected, none otherwise; unit test: "Test model" answer carries the probe outcome |
 | R2 wire | unit test on the probe with a captured request: `temperature` 0.5, `max_tokens` 1, the record's model id |
 | R3 outcomes | unit tests per answer class: 200, 400 naming `temperature`, 400 about another field, 401, 429, 500, timeout |
 | R4, R6 storage and reset | functional tests: fields written once per measurement, cleared on identity change and on a provider endpoint change, kept on any other save; unit test: a measurement under another API version is ignored |
 | R5 resolution | unit tests on the resolver per source; `ClaudeProviderTest` with a record-built adapter and with a different `model` option; `ConfigurationControllerTest` |
 | R7 failure | functional test: a probe failure leaves the save committed and the fields empty; unit test: the wizard stops after a provider-level failure |
 | R8 backend | functional TCA test, model list template test |
-| R9 compatibility | API surface test unchanged; functional schema test with defaults |
+| R9 compatibility | API surface diff additive only (new getters on `Model`); functional schema test with defaults |
 | Final checks | `make gate`; GitHub matrix |
 
 The probe adds one outbound request to the configured Anthropic endpoint per

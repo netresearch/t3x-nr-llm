@@ -60,11 +60,14 @@ Decision
 
 For a model record whose provider uses the ``anthropic`` adapter type, a probe
 runs after the record is created and after a save that changes ``model_id`` or
-``provider_uid``. It runs on every path that writes either field: the record
-form (DataHandler) and the setup wizard. The model module writes neither field:
-it toggles the active flag, sets the default and confirms capabilities. The
+``provider_uid``. It runs on every DataHandler write of a model record (the
+record form among them) and in the setup wizard. The model module writes neither
+field: it toggles the active flag, sets the default and confirms capabilities.
+The demo-data seed command writes model rows directly, without DataHandler, and
+stays unprobed; its demo providers use no ``anthropic`` adapter type. The
 "Test model" action runs the probe too, so an operator can measure again
-without editing the record. Any other save sends nothing.
+without editing the record; its answer names the probe's outcome after the
+result of its own test request. Any other save sends nothing.
 
 2. The probe sends one non-default value, past the gate it feeds
 ----------------------------------------------------------------
@@ -126,8 +129,8 @@ then; the table decides until the next probe of section 1.
 -----------------------------
 
 The probe has a timeout of 10 seconds. Its failure never refuses or rolls back
-the save. The record form shows the outcome as a flash message; the wizard logs
-it.
+the save. A DataHandler write queues the outcome as a flash message, which the
+record form shows; the wizard logs it.
 
 The wizard saves several models of one provider in one request. After the first
 answer that is not about the model (an authentication error, a rate limit, a
