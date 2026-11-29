@@ -62,7 +62,7 @@ return [
             'identifier'   => 'demo-anthropic',
             'name'         => 'Demo Anthropic',
             'description'  => 'Demo provider — priced, so the analytics surfaces show a real figure.',
-            'adapter_type' => 'claude',
+            'adapter_type' => 'anthropic',
             'endpoint_url' => '',
             'api_key'      => '',
             'api_timeout'  => 120,
