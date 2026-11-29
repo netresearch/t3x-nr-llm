@@ -8,6 +8,21 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.55.2] - 2026-11-29
+
+### Changed
+
+- During 0.x the middle version number rises only for a change consumers have to act on: an incompatible diff of the frozen `@api` surface or a behaviour change they have to handle, marked by a top-level CHANGELOG bullet that opens with the upper-case marker that [Stability](Documentation/Api/Stability.rst) names. A new method on an `@api` interface, a new abstract method on an `@api` abstract class or trait (public, protected or, on a trait, private), a new case of an `@api` enum, a changed `extends`, a removed `implements` and a class or method made `final` count as such a change, and the API snapshot test now says so; the snapshot records `abstract class`, `final class`, `final` methods, `method abstract` lines and the parents and implemented interfaces in each header line. The first release after this change therefore shows 153 header lines going from `(class)` to `(final class)`: a rendering change of classes that were final already, not an incompatible one. An abstract method given a body is additive, and so are trailing parameters with a default value or a parameter that gains a default on a constructor, on a method of a `final` class or enum, or on a `final` method; on any method that can be overridden or implemented they stay incompatible. A vanished protected or private abstract method and a third-party interface added to an abstract class are reported as check by hand, because the snapshot cannot classify them. Features, fixes and additive database changes raise only the last number, so `^0.55` keeps admitting them and dependent extensions no longer have to widen their constraint for every release. `composer ci:test:changelog:sections` refuses a release whose middle number disagrees with its marker bullets or rises by more than one, a release heading other than `## [N.N.N]`, and the marker word anywhere in a release after 0.55.1, in `[Unreleased]` or in a fragment except on an exact marker line, inline code and fenced code included ([#1475](https://github.com/netresearch/t3x-nr-llm/pull/1475)).
+
+### Fixed
+
+- Claude 4.7 and later models (Claude 5.x, Fable, Mythos) no longer fail with HTTP 400 "`temperature` is deprecated for this model": `ClaudeProvider` leaves `temperature` and `top_p` out of the chat, tool and streaming requests for every model released after Claude 4.6, and the configuration form no longer offers both fields for them. Claude 4.6 and older models still receive the configured values ([#1484](https://github.com/netresearch/t3x-nr-llm/issues/1484)).
+
+### Security
+
+- A writing call whose tool was not offered when a run paused for approval is not executed when the tool is offered at the resume. The approval of the turn covered it before, although its card held no preview ([ADR-329](Documentation/Adr/Adr329AnApprovalCoversTheCallsThatWereOffered.rst), [#1470](https://github.com/netresearch/t3x-nr-llm/pull/1470)).
+- A run that paused for approval before this change resumes as before: the protection above does not cover it.
+
 ## [0.55.1] - 2026-11-25
 
 ### Added
@@ -5567,7 +5582,10 @@ setting now either works or is gone. Three breaking changes — see below.
 
 Initial public release. See git history for prior commits.
 
-[Unreleased]: https://github.com/netresearch/t3x-nr-llm/compare/v0.54.0...HEAD
+[Unreleased]: https://github.com/netresearch/t3x-nr-llm/compare/v0.55.2...HEAD
+[0.55.2]: https://github.com/netresearch/t3x-nr-llm/compare/v0.55.1...v0.55.2
+[0.55.1]: https://github.com/netresearch/t3x-nr-llm/compare/v0.55.0...v0.55.1
+[0.55.0]: https://github.com/netresearch/t3x-nr-llm/compare/v0.54.0...v0.55.0
 [0.54.0]: https://github.com/netresearch/t3x-nr-llm/compare/v0.53.0...v0.54.0
 [0.53.0]: https://github.com/netresearch/t3x-nr-llm/compare/v0.52.1...v0.53.0
 [0.52.1]: https://github.com/netresearch/t3x-nr-llm/compare/v0.52.0...v0.52.1

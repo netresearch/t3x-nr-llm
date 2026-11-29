@@ -29,19 +29,20 @@ before upgrading.
 
    Changelog/Index
 
-.. _version-0-55-1:
+.. _version-0-55-2:
 
-Version 0.55.1 (2026-11-25)
+Version 0.55.2 (2026-11-29)
 ===========================
 
-Refused drafts reach the model without an approval card, and a model can list
-computed choices such as icons.
+A paused run no longer executes a tool that was not offered when it paused,
+and current Claude models accept the requests again.
 
-- **Refused drafts:** a ``create_content_element_draft`` call whose plan
-  refuses it no longer waits for approval. A call that skips its approval
-  because its tool refuses it is never executed (ADR-328).
-- **Choices:** the read-only tool ``list_content_element_choices`` lists and
-  searches the names of a computed select of a child record. See
-  :ref:`ADR-328 <adr-328>`.
+- **Approval at resume:** a writing call whose tool was not offered when the
+  run paused for approval is not executed when the tool is offered at the
+  resume. See :ref:`ADR-329 <adr-329>`.
+- **Claude 4.7 and later:** ``temperature`` and ``top_p`` are left out of the
+  requests, which these models refuse with HTTP 400.
+- **Version rule:** during 0.x the middle number rises only for a change
+  consumers have to act on, so ``^0.55`` admits features and fixes.
 
 Details in the repository :file:`CHANGELOG.md`.
