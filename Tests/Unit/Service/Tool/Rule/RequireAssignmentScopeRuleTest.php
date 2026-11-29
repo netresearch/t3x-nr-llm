@@ -251,7 +251,7 @@ final class RequireAssignmentScopeRuleTest extends TestCase
         self::assertFalse($decision->allowed);
         self::assertSame('assignment_scope', $decision->ruleIdentifier);
         self::assertCount(1, $decision->refusals);
-        self::assertTrue($policy->decideBeforeApproval($this->context('scoped_write', ['uid' => 23]))->allowed === false, 'asked before the card as well');
+        self::assertFalse($policy->decideBeforeApproval($this->context('scoped_write', ['uid' => 23]))->allowed, 'asked before the card as well');
     }
 
     /**

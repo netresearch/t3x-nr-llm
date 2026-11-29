@@ -147,7 +147,8 @@ final class A2aSseParser
     private function line(string $line): ?array
     {
         if ($line === '') {
-            $event         = $this->hasData ? ['event' => $this->event !== '' ? $this->event : 'message', 'data' => $this->data] : null;
+            $type          = $this->event !== '' ? $this->event : 'message';
+            $event         = $this->hasData ? ['event' => $type, 'data' => $this->data] : null;
             $this->data    = '';
             $this->hasData = false;
             $this->event   = '';

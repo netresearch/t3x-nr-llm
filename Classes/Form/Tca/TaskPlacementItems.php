@@ -124,7 +124,8 @@ final class TaskPlacementItems
         $field = is_string($params['field'] ?? null) ? $params['field'] : '';
         $row   = is_array($params['row'] ?? null) ? $params['row'] : [];
         $raw   = $field !== '' ? ($row[$field] ?? null) : null;
-        $list  = is_array($raw) ? $raw : explode(',', is_scalar($raw) ? (string) $raw : '');
+        $text  = is_scalar($raw) ? (string) $raw : '';
+        $list  = is_array($raw) ? $raw : explode(',', $text);
 
         $values = [];
         foreach ($list as $value) {

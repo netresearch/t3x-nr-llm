@@ -76,9 +76,10 @@ final readonly class ContentElementComposer
             return null;
         }
 
-        $translate = $languageService instanceof LanguageService
-            ? static fn (string $label): string => str_starts_with($label, 'LLL:') ? $languageService->sL($label) : $label
-            : static fn (string $label): string => $label;
+        $translate = static fn (string $label): string => $label;
+        if ($languageService instanceof LanguageService) {
+            $translate = static fn (string $label): string => str_starts_with($label, 'LLL:') ? $languageService->sL($label) : $label;
+        }
 
         $described = $this->describeContentType($cType, $translate, $user);
         if (!$user instanceof BackendUserAuthentication) {

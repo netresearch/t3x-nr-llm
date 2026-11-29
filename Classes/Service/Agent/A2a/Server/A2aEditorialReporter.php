@@ -123,11 +123,10 @@ final readonly class A2aEditorialReporter implements A2aResultReporterInterface
         // may have blanked its digest and terms; the report of this process
         // follows the answer level. The record answers only where that
         // report is gone (another process).
-        $checkedDigest = $full instanceof ExternalTextReport
-            ? $full->textDigest
-            : (is_string($record['textDigest'] ?? null) ? $record['textDigest'] : '');
-        $status = is_string($record['status'] ?? null) ? $record['status'] : 'not_checked';
-        $bound  = $stopped || ($checkedDigest !== '' && $checkedDigest === $deliveredDigest);
+        $recordDigest  = is_string($record['textDigest'] ?? null) ? $record['textDigest'] : '';
+        $checkedDigest = $full instanceof ExternalTextReport ? $full->textDigest : $recordDigest;
+        $status        = is_string($record['status'] ?? null) ? $record['status'] : 'not_checked';
+        $bound         = $stopped || ($checkedDigest !== '' && $checkedDigest === $deliveredDigest);
         if (!$bound) {
             // A text other than the checked one inherits nothing (X19).
             $status = 'not_checked';
@@ -261,7 +260,11 @@ final readonly class A2aEditorialReporter implements A2aResultReporterInterface
      */
     private function strings(mixed $values): array
     {
-        return is_array($values) ? array_values(array_map(static fn (mixed $value): string => is_string($value) ? $value : '', $values)) : [];
+        if (!is_array($values)) {
+            return [];
+        }
+
+        return array_values(array_map(static fn (mixed $value): string => is_string($value) ? $value : '', $values));
     }
 
     private function endChecked(int $profileUid): ?A2aEndCheckedHandlerInterface

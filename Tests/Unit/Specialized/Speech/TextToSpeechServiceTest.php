@@ -1067,10 +1067,12 @@ class TextToSpeechServiceTest extends AbstractUnitTestCase
     #[Test]
     public function loadConfigurationHandlesInvalidConfig(): void
     {
+        // An array, but with a providers entry of the wrong shape (the
+        // non-array configuration itself is loadConfigurationHandlesNonArrayConfig).
         $this->extensionConfigMock
             ->expects(self::once())->method('get')
             ->with('nr_llm')
-            ->willReturn('not-an-array');
+            ->willReturn(['providers' => 'not-an-array']);
 
         $subject = $this->buildService(
             $this->httpClientStub,
@@ -1158,7 +1160,9 @@ class TextToSpeechServiceTest extends AbstractUnitTestCase
         $result = $subject->synthesizeLong('Short text');
 
         self::assertCount(1, $result);
-        self::assertInstanceOf(SpeechSynthesisResult::class, $result[0]);
+        // The one result is the whole text, synthesized in one request.
+        self::assertSame('audio-binary-content', $result[0]->audioContent);
+        self::assertSame(10, $result[0]->characterCount);
     }
 
     #[Test]

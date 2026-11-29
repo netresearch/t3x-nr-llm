@@ -269,12 +269,13 @@ final class RuleSetJudgeGuardrailConfigurationsTest extends AbstractUnitTestCase
         $configuration->setRuleJudgeMode($own->value);
 
         $this->namedMode = $namedMode;
+        $namedUid        = $gone ? 99 : self::NAMED;
 
         return new ProviderCallContext(
             ProviderOperation::Chat,
             'c',
             $configuration,
-            metadata: $named ? [ProviderCallContext::METADATA_GUARDRAIL_CONFIGURATIONS => (string) ($gone ? 99 : self::NAMED)] : [],
+            metadata: $named ? [ProviderCallContext::METADATA_GUARDRAIL_CONFIGURATIONS => (string) $namedUid] : [],
         );
     }
 

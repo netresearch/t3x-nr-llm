@@ -233,7 +233,11 @@ final readonly class ListContentElementChoicesTool implements ToolInterface, Too
             return sprintf('Not permitted: the acting backend user holds no field-level ("exclude field") grant for %s:%s.', $collection['table'], $column);
         }
 
-        return in_array($column, $choosable, true) ? $collection : sprintf(
+        if (in_array($column, $choosable, true)) {
+            return $collection;
+        }
+
+        return sprintf(
             '"%s" of the records in "children.%s" has no computed choices. Columns with computed choices: %s.',
             $column,
             $children,
@@ -676,7 +680,11 @@ final readonly class ListContentElementChoicesTool implements ToolInterface, Too
 
     private function listLabel(string $by, string $name): string
     {
-        return $by === '' ? '' : sprintf('%s %s: ', $by, $name === '' ? '(empty)' : $this->quotedName($name));
+        if ($by === '') {
+            return '';
+        }
+
+        return sprintf('%s %s: ', $by, $name === '' ? '(empty)' : $this->quotedName($name));
     }
 
     /**

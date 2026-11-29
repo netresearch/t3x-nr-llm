@@ -732,7 +732,8 @@ trait ReadsContentTypeChildrenTrait
         $row = ['uid' => 'NEW', 'pid' => $pageUid];
         foreach ($collection['fields'] as $name => $config) {
             $value      = (string) ($values[$name] ?? $this->defaultValueOf($collection['table'], $name));
-            $row[$name] = self::toStr($config['type'] ?? '') === 'select' ? ($value === '' ? [] : [$value]) : $value;
+            $selected   = $value === '' ? [] : [$value];
+            $row[$name] = self::toStr($config['type'] ?? '') === 'select' ? $selected : $value;
         }
 
         if ($collection['typeField'] !== '') {

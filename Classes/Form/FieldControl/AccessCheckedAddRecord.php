@@ -44,7 +44,8 @@ final class AccessCheckedAddRecord extends AddRecord
         // the add wizard resolves later; check the page being edited then.
         $pid          = $this->resolvePid($options, $table);
         $effectivePid = $this->data['effectivePid'] ?? 0;
-        $pid          = is_numeric($pid) ? (int) $pid : (is_numeric($effectivePid) ? (int) $effectivePid : 0);
+        $fallbackPid  = is_numeric($effectivePid) ? (int) $effectivePid : 0;
+        $pid          = is_numeric($pid) ? (int) $pid : $fallbackPid;
 
         if (!$this->access->mayCreate($table, $pid)) {
             return [];

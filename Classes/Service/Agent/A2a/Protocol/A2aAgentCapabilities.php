@@ -29,7 +29,11 @@ final readonly class A2aAgentCapabilities
      */
     public function fingerprint(): string
     {
-        $flag = static fn (?bool $value): string => $value === null ? '-' : ($value ? '1' : '0');
+        $flag = static fn (?bool $value): string => match ($value) {
+            null  => '-',
+            true  => '1',
+            false => '0',
+        };
 
         return sprintf(
             'streaming=%s;pushNotifications=%s;extendedAgentCard=%s',

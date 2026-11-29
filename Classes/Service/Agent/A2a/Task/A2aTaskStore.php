@@ -270,8 +270,9 @@ final readonly class A2aTaskStore implements RunCompletionStoreInterface
         // (ADR-301); the reason stays out of the text, it is in the report.
         // The current state is never terminal here, so a FAILED target is
         // always written and the report is built once.
-        $report = $target === A2aTaskState::FAILED
-            ? $this->reporter?->stopped($runUid, $this->profileOf($runUid), $ceiling, is_string($run['termination_reason'] ?? null) ? $run['termination_reason'] : '')
+        $termination = is_string($run['termination_reason'] ?? null) ? $run['termination_reason'] : '';
+        $report      = $target === A2aTaskState::FAILED
+            ? $this->reporter?->stopped($runUid, $this->profileOf($runUid), $ceiling, $termination)
             : null;
 
         $statusText = match ($target) {

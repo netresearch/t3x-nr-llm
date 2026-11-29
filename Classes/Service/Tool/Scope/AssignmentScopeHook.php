@@ -309,7 +309,8 @@ final class AssignmentScopeHook
                 $oid  = $this->number($checker->storedValue($table, $uid, 't3ver_oid'));
             }
 
-            $live      = $wsid === 0 ? $uid : ($oid > 0 ? $oid : null);
+            $original  = $oid > 0 ? $oid : null;
+            $live      = $wsid === 0 ? $uid : $original;
             $draftedIn = $wsid > 0 ? $wsid : $workspace;
             $refusals  = [];
             if ($live !== null) {
@@ -744,7 +745,8 @@ final class AssignmentScopeHook
                 continue;
             }
 
-            $items = is_array($value) ? $value : explode(',', is_scalar($value) ? (string) $value : "\0");
+            $list  = is_scalar($value) ? (string) $value : "\0";
+            $items = is_array($value) ? $value : explode(',', $list);
             foreach ($items as $item) {
                 $unreadable = new ScopeRefusal('update', $child, 0, 0, ScopeRefusal::UNRESOLVABLE);
                 if (!is_scalar($item)) {

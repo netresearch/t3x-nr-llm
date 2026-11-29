@@ -135,9 +135,11 @@ final readonly class ClearCacheTool implements ToolInterface, ToolEffectInterfac
             $flush();
         }
 
+        $cleared = $plan['caches'] === [] ? 'no cache belongs to it' : implode(', ', $plan['caches']);
+
         return ToolResult::text($plan['group'] === self::FULL_FLUSH
             ? sprintf('Flushed ALL caches of this TYPO3 (%d). The next requests rebuild them.', count($plan['caches']))
-            : sprintf('Cleared the cache group "%s": %s.', $plan['group'], $plan['caches'] === [] ? 'no cache belongs to it' : implode(', ', $plan['caches'])));
+            : sprintf('Cleared the cache group "%s": %s.', $plan['group'], $cleared));
     }
 
     /**
