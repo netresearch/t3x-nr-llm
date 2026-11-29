@@ -64,10 +64,13 @@ runs after the record is created and after a save that changes ``model_id`` or
 record form among them) and in the setup wizard. The model module writes neither
 field: it toggles the active flag, sets the default and confirms capabilities.
 The demo-data seed command writes model rows directly, without DataHandler, and
-stays unprobed; its demo providers use no ``anthropic`` adapter type. The
-"Test model" action runs the probe too, so an operator can measure again
-without editing the record; its answer names the probe's outcome after the
-result of its own test request. Any other save sends nothing.
+stays unprobed: its demo Claude provider carries no API key and is inactive, so a
+probe could not measure. The "Test model" action runs the probe too, so an operator
+can measure again without editing the record. It runs on the chat-test path
+only, after the chat request, whether that succeeded or failed, and the answer
+names the probe's outcome after the chat result. A record the action does not
+chat-test (no provider, embeddings, decisions, capabilities served elsewhere)
+is not probed there. Any other save sends nothing.
 
 2. The probe sends one non-default value, past the gate it feeds
 ----------------------------------------------------------------

@@ -15,14 +15,18 @@ request when a model record is saved and stores the answer on the record.
 - **R1 When the probe runs.** For a model record whose provider uses the
   `anthropic` adapter type, the probe runs after the record is created and
   after a save that changes `model_id` or `provider_uid`, on every path that
-  writes either field through nr_llm: every DataHandler write (the record
-  form among them) and the setup wizard. The model module writes neither field
-  (active flag, default, capability confirmation). The demo-data seed command
-  writes rows directly and stays unprobed; its demo providers use no
-  `anthropic` adapter type. The "Test model" action runs the probe too, so an
-  operator can measure again without editing the record: its own chat test
-  still runs, and its answer adds the probe's outcome. A save that changes
-  neither field sends no request.
+  writes either field, except the demo-data seed command: every DataHandler
+  write of a model record, whoever calls DataHandler (the record form among
+  them), and the setup wizard. The model module writes neither field (active
+  flag, default, capability confirmation). The seed command writes rows
+  directly and stays unprobed: its demo Claude provider carries no API key
+  and is inactive, so a probe could not measure. The "Test model" action runs the
+  probe too, so an operator can measure again without editing the record. It
+  runs on the chat-test path only, after the chat request, whether that
+  succeeded or failed, and the answer adds the probe's outcome after the chat
+  result. A record the action does not chat-test (no provider, embeddings,
+  decisions, capabilities served elsewhere) is not probed there. A save that
+  changes neither field sends no request.
 - **R2 What the probe sends.** One Messages request to the record's provider
   with the record's model id, `max_tokens: 1`, a one-word user message and
   `temperature: 0.5`. Anthropic's default is 1.0, and the documented 400 only
@@ -76,7 +80,7 @@ request when a model record is saved and stores the answer on the record.
 
 | Requirement | Evidence |
 | --- | --- |
-| R1 trigger paths | functional tests: DataHandler create, update with and without an identity change, wizard create; one probe request each where expected, none otherwise; unit test: "Test model" answer carries the probe outcome |
+| R1 trigger paths | functional tests: DataHandler create, update with and without an identity change, wizard create; one probe request each where expected, none otherwise; unit tests: the "Test model" answer carries the probe outcome after a chat success and after a chat failure, and a record without a chat test sends no probe |
 | R2 wire | unit test on the probe with a captured request: `temperature` 0.5, `max_tokens` 1, the record's model id |
 | R3 outcomes | unit tests per answer class: 200, 400 naming `temperature`, 400 about another field, 401, 429, 500, timeout |
 | R4, R6 storage and reset | functional tests: fields written once per measurement, cleared on identity change and on a provider endpoint change, kept on any other save; unit test: a measurement under another API version is ignored |
