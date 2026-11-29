@@ -319,4 +319,5 @@ All decision records
    Adr326ADraftTakesFlexFormValuesAndComputedItems
    Adr328ARefusedDraftIsAnsweredWithoutACard
    Adr329AnApprovalCoversTheCallsThatWereOffered
+   Adr330AClaudeModelRecordMeasuresItsSamplingParameters
    Adr331ADefaultConfigurationsAdapterIsBuiltFromItsModelRecord

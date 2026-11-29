@@ -1,0 +1,172 @@
+.. SPDX-License-Identifier: CC-BY-4.0
+   SPDX-FileCopyrightText: Netresearch DTT GmbH
+
+.. include:: /Includes.rst.txt
+
+.. _adr-330:
+
+===============================================================
+ADR-330: A Claude model record measures its sampling parameters
+===============================================================
+
+:Status: Proposed
+:Date: 2026-11-29
+:Authors: Netresearch DTT GmbH
+
+Context
+=======
+
+Claude 4.7 and later models answer a non-default ``temperature``, ``top_p``
+or ``top_k`` with HTTP 400 on API version ``2023-06-01``, which the Claude
+adapter pins. Anthropic's model-deprecations page states this; its
+``2026-10-21`` migration guide adds that the default ``temperature`` is 1.0
+(both read on 2026-11-29, not measured against the API). Issue #1484 reported
+the 400 for ``claude-sonnet-5-5``.
+
+The fix for #1484 is a table in code, :php:`ClaudeSamplingSupport`. It lists
+the families released before Claude 4.7 and refuses every other id. That is
+safe and blind in the same way the OpenAI table was before
+:ref:`ADR-275 <adr-275>`:
+
+*   A model released after the table gets no sampling parameters, even if it
+    accepts them, until a release adds it.
+*   A deployment name that a gateway made up, such as ``my-claude-sonnet-4-5``,
+    gets none, whatever model is behind it.
+
+No public source settles it per endpoint:
+
+*   Anthropic's ``GET /v1/models`` returns ``capabilities`` (batch,
+    citations, image and PDF input, structured outputs, effort, thinking,
+    context management, server tools) and token limits. It states nothing
+    about sampling parameters.
+*   OpenRouter's public ``GET /api/v1/models`` lists ``supported_parameters``
+    per model. On 2026-11-29 it named ``temperature`` for
+    ``anthropic/claude-sonnet-4.6``, ``claude-opus-4.6``, ``claude-haiku-4.5``
+    and ``claude-sonnet-4.5``, and not for ``claude-opus-4.7``,
+    ``claude-opus-4.8`` or any 5.x model. That agrees with Anthropic's text,
+    but it describes OpenRouter's endpoint, and :ref:`ADR-275 <adr-275>` found
+    the same list wrong for GPT-6 effort scales. It also cannot speak for a
+    gateway deployment name.
+
+On 2026-11-29 the product owner chose to measure: a test request when a model
+record is saved.
+
+Decision
+========
+
+1. A save measures, once per model identity
+-------------------------------------------
+
+For a model record whose provider uses the ``anthropic`` adapter type, a probe
+runs after the record is created and after a save that changes ``model_id`` or
+``provider_uid``. It runs on every path that writes a model record: the record
+form (DataHandler), the setup wizard and the model module. The "Test model"
+action runs it too, so an operator can measure again without editing the
+record. Any other save sends nothing.
+
+2. The probe sends one non-default value, past the gate it feeds
+----------------------------------------------------------------
+
+The probe sends one Messages request with the record's model id, a one-word
+user message, ``max_tokens: 1`` and ``temperature: 0.5``. It builds the
+request itself. Going through the adapter's chat path would not work, because
+that path strips ``temperature`` for every id the table does not list: the
+request would succeed and record "accepted" for a parameter it never sent.
+
+3. Only two answers are measurements
+------------------------------------
+
+*   HTTP 200: the model accepts sampling parameters.
+*   HTTP 400 whose error message names ``temperature``: it does not.
+
+Every other answer stores nothing and keeps an earlier measurement: an
+authentication error, a missing model, a rate limit, a server error, a 400
+about another field, a timeout. A record that was never measured stays empty,
+and empty never means "no".
+
+4. The measurement outranks the table for the record's own model id
+--------------------------------------------------------------------
+
+The record stores the measurement (empty / yes / no), its source and its time.
+For a request to the record's own model id the order is:
+
+#.  the stored measurement;
+#.  :php:`ClaudeSamplingSupport`;
+
+and the table's answer for an id it does not list is "no". A request whose
+``model`` option names a different id uses the table alone, as
+:ref:`ADR-275 <adr-275>` does for reasoning profiles. The adapter and the
+configuration form read the same resolver.
+
+This is the reverse of :ref:`ADR-275 <adr-275>`, where the bundled table
+outranks discovered data; accepting this record amends ADR-275 for the
+``anthropic`` adapter type. That ranking holds against a third party's catalogue.
+A probe asks the record's own endpoint with the record's own credential and
+model id, which is the measurement the table rows were made from.
+
+5. An identity change forgets the measurement
+---------------------------------------------
+
+:php:`ModelIdentityChangeHook` clears the three fields when ``model_id`` or
+``provider_uid`` changes, as it clears the discovered reasoning profile, and the
+probe of section 1 measures the new identity.
+
+6. A probe never fails a save
+-----------------------------
+
+The probe has a timeout of 10 seconds. Its failure never refuses or rolls back
+the save. The record form shows the outcome as a flash message; the wizard and
+the model module log it.
+
+Proposals for the product owner
+===============================
+
+Three choices in this record are proposals:
+
+*   **Scope: the ``anthropic`` adapter type only.** The OpenAI adapters already
+    strip sampling parameters by the reasoning profile
+    (:ref:`ADR-275 <adr-275>`). OpenRouter ignores a parameter a provider does
+    not support unless the request sets ``require_parameters`` (OpenRouter's
+    provider-routing documentation, read 2026-11-29), and nr_llm does not set
+    it. Gemini, Mistral, Groq and Ollama have no reported case.
+*   **Synchronous, bounded by the timeout.** The probe runs in the save request,
+    so the form can show its result at once. A queued probe through the
+    background task queue (spec 031) would not delay the save, but the editor
+    would see no result and a model would run unmeasured until a worker ran.
+*   **The measurement outranks the table** (section 4).
+
+Consequences
+============
+
+*   A new Claude model, and a gateway deployment of an older one, get their
+    sampling parameters back after one save, without a release.
+*   Each create or identity change of a Claude model record costs one request:
+    at most one short input message and one output token, and nothing when
+    Anthropic refuses it.
+*   A save of a Claude model record can take up to 10 seconds longer.
+*   A wrong answer from the endpoint, such as a gateway that accepts and drops
+    ``temperature``, is stored as "yes". The parameter then has no effect, which
+    is the same outcome as leaving it out.
+*   On API version ``2026-10-21`` every model refuses the parameters. If the
+    adapter moves to that version, every probe answers "no" and the table must
+    say the same.
+
+Alternatives considered
+=======================
+
+*   **Retry without the parameter and remember** after a production request
+    fails with a 400. Not chosen on 2026-11-29. It needs no extra request, but
+    the first failing request reaches an editor, and the detection depends on
+    the wording of production errors.
+*   **An operator field "send sampling parameters: yes / no / auto".** Not
+    chosen. It needs no request, but nobody fills it in until a request has
+    already failed.
+*   **OpenRouter's ``supported_parameters`` as a source.** It costs no tokens.
+    It describes OpenRouter's endpoint and cannot speak for a gateway name.
+
+References
+==========
+
+*   Specification: ``specs/066-claude-sampling-probe/spec.md``
+*   Issue #1484, pull request #1485 (the table)
+*   :ref:`ADR-275 <adr-275>`: a model record carries its reasoning profile

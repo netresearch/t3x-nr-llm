@@ -1,0 +1,81 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- SPDX-FileCopyrightText: Netresearch DTT GmbH -->
+# A Claude model record measures whether it accepts sampling parameters
+
+Governing decision: ADR-330 (proposed). Since #1484 the Claude adapter sends
+`temperature` and `top_p` only to the model ids `ClaudeSamplingSupport`
+lists (Claude 1 to 4.6). Every other id gets neither parameter: a model
+released after the table, and a deployment name a gateway made up, even when
+the model behind it accepts them. Anthropic's `GET /v1/models` states no
+sampling capability, so only a request can tell. This feature sends that
+request when a model record is saved and stores the answer on the record.
+
+## Requirements
+
+- **R1 When the probe runs.** For a model record whose provider uses the
+  `anthropic` adapter type, the probe runs after the record is created and
+  after a save that changes `model_id` or `provider_uid`, on every path that
+  writes a model record: the record form (DataHandler), the setup wizard and
+  the model module (Extbase repository). The "Test model" action runs it too,
+  so an operator can measure again without editing the record. A save that
+  changes neither field sends no request.
+- **R2 What the probe sends.** One Messages request to the record's provider
+  with the record's model id, `max_tokens: 1`, a one-word user message and
+  `temperature: 0.5`. Anthropic's default is 1.0, and the documented 400 only
+  comes for a non-default value. The request is built by the probe itself, so
+  the gate it feeds cannot strip the parameter it measures.
+- **R3 Three outcomes.** HTTP 200: accepted. HTTP 400 whose error message
+  names `temperature`: rejected. Any other answer (401, 403, 404, 429, 5xx,
+  a 400 about something else, a timeout, a transport error) stores nothing and
+  leaves an earlier measurement as it was.
+- **R4 What is stored.** Three fields on the model record: the measurement
+  (empty / yes / no), its source (`probe`) and the time. Empty means "not
+  measured" and never "no".
+- **R5 Resolution order.** For a request to the record's own model id: the
+  stored measurement, then `ClaudeSamplingSupport`. A request whose `model`
+  option names a different id uses the table alone. The configuration form
+  (`ConfigurationController::buildConstraints()`) and the adapter read the
+  same resolver.
+- **R6 Identity change forgets the measurement.** `ModelIdentityChangeHook`
+  clears the three fields when `model_id` or `provider_uid` changes, before
+  the probe of R1 runs.
+- **R7 The save does not fail.** A probe failure never refuses or rolls back
+  the save. The record form shows the outcome as a flash message; the other
+  paths log it. The probe has a timeout of 10 seconds.
+- **R8 Backend display.** The model record editor shows the measurement, its
+  source and date read-only. The model list shows whether the record sends
+  sampling parameters and which source decided it.
+- **R9 Compatibility.** Existing records keep their behaviour: the new fields
+  default to empty, so the table decides as today. No `@api` signature
+  changes; `CapabilitySource` (`@api`) gains no case.
+
+## Out of scope
+
+- Adapter types other than `anthropic`. The OpenAI adapters already resolve
+  sampling through the reasoning profile (ADR-275), and OpenRouter ignores
+  parameters a provider does not support unless `require_parameters` is set
+  (OpenRouter provider-routing documentation, read 2026-11-29).
+- Retrying a failed production request without a parameter (option
+  "learn from the rejection", not chosen on 2026-11-29).
+- An operator override field.
+- `top_k`, which the Claude adapter never sends.
+- A probe at request time.
+
+## Verification
+
+| Requirement | Evidence |
+| --- | --- |
+| R1 trigger paths | functional tests: form create, form update with and without an identity change, wizard create, model module update; one probe request each where expected, none otherwise |
+| R2 wire | unit test on the probe with a captured request: `temperature` 0.5, `max_tokens` 1, the record's model id |
+| R3 outcomes | unit tests per answer class: 200, 400 naming `temperature`, 400 about another field, 401, 429, 500, timeout |
+| R4, R6 storage and reset | functional tests: fields written once per measurement, cleared on identity change, kept on any other save |
+| R5 resolution | unit tests on the resolver per source; `ClaudeProviderTest` with a record-built adapter and with a different `model` option; `ConfigurationControllerTest` |
+| R7 failure | functional test: a probe timeout leaves the save committed and the fields empty |
+| R8 backend | functional TCA test, model list template test |
+| R9 compatibility | API surface test unchanged; functional schema test with defaults |
+| Final checks | `make gate`; GitHub matrix |
+
+The probe adds one outbound request to the configured Anthropic endpoint per
+create or identity change of a Claude model record, with the record's own
+credential and no user content. It costs at most one input message and one
+output token, and nothing when Anthropic refuses it.
