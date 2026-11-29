@@ -11,6 +11,7 @@ namespace Netresearch\NrLlm\Tests\Functional\Hook;
 
 use GuzzleHttp\Psr7\HttpFactory;
 use GuzzleHttp\Psr7\Response;
+use Netresearch\NrLlm\Domain\Model\Model;
 use Netresearch\NrLlm\Domain\Repository\ModelRepository;
 use Netresearch\NrLlm\Hook\ModelSamplingProbeHook;
 use Netresearch\NrLlm\Provider\Claude\ClaudeSamplingProbe;
@@ -187,6 +188,28 @@ final class ModelSamplingProbeHookTest extends AbstractFunctionalTestCase
         self::assertSame('', $row['sampling_measured']);
         self::assertSame('', $row['sampling_api_version']);
         self::assertSame(0, (int) $row['sampling_measured_at']);
+    }
+
+    /**
+     * A probe that a save of another identity overlapped stores nothing: the
+     * write names the measured model id (ADR-330 section 5).
+     */
+    #[Test]
+    public function aProbeOfASupersededIdentityStoresNothing(): void
+    {
+        $provider = $this->provider('anthropic');
+        $uid      = $this->measuredModel($provider, 'claude-sonnet-5-5', 'no');
+        $model    = $this->get(ModelRepository::class)->findOneByUid($uid);
+        self::assertInstanceOf(Model::class, $model);
+        // Another save moves the record on while this probe is in flight.
+        GeneralUtility::makeInstance(ConnectionPool::class)->getConnectionForTable(self::TABLE)
+            ->update(self::TABLE, ['model_id' => 'claude-opus-5-5'], ['uid' => $uid]);
+        $this->answers = [$this->messageResponse()];
+
+        $probe = new ClaudeSamplingProbe($this->scriptedRegistry(), GeneralUtility::makeInstance(ConnectionPool::class), new MockClock(), new NullLogger());
+        $probe->measure($model);
+
+        self::assertSame('no', $this->row($uid)['sampling_measured']);
     }
 
     /**

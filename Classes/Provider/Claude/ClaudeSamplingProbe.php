@@ -103,7 +103,9 @@ final class ClaudeSamplingProbe
                     'sampling_api_version' => $adapter->sentApiVersion(),
                     'sampling_measured_at' => $this->clock->now()->getTimestamp(),
                 ],
-                ['uid' => $uid],
+                // Only while the record still names what was measured: a save
+                // of another identity that overlapped this probe wins (ADR-330).
+                ['uid' => $uid, 'model_id' => $model->getModelId(), 'provider_uid' => $providerUid],
             );
         }
 

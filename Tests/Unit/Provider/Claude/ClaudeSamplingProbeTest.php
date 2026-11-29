@@ -54,7 +54,7 @@ final class ClaudeSamplingProbeTest extends AbstractUnitTestCase
         self::assertSame(SamplingProbeOutcome::Accepted, $outcome);
         self::assertSame([[
             ['sampling_measured' => 'yes', 'sampling_api_version' => ClaudeProvider::API_VERSION, 'sampling_measured_at' => (new MockClock(self::NOW))->now()->getTimestamp()],
-            ['uid' => 42],
+            ['uid' => 42, 'model_id' => 'claude-sonnet-5-5', 'provider_uid' => 7],
         ]], $this->updates);
     }
 
