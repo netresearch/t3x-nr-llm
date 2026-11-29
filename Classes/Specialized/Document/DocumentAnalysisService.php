@@ -10,8 +10,12 @@ declare(strict_types=1);
 namespace Netresearch\NrLlm\Specialized\Document;
 
 use Netresearch\NrLlm\Domain\Model\LlmConfiguration;
+use Netresearch\NrLlm\Domain\Model\Model;
+use Netresearch\NrLlm\Domain\Model\Provider;
 use Netresearch\NrLlm\Provider\Contract\DocumentCapableInterface;
+use Netresearch\NrLlm\Provider\Contract\ProviderInterface;
 use Netresearch\NrLlm\Provider\Exception\ProviderException;
+use Netresearch\NrLlm\Provider\ProviderAdapterRegistryInterface;
 use Netresearch\NrLlm\Service\Budget\AutoPopulatesBeUserUidTrait;
 use Netresearch\NrLlm\Service\Budget\BackendUserContextResolverInterface;
 use Netresearch\NrLlm\Service\ConfigurationResolver;
@@ -55,6 +59,10 @@ final readonly class DocumentAnalysisService
         // so the capability probe has to ask it too. Optional so constructions
         // without sites keep their behaviour; the container injects it.
         private ?ConfigurationResolver $configurationResolver = null,
+        // Builds the adapter of the configuration's model record, the one
+        // chat() sends to. Optional for the same reason; without it the probe
+        // falls back to the keyed registry.
+        private ?ProviderAdapterRegistryInterface $adapterRegistry = null,
     ) {}
 
     /**
@@ -83,7 +91,7 @@ final readonly class DocumentAnalysisService
 
         $options = $this->autoPopulateBeUserUid($options ?? new ChatOptions());
 
-        $provider = $this->llmManager->getProvider($this->resolveProviderKey($options));
+        $provider = $this->probeProvider($options);
 
         if (
             $provider instanceof DocumentCapableInterface
@@ -94,6 +102,38 @@ final readonly class DocumentAnalysisService
         }
 
         return $this->analyzeViaRasterization($pdf, $prompt, $options, $provider->getIdentifier());
+    }
+
+    /**
+     * The provider to probe for document capability. A configuration's
+     * provider type is the ADAPTER TYPE ('anthropic'), and the keyed registry
+     * behind getProvider() is keyed by the adapter's own name ('claude'), so a
+     * configuration is probed through the adapter its model record builds,
+     * as chat() builds it. A pinned provider is a keyed name and is looked up
+     * as one.
+     */
+    private function probeProvider(ChatOptions $options): ProviderInterface
+    {
+        $providerKey = $options->getProvider();
+        $model       = $providerKey === null || $providerKey === ''
+            ? $this->resolveConfiguration($options)?->getLlmModel()
+            : null;
+        if ($this->adapterRegistry instanceof ProviderAdapterRegistryInterface
+            && $model instanceof Model
+            && $model->getProvider() instanceof Provider) {
+            return $this->adapterRegistry->createAdapterFromModel($model);
+        }
+
+        return $this->llmManager->getProvider($this->resolveProviderKey($options));
+    }
+
+    /**
+     * The configuration the call's site names, or the backend-managed default.
+     */
+    private function resolveConfiguration(ChatOptions $options): ?LlmConfiguration
+    {
+        return $this->configurationResolver?->resolveForSite($options->getSite())
+            ?? $this->llmManager->resolveEffectiveConfiguration();
     }
 
     /**
@@ -112,8 +152,7 @@ final readonly class DocumentAnalysisService
             return $providerKey;
         }
 
-        $configuration = $this->configurationResolver?->resolveForSite($options->getSite())
-            ?? $this->llmManager->resolveEffectiveConfiguration();
+        $configuration = $this->resolveConfiguration($options);
         if ($configuration instanceof LlmConfiguration && $configuration->getProviderType() !== '') {
             return $configuration->getProviderType();
         }
