@@ -33,6 +33,7 @@ final class SamplingProbeMessage
         'rejected'        => 'Model "%s" refuses temperature, so nr_llm leaves it out.',
         'inconclusive'    => 'The test request for model "%s" said nothing about temperature. nr_llm keeps the earlier result; without one, the table in code decides.',
         'provider_failed' => 'The provider of model "%s" did not answer the test request. nr_llm keeps the earlier result; without one, the table in code decides. The system log has the details.',
+        'paused'          => 'nr_llm sent no test request for model "%s", because its provider did not answer one a moment ago. nr_llm keeps the earlier result; without one, the table in code decides.',
     ];
 
     public function title(): string

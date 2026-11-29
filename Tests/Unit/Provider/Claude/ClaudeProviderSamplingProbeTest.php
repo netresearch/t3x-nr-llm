@@ -78,7 +78,8 @@ final class ClaudeProviderSamplingProbeTest extends AbstractUnitTestCase
         yield '400 about another field' => ['400-other', SamplingProbeOutcome::Inconclusive];
         yield '404 unknown model' => ['404', SamplingProbeOutcome::Inconclusive];
         yield '401 bad key' => ['401', SamplingProbeOutcome::ProviderFailed];
-        yield '403 forbidden' => ['403', SamplingProbeOutcome::ProviderFailed];
+        // A gateway key can be limited to some models, so a 403 is about the model.
+        yield '403 forbidden' => ['403', SamplingProbeOutcome::Inconclusive];
         yield '429 rate limit' => ['429', SamplingProbeOutcome::ProviderFailed];
         yield '500 server error' => ['500', SamplingProbeOutcome::ProviderFailed];
         yield 'transport error' => ['transport', SamplingProbeOutcome::ProviderFailed];
@@ -104,6 +105,7 @@ final class ClaudeProviderSamplingProbeTest extends AbstractUnitTestCase
         self::assertTrue(SamplingProbeOutcome::Rejected->isMeasurement());
         self::assertFalse(SamplingProbeOutcome::Inconclusive->isMeasurement());
         self::assertFalse(SamplingProbeOutcome::ProviderFailed->isMeasurement());
+        self::assertFalse(SamplingProbeOutcome::Paused->isMeasurement());
     }
 
     /**

@@ -14,6 +14,7 @@ use Netresearch\NrLlm\Domain\Model\Model;
 use Netresearch\NrLlm\Domain\Model\Provider;
 use Netresearch\NrLlm\Domain\Repository\ModelRepository;
 use Netresearch\NrLlm\Provider\Claude\ClaudeSamplingProbe;
+use Netresearch\NrLlm\Provider\Claude\SamplingProbeOutcome;
 use Netresearch\NrLlm\Provider\Contract\ProviderInterface;
 use Netresearch\NrLlm\Provider\Exception\ProviderConfigurationException;
 use Netresearch\NrLlm\Provider\ProviderAdapterRegistryInterface;
@@ -139,6 +140,21 @@ final class ModelTestControllerSamplingProbeTest extends AbstractUnitTestCase
 
         self::assertSame(3, $this->httpSends);
         self::assertStringEndsWith('accepts temperature, so nr_llm sends it.', $message);
+    }
+
+    /**
+     * A skipped probe says that nothing was sent, not that the provider
+     * failed to answer.
+     */
+    #[Test]
+    public function thePausedOutcomeSaysThatNothingWasSent(): void
+    {
+        $model = $this->claudeModel(1, 'claude-sonnet-5-5');
+
+        self::assertSame(
+            'nr_llm sent no test request for model "claude-sonnet-5-5", because its provider did not answer one a moment ago. nr_llm keeps the earlier result; without one, the table in code decides.',
+            (new SamplingProbeMessage())->describe($model, SamplingProbeOutcome::Paused),
+        );
     }
 
     /**

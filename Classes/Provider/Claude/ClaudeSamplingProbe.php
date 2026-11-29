@@ -75,7 +75,7 @@ final class ClaudeSamplingProbe
                 'provider_uid' => $providerUid,
             ]);
 
-            return SamplingProbeOutcome::ProviderFailed;
+            return SamplingProbeOutcome::Paused;
         }
 
         try {

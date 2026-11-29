@@ -31,14 +31,21 @@ enum SamplingProbeOutcome: string
     case Rejected = 'rejected';
 
     /**
-     * An answer about the model that says nothing about sampling: 404, a 400 about another field.
+     * An answer about the model that says nothing about sampling: 404, a 403
+     * (a gateway key can be limited to some models), a 400 about another field.
      */
     case Inconclusive = 'inconclusive';
 
     /**
-     * An answer about the provider: 401, 403, 429, 5xx, a timeout, a transport or configuration error.
+     * An answer about the provider: 401, 429, 5xx, a timeout, a transport or configuration error.
      */
     case ProviderFailed = 'provider_failed';
+
+    /**
+     * Nothing was sent: the provider gave an answer about itself a moment
+     * ago, so the probe leaves it alone for a while.
+     */
+    case Paused = 'paused';
 
     /**
      * Classify a 4xx answer to the probe from its status and raw body.
@@ -50,7 +57,7 @@ enum SamplingProbeOutcome: string
     {
         return match (true) {
             $httpStatus === 400 && stripos($responseBody, 'temperature') !== false => self::Rejected,
-            in_array($httpStatus, [401, 403, 429], true)                           => self::ProviderFailed,
+            in_array($httpStatus, [401, 429], true)                                => self::ProviderFailed,
             default                                                                => self::Inconclusive,
         };
     }

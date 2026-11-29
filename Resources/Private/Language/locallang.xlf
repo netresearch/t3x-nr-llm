@@ -2291,6 +2291,9 @@
             <trans-unit id="model.sampling.probe.provider_failed">
                 <source>The provider of model "%s" did not answer the test request. nr_llm keeps the earlier result; without one, the table in code decides. The system log has the details.</source>
             </trans-unit>
+            <trans-unit id="model.sampling.probe.paused">
+                <source>nr_llm sent no test request for model "%s", because its provider did not answer one a moment ago. nr_llm keeps the earlier result; without one, the table in code decides.</source>
+            </trans-unit>
             <trans-unit id="error.model.notDiscoverable">
                 <source>The provider does not list this model, so its capabilities could not be confirmed.</source>
             </trans-unit>

@@ -160,7 +160,7 @@ final class ClaudeSamplingProbeTest extends AbstractUnitTestCase
         ]));
 
         self::assertSame(SamplingProbeOutcome::ProviderFailed, $probe->measure($this->claudeModel()));
-        self::assertSame(SamplingProbeOutcome::ProviderFailed, $probe->measure($this->claudeModel()));
+        self::assertSame(SamplingProbeOutcome::Paused, $probe->measure($this->claudeModel()));
         self::assertSame(1, $this->httpSends);
 
         $this->clock->sleep(ClaudeSamplingProbe::PROVIDER_COOLDOWN_SECONDS);
@@ -185,6 +185,22 @@ final class ClaudeSamplingProbeTest extends AbstractUnitTestCase
 
         self::assertSame(SamplingProbeOutcome::Accepted, $probe->measure($this->claudeModel(), true));
         self::assertSame(2, $this->httpSends);
+    }
+
+    /**
+     * A 403 can mean that a gateway key may not use this one model; the
+     * provider's other models are still probed.
+     */
+    #[Test]
+    public function aForbiddenModelDoesNotPauseItsProvider(): void
+    {
+        $probe = $this->probe($this->scriptedClaudeProvider([
+            $this->anthropicError(403, 'permission_error', 'Your API key does not have permission to use the specified resource.'),
+            $this->messageResponse(),
+        ]));
+
+        self::assertSame(SamplingProbeOutcome::Inconclusive, $probe->measure($this->claudeModel()));
+        self::assertSame(SamplingProbeOutcome::Accepted, $probe->measure($this->claudeModel()));
     }
 
     /**
