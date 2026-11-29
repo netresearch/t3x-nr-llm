@@ -162,7 +162,10 @@ gate: changelog cgl phpstan test-unit test-fuzzy
 		echo "rector did not run to a verdict. If the output above is a"; \
 		echo "platform_check FATAL, this worktree's .Build was resolved under a"; \
 		echo "newer PHP than the pinned 8.2 — the gate cannot run here and CI is"; \
-		echo "the only place it will. Say so rather than reporting it green."; \
+		echo "the only place it will. If it is 'Process \"…\" not found', the"; \
+		echo "kernel killed a Rector worker for lack of memory: check"; \
+		echo "'journalctl -k | grep \"Out of memory\"', free memory and re-run."; \
+		echo "Say so rather than reporting it green."; \
 		exit 1; \
 	}
 	@echo "--- functional (sqlite) ---"
