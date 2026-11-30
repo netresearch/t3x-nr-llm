@@ -405,6 +405,38 @@ class DocumentAnalysisServiceTest extends AbstractUnitTestCase
         self::assertTrue($subject->analyzeDocument(self::PDF, self::PROMPT, (new ChatOptions())->withSite('shop'))->usedNativeDocumentPath);
     }
 
+    /**
+     * Criteria that select no model fail the call with the send's message,
+     * not with the keyed registry's "no default provider".
+     */
+    #[Test]
+    public function criteriaThatSelectNoModelFailWithTheSendsMessage(): void
+    {
+        $shop = $this->criteriaModeConfiguration();
+
+        $modelSelection = self::createStub(ModelSelectionServiceInterface::class);
+        $modelSelection->method('resolveModelForCall')->willReturn(ModelResolution::withoutDecision(null));
+
+        $this->llmManager->expects(self::never())->method('getProvider');
+        $this->llmManager->expects(self::never())->method('chat');
+        $this->llmManager->expects(self::never())->method('chatForConfiguration');
+
+        $subject = new DocumentAnalysisService(
+            $this->llmManager,
+            $this->visionService,
+            $this->rasterizer,
+            null,
+            $this->resolverNamingForShop($shop),
+            self::createStub(ProviderAdapterRegistryInterface::class),
+            $modelSelection,
+        );
+
+        $this->expectException(ProviderException::class);
+        $this->expectExceptionCode(1796473301);
+
+        $subject->analyzeDocument(self::PDF, self::PROMPT, (new ChatOptions())->withSite('shop'));
+    }
+
     private function criteriaModeConfiguration(): LlmConfiguration
     {
         $configuration = self::createStub(LlmConfiguration::class);

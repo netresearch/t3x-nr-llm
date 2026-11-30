@@ -51,8 +51,10 @@ resolves names no model, and both this argument and the adapter registry of
 ADR-331 are present, the probe calls ``resolveModelForCall($configuration,
 ProviderOperation::Chat)`` and builds the adapter of the selected model. A
 configuration with its own model is not selected again, and a pinned provider is
-still looked up in the keyed registry. A selection that fails (no model matches
-the criteria, or none can serve the operation) throws, as the send would.
+still looked up in the keyed registry. A selection that fails throws: criteria
+that select no model fail with ``Configuration "…" has no model assigned``, the
+message the send raises, and a selection that refuses the operation throws
+its own :php:`UnsupportedFeatureException`.
 
 **2. The operation is** ``Chat``. The native path sends through the chat
 entry points, and ``chatWithConfiguration()`` resolves with

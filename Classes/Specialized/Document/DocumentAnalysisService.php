@@ -83,7 +83,9 @@ final readonly class DocumentAnalysisService
      * @throws ProviderException           when no provider is resolvable (the
      *                                     caller pinned none and no active
      *                                     default configuration exists) — the
-     *                                     same error a plain chat() call raises
+     *                                     same error a plain chat() call raises —
+     *                                     or when the criteria of a configuration
+     *                                     in criteria mode select no model
      * @throws ServiceUnavailableException when neither the native path nor the
      *                                     rasterization fallback is possible
      *                                     (provider lacks document support and
@@ -142,6 +144,15 @@ final readonly class DocumentAnalysisService
             $resolution = $this->modelSelection->resolveModelForCall($configuration, ProviderOperation::Chat);
             $model      = $resolution->model;
             $selection  = [$configuration, $resolution];
+            if (!$model instanceof Model) {
+                // The criteria matched nothing. The send would refuse the call
+                // with this message; the keyed lookup would blame a missing
+                // default provider instead.
+                throw new ProviderException(
+                    sprintf('Configuration "%s" has no model assigned', $configuration->getIdentifier()),
+                    1796473301,
+                );
+            }
         }
 
         if ($model instanceof Model && $model->getProvider() instanceof Provider) {
