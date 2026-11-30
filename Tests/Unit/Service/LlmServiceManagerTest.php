@@ -2431,11 +2431,11 @@ class LlmServiceManagerTest extends AbstractUnitTestCase
         $provider = new TestableVisionProvider();
 
         $providerRecord = self::createStub(Provider::class);
-        // The row identifier and the adapter key are DIFFERENT on a real
-        // installation ('openai-dcbd8f' vs 'openai') and must differ here too:
-        // the previous fixture returned the same string for both, so it could
-        // not tell which one reached the registry, and #873 shipped (the
-        // registry is keyed by the adapter, and it was handed the row id).
+        // Neither the row identifier nor the adapter type names a keyed
+        // adapter: #873 handed the keyed registry the row id, and the adapter
+        // type differs from the adapter's own name for anthropic, custom,
+        // together, fireworks and perplexity. The adapter comes from the
+        // model record instead, as on chat().
         $providerRecord->method('getIdentifier')->willReturn('openai-vision-7f3a1c');
         $providerRecord->method('getAdapterType')->willReturn('openai-vision');
 
@@ -2450,15 +2450,17 @@ class LlmServiceManagerTest extends AbstractUnitTestCase
         $configRepo = $this->createMock(LlmConfigurationRepository::class);
         $configRepo->method('findDefault')->willReturn($config);
 
+        $adapterRegistry = self::createStub(ProviderAdapterRegistryInterface::class);
+        $adapterRegistry->method('createAdapterFromModel')->willReturn($provider);
+
         $manager = $this->createLlmServiceManager(
             $this->extensionConfigStub,
             $this->loggerStub,
-            $this->adapterRegistryStub,
+            $adapterRegistry,
             $this->emptyMiddlewarePipeline(),
             self::createStub(CacheManagerInterface::class),
             $configRepo,
         );
-        $manager->registerProvider($provider);
 
         $result = $manager->vision([['type' => 'text', 'text' => 'What is on this image?']]);
 
@@ -2470,17 +2472,113 @@ class LlmServiceManagerTest extends AbstractUnitTestCase
         self::assertSame('gpt-5.2-vision', $provider->capturedVisionOptions['model'] ?? null);
     }
 
+    /**
+     * The default configuration names its provider by ADAPTER TYPE
+     * ('anthropic'), and the adapter registered for that type calls itself
+     * 'claude'. The two strings differ for anthropic, custom, together,
+     * fireworks and perplexity, so the adapter type is no key into the keyed
+     * registry: a vision() call with no pinned provider on an installation
+     * whose default configuration runs on Claude failed with
+     * 'Provider "anthropic" not found'.
+     */
+    #[Test]
+    public function visionWithoutAPinnedProviderRunsOnTheDefaultConfigurationsAnthropicAdapter(): void
+    {
+        $adapter = new TestableVisionProvider();
+
+        $manager = $this->managerWithDefaultOn(
+            'anthropic',
+            'claude-sonnet-4-5',
+            $adapter,
+            new TestableProvider('claude', 'Claude'),
+        );
+
+        $result = $manager->vision([['type' => 'text', 'text' => 'What is on this image?']]);
+
+        self::assertInstanceOf(VisionResponse::class, $result);
+        self::assertSame('claude-sonnet-4-5', $adapter->capturedVisionOptions['model'] ?? null);
+    }
+
+    /**
+     * A 'custom' provider record runs on the OpenAI-compatible adapter, which
+     * calls itself 'openai' and supports embeddings (Claude has none). An
+     * embed() call with no pinned provider on such a default configuration
+     * failed with 'Provider "custom" not found'.
+     */
+    #[Test]
+    public function embedWithoutAPinnedProviderRunsOnTheDefaultConfigurationsCustomAdapter(): void
+    {
+        $adapter = new TestableProvider('openai', 'OpenAI');
+
+        $manager = $this->managerWithDefaultOn(
+            'custom',
+            'text-embedding-3-small',
+            $adapter,
+            new TestableProvider('openai', 'OpenAI'),
+        );
+
+        $result = $manager->embed('hello');
+
+        self::assertInstanceOf(EmbeddingResponse::class, $result);
+        self::assertSame('hello', $adapter->capturedEmbeddingInput);
+    }
+
+    /**
+     * A manager whose default configuration runs on a model of a provider
+     * record with the given adapter type, the shape the setup wizard writes,
+     * with the adapter the registry builds for that record and a keyed adapter
+     * registered under its own identifier, never under the adapter type.
+     */
+    private function managerWithDefaultOn(
+        string $adapterType,
+        string $modelId,
+        ProviderInterface $adapter,
+        ProviderInterface $keyedAdapter,
+    ): LlmServiceManager {
+        $providerRecord = self::createStub(Provider::class);
+        $providerRecord->method('getIdentifier')->willReturn($adapterType . '-4b1e9d');
+        $providerRecord->method('getAdapterType')->willReturn($adapterType);
+
+        $model = self::createStub(Model::class);
+        $model->method('getProvider')->willReturn($providerRecord);
+        $model->method('getModelId')->willReturn($modelId);
+
+        $config = self::createStub(LlmConfiguration::class);
+        $config->method('getLlmModel')->willReturn($model);
+        $config->method('getIdentifier')->willReturn('default-' . $adapterType);
+        $config->method('hasAccessRestrictions')->willReturn(false);
+        $config->method('toOptionsArray')->willReturn([]);
+
+        $configRepo = $this->createMock(LlmConfigurationRepository::class);
+        $configRepo->method('findDefault')->willReturn($config);
+
+        $adapterRegistry = self::createStub(ProviderAdapterRegistryInterface::class);
+        $adapterRegistry->method('createAdapterFromModel')->willReturn($adapter);
+
+        $manager = $this->createLlmServiceManager(
+            $this->extensionConfigStub,
+            $this->loggerStub,
+            $adapterRegistry,
+            $this->emptyMiddlewarePipeline(),
+            self::createStub(CacheManagerInterface::class),
+            $configRepo,
+        );
+        $manager->registerProvider($keyedAdapter);
+
+        return $manager;
+    }
+
     #[Test]
     public function visionKeepsAModelTheCallerNamedItself(): void
     {
         $provider = new TestableVisionProvider();
 
         $providerRecord = self::createStub(Provider::class);
-        // The row identifier and the adapter key are DIFFERENT on a real
-        // installation ('openai-dcbd8f' vs 'openai') and must differ here too:
-        // the previous fixture returned the same string for both, so it could
-        // not tell which one reached the registry, and #873 shipped (the
-        // registry is keyed by the adapter, and it was handed the row id).
+        // Neither the row identifier nor the adapter type names a keyed
+        // adapter: #873 handed the keyed registry the row id, and the adapter
+        // type differs from the adapter's own name for anthropic, custom,
+        // together, fireworks and perplexity. The adapter comes from the
+        // model record instead, as on chat().
         $providerRecord->method('getIdentifier')->willReturn('openai-vision-7f3a1c');
         $providerRecord->method('getAdapterType')->willReturn('openai-vision');
 
@@ -2495,15 +2593,17 @@ class LlmServiceManagerTest extends AbstractUnitTestCase
         $configRepo = $this->createMock(LlmConfigurationRepository::class);
         $configRepo->method('findDefault')->willReturn($config);
 
+        $adapterRegistry = self::createStub(ProviderAdapterRegistryInterface::class);
+        $adapterRegistry->method('createAdapterFromModel')->willReturn($provider);
+
         $manager = $this->createLlmServiceManager(
             $this->extensionConfigStub,
             $this->loggerStub,
-            $this->adapterRegistryStub,
+            $adapterRegistry,
             $this->emptyMiddlewarePipeline(),
             self::createStub(CacheManagerInterface::class),
             $configRepo,
         );
-        $manager->registerProvider($provider);
 
         $manager->vision(
             [['type' => 'text', 'text' => 'What is on this image?']],

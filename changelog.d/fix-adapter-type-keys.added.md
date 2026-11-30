@@ -1,0 +1,1 @@
+- `DocumentAnalysisService` takes an optional trailing `?ProviderAdapterRegistryInterface $adapterRegistry` constructor argument, which the container injects. Without it the capability probe keeps looking up the keyed provider registry.

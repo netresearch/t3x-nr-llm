@@ -11,11 +11,15 @@ namespace Netresearch\NrLlm\Tests\Unit\Specialized\Document;
 
 use Netresearch\NrLlm\Domain\Model\CompletionResponse;
 use Netresearch\NrLlm\Domain\Model\LlmConfiguration;
+use Netresearch\NrLlm\Domain\Model\Model;
+use Netresearch\NrLlm\Domain\Model\Provider;
 use Netresearch\NrLlm\Domain\Model\UsageStatistics;
 use Netresearch\NrLlm\Domain\Model\VisionResponse;
 use Netresearch\NrLlm\Domain\Repository\LlmConfigurationRepository;
 use Netresearch\NrLlm\Provider\Contract\DocumentCapableInterface;
 use Netresearch\NrLlm\Provider\Contract\ProviderInterface;
+use Netresearch\NrLlm\Provider\Exception\ProviderException;
+use Netresearch\NrLlm\Provider\ProviderAdapterRegistryInterface;
 use Netresearch\NrLlm\Service\Budget\BackendUserContextResolverInterface;
 use Netresearch\NrLlm\Service\ConfigurationResolver;
 use Netresearch\NrLlm\Service\Feature\VisionServiceInterface;
@@ -209,6 +213,48 @@ class DocumentAnalysisServiceTest extends AbstractUnitTestCase
         $result = $this->subject->analyzeDocument(self::PDF, self::PROMPT);
 
         self::assertTrue($result->usedNativeDocumentPath);
+    }
+
+    /**
+     * The probe asks the adapter the default configuration's model record
+     * builds, as chat() then sends to. Its provider type is the ADAPTER TYPE
+     * ('anthropic'), and the keyed registry behind getProvider() is keyed by
+     * the adapter's own name ('claude'): handing it the adapter type made a
+     * Claude default, one of the two document-capable providers, fail with
+     * 'Provider "anthropic" not found'.
+     */
+    #[Test]
+    public function theProbeAsksTheAdapterTheDefaultConfigurationsModelBuilds(): void
+    {
+        $providerRecord = self::createStub(Provider::class);
+        $providerRecord->method('getAdapterType')->willReturn('anthropic');
+        $model = self::createStub(Model::class);
+        $model->method('getProvider')->willReturn($providerRecord);
+
+        $configuration = self::createStub(LlmConfiguration::class);
+        $configuration->method('getProviderType')->willReturn('anthropic');
+        $configuration->method('getLlmModel')->willReturn($model);
+
+        $this->llmManager->method('resolveEffectiveConfiguration')->willReturn($configuration);
+        // What KeyedProviderRegistry answers for a key it does not hold.
+        $this->llmManager->method('getProvider')->willReturnCallback(
+            static fn (?string $key): never => throw new ProviderException(sprintf('Provider "%s" not found', (string) $key), 6273324883),
+        );
+        $this->llmManager->method('chat')->willReturn($this->completionResponse('ok', 'claude-opus-4-5', 'claude'));
+
+        $adapterRegistry = $this->createMock(ProviderAdapterRegistryInterface::class);
+        $adapterRegistry->expects(self::once())->method('createAdapterFromModel')->with($model)->willReturn($this->createDocumentCapableProvider('claude'));
+
+        $subject = new DocumentAnalysisService(
+            $this->llmManager,
+            $this->visionService,
+            $this->rasterizer,
+            null,
+            null,
+            $adapterRegistry,
+        );
+
+        self::assertTrue($subject->analyzeDocument(self::PDF, self::PROMPT)->usedNativeDocumentPath);
     }
 
     /**

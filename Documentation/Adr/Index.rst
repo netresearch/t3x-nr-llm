@@ -60,7 +60,8 @@ Public APIs
 :ref:`ADR-011 <adr-011>`,
 :ref:`ADR-096 <adr-096>`,
 :ref:`ADR-101 <adr-101>`,
-:ref:`ADR-141 <adr-141>`.
+:ref:`ADR-141 <adr-141>`,
+:ref:`ADR-331 <adr-331>`.
 
 .. _adr-modern:
 

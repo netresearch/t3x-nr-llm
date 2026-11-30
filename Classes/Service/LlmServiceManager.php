@@ -774,10 +774,15 @@ final readonly class LlmServiceManager implements LlmServiceManagerInterface, Si
      */
     public function embed(string|array $input, ?EmbeddingOptions $options = null): EmbeddingResponse
     {
-        $input = $this->screenEmbeddingInput($input);
         $options ??= new EmbeddingOptions();
-        [$providerKey, $optionsArray]                 = $this->splitProviderKey($options->toArray());
-        [$configuration, $providerKey, $optionsArray] = $this->applyDefaultConfiguration($providerKey, $optionsArray);
+        [$providerKey, $optionsArray] = $this->splitProviderKey($options->toArray());
+
+        $defaultConfiguration = $this->defaultConfigurationFor($providerKey);
+        if ($defaultConfiguration instanceof LlmConfiguration) {
+            return $this->embedForConfiguration($input, $defaultConfiguration, $options);
+        }
+
+        $input = $this->screenEmbeddingInput($input);
 
         // Cache metadata: EmbedCacheKeyBuilder returns an empty array when
         // cache_ttl <= 0 (the EmbeddingOptions::noCache() contract), so the key
@@ -799,7 +804,7 @@ final readonly class LlmServiceManager implements LlmServiceManagerInterface, Si
         $raw = $this->pipeline->run(
             ProviderCallContext::forConfiguration(
                 ProviderOperation::Embedding,
-                $configuration ?? $this->synthesizeTransientConfiguration(ProviderOperation::Embedding, $providerKey),
+                $this->synthesizeTransientConfiguration(ProviderOperation::Embedding, $providerKey),
                 $metadata,
             ),
             function () use ($input, $optionsArray, $providerKey): array {
@@ -839,8 +844,8 @@ final readonly class LlmServiceManager implements LlmServiceManagerInterface, Si
     public function vision(array $content, ?VisionOptions $options = null): VisionResponse
     {
         $options ??= new VisionOptions();
-        [$providerKey, $optionsArray]                 = $this->splitProviderKey($options->toArray());
-        [$configuration, $providerKey, $optionsArray] = $this->applyDefaultConfiguration($providerKey, $optionsArray);
+        [$providerKey, $optionsArray] = $this->splitProviderKey($options->toArray());
+        $configuration                = $this->defaultConfigurationFor($providerKey);
 
         $normalisedContent = array_values(array_map(
             static function (VisionContent|array $item): VisionContent {
@@ -873,8 +878,10 @@ final readonly class LlmServiceManager implements LlmServiceManagerInterface, Si
         return $this->runThroughPipeline(
             $configuration ?? $this->synthesizeTransientConfiguration(ProviderOperation::Vision, $providerKey),
             ProviderOperation::Vision,
-            function () use ($normalisedContent, $optionsArray, $providerKey): VisionResponse {
-                $provider = $this->getProvider($providerKey);
+            function (ProviderCallContext $ctx) use ($normalisedContent, $optionsArray, $providerKey, $configuration): VisionResponse {
+                [$provider, $optionsArray] = $configuration instanceof LlmConfiguration
+                    ? $this->visionAdapterForConfiguration($ctx, $optionsArray)
+                    : [$this->getProvider($providerKey), $optionsArray];
                 if (!$provider instanceof VisionCapableInterface) {
                     throw new UnsupportedFeatureException(
                         sprintf('Provider "%s" does not support vision', $provider->getIdentifier()),
@@ -1830,50 +1837,53 @@ final readonly class LlmServiceManager implements LlmServiceManagerInterface, Si
      * exactly that caller, and an image upload on a site running it died with
      * a 500 rather than a missing alt text.
      *
+     * The configuration's adapter is built from its model record, as
+     * `chatWithConfiguration()` builds it, and never looked up in the keyed
+     * registry. That registry is keyed by ProviderInterface::getIdentifier()
+     * ('claude'), the provider record by its adapter type ('anthropic') and its
+     * row identifier ('anthropic-4b1e9d'): neither is a key into it (#873 handed
+     * it the row identifier, the adapter type that replaced it differs for
+     * anthropic, custom, together, fireworks and perplexity). And a keyed
+     * adapter is configured from the extension configuration, so even a
+     * matching key would not carry the record's vault key and endpoint.
+     *
      * The caller's own choices win: an explicitly pinned provider skips this
      * entirely (the resolver returns null for a non-null key), and a model
      * named in the options is left alone.
+     */
+    private function defaultConfigurationFor(?string $providerKey): ?LlmConfiguration
+    {
+        if ($providerKey !== null) {
+            return null;
+        }
+
+        return $this->configurationResolver->resolveDefaultConfiguration(null);
+    }
+
+    /**
+     * The adapter and options a vision() call on a configuration runs with:
+     * the adapter built from the model the configuration resolves to on this
+     * attempt (a fallback sibling resolves its own), and that model's id
+     * unless the caller named a model.
      *
      * @param array<string, mixed> $optionsArray
      *
-     * @return array{0: LlmConfiguration|null, 1: string|null, 2: array<string, mixed>}
-     *                                                                                  the resolved configuration (null when none applies), the provider key to use, and the options
+     * @return array{0: ProviderInterface, 1: array<string, mixed>}
      */
-    private function applyDefaultConfiguration(?string $providerKey, array $optionsArray): array
+    private function visionAdapterForConfiguration(ProviderCallContext $context, array $optionsArray): array
     {
-        if ($providerKey !== null) {
-            return [null, $providerKey, $optionsArray];
-        }
+        $llmModel = $this->planner->resolveModel(
+            $this->planner->requireConfiguration($context),
+            ProviderOperation::Vision,
+            $context->telemetrySignals,
+        );
 
-        $configuration = $this->configurationResolver->resolveDefaultConfiguration(null);
-        if (!$configuration instanceof LlmConfiguration) {
-            return [null, null, $optionsArray];
-        }
-
-        // The resolver only returns a configuration that HAS a model, so both
-        // lookups below are answered — but a model without a provider record
-        // would leave the key null, and then the registry throws as before
-        // rather than this method inventing a provider.
-        //
-        // The ADAPTER TYPE, not the record identifier: KeyedProviderRegistry is
-        // keyed by ProviderInterface::getIdentifier() — the adapter's own name
-        // ('openai', 'claude', …) — while Provider::getIdentifier() is the
-        // tx_nrllm_provider row's identifier ('openai-dcbd8f'). The two are
-        // different namespaces behind the same method name, and handing the
-        // registry the row identifier turned "no provider specified" into
-        // "Provider ... not found" (#873).
-        $model      = $configuration->getLlmModel();
-        $identifier = $model?->getProvider()?->getAdapterType();
-        if ($identifier === null || $identifier === '') {
-            return [null, null, $optionsArray];
-        }
-
-        $modelId = $model->getModelId();
+        $modelId = $llmModel->getModelId();
         if ($modelId !== '' && ($optionsArray['model'] ?? null) === null) {
             $optionsArray['model'] = $modelId;
         }
 
-        return [$configuration, $identifier, $optionsArray];
+        return [$this->adapterRegistry->createAdapterFromModel($llmModel), $optionsArray];
     }
 
     /**

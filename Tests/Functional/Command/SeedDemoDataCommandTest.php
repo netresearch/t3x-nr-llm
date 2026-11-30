@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Netresearch\NrLlm\Tests\Functional\Command;
 
 use Netresearch\NrLlm\Command\SeedDemoDataCommand;
+use Netresearch\NrLlm\Domain\Model\AdapterType;
 use Netresearch\NrLlm\Tests\Functional\AbstractFunctionalTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -82,6 +83,32 @@ final class SeedDemoDataCommandTest extends AbstractFunctionalTestCase
                 0,
                 $this->countRows($table, [$column => 0]),
                 sprintf('%s has rows with an unresolved %s.', $table, $column),
+            );
+        }
+    }
+
+    /**
+     * An adapter type that is no AdapterType case does not fail: the adapter
+     * registry falls back to the OpenAI-compatible adapter for it, so the
+     * demo Anthropic provider sent Anthropic models to an OpenAI endpoint.
+     */
+    #[Test]
+    public function everySeededProviderNamesAnAdapterTypeThatExists(): void
+    {
+        $this->runCommand(['--days' => '0']);
+
+        $rows = $this->connectionPool->getQueryBuilderForTable('tx_nrllm_provider')
+            ->select('identifier', 'adapter_type')
+            ->from('tx_nrllm_provider')
+            ->executeQuery()
+            ->fetchAllAssociative();
+
+        self::assertNotSame([], $rows);
+        foreach ($rows as $row) {
+            self::assertInstanceOf(
+                AdapterType::class,
+                AdapterType::tryFrom(is_string($row['adapter_type']) ? $row['adapter_type'] : ''),
+                sprintf('Demo provider %s has the adapter type "%s", which is no AdapterType case.', is_string($row['identifier']) ? $row['identifier'] : '?', is_string($row['adapter_type']) ? $row['adapter_type'] : '?'),
             );
         }
     }

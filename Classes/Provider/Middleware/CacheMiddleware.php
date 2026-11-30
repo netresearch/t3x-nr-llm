@@ -79,6 +79,10 @@ use function trim;
  *                 CircuitBreaker <-- guards the provider call        (priority 20)
  *                   <terminal>
  *
+ * Because Fallback sits inside, a result a fallback configuration served
+ * reaches this layer under the primary's key; the array path returns it
+ * without storing it, since that key names the primary and its model.
+ *
  * Callers who want cache accounting (count hits against budget / usage)
  * should assemble a custom pipeline with Cache *inside* those layers — it is
  * a pipeline-assembly choice, not a property of this middleware.
@@ -166,7 +170,12 @@ final readonly class CacheMiddleware implements ProviderMiddlewareInterface
 
         $result = $next($context);
 
-        if (is_array($result)) {
+        // The key names the configuration the caller asked (ADR-138): a
+        // result a fallback sibling served is returned but not stored, or a
+        // later call on the primary would get the sibling's vectors, which can
+        // have another dimension or come from another vector space.
+        // FallbackMiddleware records the sibling only after it answered.
+        if (is_array($result) && $context->telemetrySignals->servedConfigurationIdentifier === null) {
             /** @var array<string, mixed> $result */
             $this->cache->set(
                 $key,

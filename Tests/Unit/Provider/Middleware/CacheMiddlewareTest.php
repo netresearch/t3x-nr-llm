@@ -9,18 +9,25 @@ declare(strict_types=1);
 
 namespace Netresearch\NrLlm\Tests\Unit\Provider\Middleware;
 
+use Netresearch\NrLlm\Domain\DTO\FallbackChain;
 use Netresearch\NrLlm\Domain\Model\LlmConfiguration;
+use Netresearch\NrLlm\Domain\Repository\LlmConfigurationRepository;
+use Netresearch\NrLlm\Provider\Exception\ProviderConnectionException;
+use Netresearch\NrLlm\Provider\Fallback\FallbackCandidateResolver;
 use Netresearch\NrLlm\Provider\Middleware\CacheMiddleware;
+use Netresearch\NrLlm\Provider\Middleware\FallbackMiddleware;
 use Netresearch\NrLlm\Provider\Middleware\MiddlewarePipeline;
 use Netresearch\NrLlm\Provider\Middleware\ProviderCallContext;
 use Netresearch\NrLlm\Provider\Middleware\ProviderOperation;
 use Netresearch\NrLlm\Service\CacheManagerInterface;
+use Netresearch\NrLlm\Service\Health\ProviderHealthServiceInterface;
 use Netresearch\NrLlm\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
+use Psr\Log\NullLogger;
 
 #[CoversClass(CacheMiddleware::class)]
 #[AllowMockObjectsWithoutExpectations]
@@ -265,9 +272,75 @@ final class CacheMiddlewareTest extends AbstractUnitTestCase
         self::assertSame('not-an-array', $result);
     }
 
+    /**
+     * The key names the configuration that was asked (identifier plus its
+     * model), so a vector a fallback sibling produced must not be stored under
+     * it: a later call on the primary would get the sibling's vectors, which
+     * can have another dimension or come from another vector space.
+     */
+    #[Test]
+    public function doesNotStoreAResultAFallbackConfigurationServed(): void
+    {
+        $alt = $this->makeConfig('alt');
+        $this->cache->method('get')->willReturn(null);
+        $this->cache->expects(self::never())->method('set');
+
+        $result = $this->pipelineWithFallback($alt)->run(
+            context: $this->context(key: 'embed:primary')->withConfiguration($this->makeConfig('primary', new FallbackChain(['alt']))),
+            terminal: static function (ProviderCallContext $ctx): array {
+                if ($ctx->configuration?->getIdentifier() === 'primary') {
+                    throw new ProviderConnectionException('down', 0);
+                }
+
+                return ['vector' => [0.9, 0.8]];
+            },
+        );
+
+        self::assertSame(['vector' => [0.9, 0.8]], $result, 'The caller still gets the fallback answer.');
+    }
+
+    #[Test]
+    public function storesAResultThePrimaryServedDespiteAFallbackChain(): void
+    {
+        $this->cache->method('get')->willReturn(null);
+        $this->cache->expects(self::once())
+            ->method('set')
+            ->with('embed:primary', ['vector' => [0.1]], 3600, []);
+
+        $this->pipelineWithFallback($this->makeConfig('alt'))->run(
+            context: $this->context(key: 'embed:primary')->withConfiguration($this->makeConfig('primary', new FallbackChain(['alt']))),
+            terminal: static fn (): array => ['vector' => [0.1]],
+        );
+    }
+
     // -----------------------------------------------------------------------
     // Test helpers
     // -----------------------------------------------------------------------
+
+    private function pipelineWithFallback(LlmConfiguration $sibling): MiddlewarePipeline
+    {
+        $repository = self::createStub(LlmConfigurationRepository::class);
+        $repository->method('findOneByIdentifier')->willReturn($sibling);
+        $health = self::createStub(ProviderHealthServiceInterface::class);
+        $health->method('reorder')->willReturnArgument(0);
+
+        return new MiddlewarePipeline([
+            new CacheMiddleware($this->cache),
+            new FallbackMiddleware(new FallbackCandidateResolver($repository), new NullLogger(), $health),
+        ]);
+    }
+
+    private function makeConfig(string $identifier, ?FallbackChain $chain = null): LlmConfiguration
+    {
+        $config = new LlmConfiguration();
+        $config->setIdentifier($identifier);
+        $config->setIsActive(true);
+        if ($chain instanceof FallbackChain) {
+            $config->setFallbackChainDTO($chain);
+        }
+
+        return $config;
+    }
 
     private function pipeline(): MiddlewarePipeline
     {
