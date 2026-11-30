@@ -122,8 +122,9 @@ model id, which is the measurement the table rows were made from.
 ---------------------------------------------
 
 A probe stores its answer only while the record still names the model id and
-the provider it measured, so a probe that a later save of another identity
-overlapped stores nothing.
+the provider it measured, and while that provider still has the endpoint URL
+and adapter type the probe used, so a probe that a later save of another
+identity or another endpoint overlapped stores nothing.
 
 :php:`ModelIdentityChangeHook` clears the three fields when ``model_id`` or
 ``provider_uid`` changes, as it clears the discovered reasoning profile, and the
