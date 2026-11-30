@@ -33,7 +33,7 @@ use SplFileInfo;
  * `ls` would not, so the rule is that agent docs name what exists rather than
  * how much of it there is.
  *
- * Counts of things that do NOT change with a file are untouched: seven
+ * Counts of things that do NOT change with a file are untouched: eight
  * registered provider adapters, thirteen seeded demo tasks. This test rejects
  * counting files only — see the two patterns below for where that line is
  * drawn.
