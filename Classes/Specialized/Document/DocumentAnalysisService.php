@@ -84,8 +84,9 @@ final readonly class DocumentAnalysisService
      *                                     caller pinned none and no active
      *                                     default configuration exists) — the
      *                                     same error a plain chat() call raises —
-     *                                     or when the criteria of a configuration
-     *                                     in criteria mode select no model
+     *                                     or when the configuration resolves to
+     *                                     no model (criteria that select none, or
+     *                                     a fixed model record that is gone)
      * @throws ServiceUnavailableException when neither the native path nor the
      *                                     rasterization fallback is possible
      *                                     (provider lacks document support and
@@ -145,9 +146,10 @@ final readonly class DocumentAnalysisService
             $model      = $resolution->model;
             $selection  = [$configuration, $resolution];
             if (!$model instanceof Model) {
-                // The criteria matched nothing. The send would refuse the call
-                // with this message; the keyed lookup would blame a missing
-                // default provider instead.
+                // No model: criteria that matched nothing, or a fixed-mode
+                // configuration whose model record is gone. The send would
+                // refuse the call with this message; the keyed lookup would
+                // blame a missing default provider instead.
                 throw new ProviderException(
                     sprintf('Configuration "%s" has no model assigned', $configuration->getIdentifier()),
                     1796473301,

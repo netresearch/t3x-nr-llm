@@ -53,7 +53,8 @@ ProviderOperation::Chat)`` and builds the adapter of the selected model. A
 configuration with its own model is not selected again, and a pinned provider is
 still looked up in the keyed registry. A selection that fails throws: criteria
 that select no model fail with ``Configuration "…" has no model assigned``, the
-message the send raises, and a selection that refuses the operation throws
+message the send raises; a fixed-mode configuration whose model record is gone
+lands in the same branch and fails the same way, and a selection that refuses the operation throws
 its own :php:`UnsupportedFeatureException`.
 
 **2. The operation is** ``Chat``. The native path sends through the chat
@@ -101,10 +102,10 @@ Alternatives considered
 =======================
 
 **Give** :php:`ConfigurationResolver` **the selection service** and let it
-return the selected model. Rejected: the resolver chooses configurations and is
-shared by the manager and the conversation service. Adding model selection there
-changes the constructor of a type that two ``@api`` constructors carry, and
-mixes the two decisions the planner keeps apart.
+return the selected model. Rejected: the resolver chooses configurations, and
+the planner keeps that decision apart from choosing a model; putting model
+selection into the resolver mixes the two in a type that five ``@api``
+constructors take.
 
 **Leave the limit as ADR-331 recorded it.** Rejected: the configuration is
 valid and ``chat()`` serves it. Document analysis failing with "no default
