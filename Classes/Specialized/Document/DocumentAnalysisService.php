@@ -12,15 +12,18 @@ namespace Netresearch\NrLlm\Specialized\Document;
 use Netresearch\NrLlm\Domain\Model\LlmConfiguration;
 use Netresearch\NrLlm\Domain\Model\Model;
 use Netresearch\NrLlm\Domain\Model\Provider;
+use Netresearch\NrLlm\Domain\ValueObject\ModelResolution;
 use Netresearch\NrLlm\Provider\Contract\DocumentCapableInterface;
 use Netresearch\NrLlm\Provider\Contract\ProviderInterface;
 use Netresearch\NrLlm\Provider\Exception\ProviderException;
+use Netresearch\NrLlm\Provider\Middleware\ProviderOperation;
 use Netresearch\NrLlm\Provider\ProviderAdapterRegistryInterface;
 use Netresearch\NrLlm\Service\Budget\AutoPopulatesBeUserUidTrait;
 use Netresearch\NrLlm\Service\Budget\BackendUserContextResolverInterface;
 use Netresearch\NrLlm\Service\ConfigurationResolver;
 use Netresearch\NrLlm\Service\Feature\VisionServiceInterface;
 use Netresearch\NrLlm\Service\LlmServiceManagerInterface;
+use Netresearch\NrLlm\Service\ModelSelectionServiceInterface;
 use Netresearch\NrLlm\Service\Option\ChatOptions;
 use Netresearch\NrLlm\Service\Option\VisionOptions;
 use Netresearch\NrLlm\Specialized\Exception\PdfRasterizationException;
@@ -63,6 +66,10 @@ final readonly class DocumentAnalysisService
         // chat() sends to. Optional for the same reason; without it the probe
         // falls back to the keyed registry.
         private ?ProviderAdapterRegistryInterface $adapterRegistry = null,
+        // Selects the model of a configuration in criteria mode, which names
+        // none of its own (ADR-332). Optional for the same reason; without it
+        // such a configuration still fails in the probe.
+        private ?ModelSelectionServiceInterface $modelSelection = null,
     ) {}
 
     /**
@@ -91,14 +98,14 @@ final readonly class DocumentAnalysisService
 
         $options = $this->autoPopulateBeUserUid($options ?? new ChatOptions());
 
-        $provider = $this->probeProvider($options);
+        [$provider, $selection] = $this->probeProvider($options);
 
         if (
             $provider instanceof DocumentCapableInterface
             && $provider->supportsDocuments()
             && in_array('pdf', $provider->getSupportedDocumentFormats(), true)
         ) {
-            return $this->analyzeNatively($pdf, $prompt, $options);
+            return $this->analyzeNatively($pdf, $prompt, $options, $selection);
         }
 
         return $this->analyzeViaRasterization($pdf, $prompt, $options, $provider->getIdentifier());
@@ -111,20 +118,37 @@ final readonly class DocumentAnalysisService
      * configuration is probed through the adapter its model record builds,
      * as chat() builds it. A pinned provider is a keyed name and is looked up
      * as one.
+     *
+     * A configuration in criteria mode names no model; its model is selected
+     * for the Chat operation, the one chat() resolves with (ADR-332). That
+     * selection is returned with its configuration so the native path can hand
+     * it to the send, which then runs on the model the probe asked.
+     *
+     * @return array{ProviderInterface, ?array{LlmConfiguration, ModelResolution}}
      */
-    private function probeProvider(ChatOptions $options): ProviderInterface
+    private function probeProvider(ChatOptions $options): array
     {
-        $providerKey = $options->getProvider();
-        $model       = $providerKey === null || $providerKey === ''
-            ? $this->resolveConfiguration($options)?->getLlmModel()
+        $providerKey   = $options->getProvider();
+        $configuration = $providerKey === null || $providerKey === ''
+            ? $this->resolveConfiguration($options)
             : null;
-        if ($this->adapterRegistry instanceof ProviderAdapterRegistryInterface
-            && $model instanceof Model
-            && $model->getProvider() instanceof Provider) {
-            return $this->adapterRegistry->createAdapterFromModel($model);
+        if (!$this->adapterRegistry instanceof ProviderAdapterRegistryInterface || !$configuration instanceof LlmConfiguration) {
+            return [$this->llmManager->getProvider($this->resolveProviderKey($options)), null];
         }
 
-        return $this->llmManager->getProvider($this->resolveProviderKey($options));
+        $model     = $configuration->getLlmModel();
+        $selection = null;
+        if (!$model instanceof Model && $this->modelSelection instanceof ModelSelectionServiceInterface) {
+            $resolution = $this->modelSelection->resolveModelForCall($configuration, ProviderOperation::Chat);
+            $model      = $resolution->model;
+            $selection  = [$configuration, $resolution];
+        }
+
+        if ($model instanceof Model && $model->getProvider() instanceof Provider) {
+            return [$this->adapterRegistry->createAdapterFromModel($model), $selection];
+        }
+
+        return [$this->llmManager->getProvider($this->resolveProviderKey($options)), null];
     }
 
     /**
@@ -164,8 +188,14 @@ final readonly class DocumentAnalysisService
      * Native path: one chat call carrying the whole PDF as a Base64 document
      * block. The document-capable providers (Gemini, Claude) convert the
      * block to their inline-document wire format.
+     *
+     * A model the probe selected is handed to the send with its configuration,
+     * so the call cannot be routed to another model than the one whose
+     * document support was checked (ADR-332).
+     *
+     * @param ?array{LlmConfiguration, ModelResolution} $selection
      */
-    private function analyzeNatively(string $pdf, string $prompt, ChatOptions $options): DocumentAnalysisResult
+    private function analyzeNatively(string $pdf, string $prompt, ChatOptions $options, ?array $selection): DocumentAnalysisResult
     {
         $messages = [
             [
@@ -187,7 +217,9 @@ final readonly class DocumentAnalysisService
             ],
         ];
 
-        $response = $this->llmManager->chat($messages, $options);
+        $response = $selection === null
+            ? $this->llmManager->chat($messages, $options)
+            : $this->llmManager->chatForConfiguration($messages, $selection[0], $options, $selection[1]);
 
         return new DocumentAnalysisResult(
             text: $response->getText(),
