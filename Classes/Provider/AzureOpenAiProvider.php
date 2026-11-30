@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrLlm\Provider;
 
+use Netresearch\NrLlm\Attribute\AsLlmProvider;
 use Netresearch\NrLlm\Provider\Exception\ProviderConfigurationException;
 use Netresearch\NrVault\Http\SecretPlacement;
 use Psr\Http\Message\RequestInterface;
@@ -29,7 +30,12 @@ use function trim;
  *
  * The model id of an Azure model record is the DEPLOYMENT name, which is what
  * Azure routes by; the provider record's options JSON may set `apiVersion`.
+ *
+ * The attribute is repeated here because PHP does not inherit attributes:
+ * without it the compiler pass does not register this adapter in the keyed
+ * registry, and a call pinned to `azure_openai` fails with "Provider not found".
  */
+#[AsLlmProvider(priority: 95)]
 final class AzureOpenAiProvider extends OpenAiProvider
 {
     private string $apiVersion = AzureOpenAiEndpoint::DEFAULT_API_VERSION;

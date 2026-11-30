@@ -11,6 +11,7 @@ namespace Netresearch\NrLlm\Tests\Unit\DependencyInjection;
 
 use Netresearch\NrLlm\Attribute\AsLlmProvider;
 use Netresearch\NrLlm\DependencyInjection\ProviderCompilerPass;
+use Netresearch\NrLlm\Provider\AzureOpenAiProvider;
 use Netresearch\NrLlm\Service\LlmServiceManager;
 use Netresearch\NrLlm\Tests\Unit\AbstractUnitTestCase;
 use Netresearch\NrLlm\Tests\Unit\DependencyInjection\Fixture\AttributeTaggedProvider;
@@ -331,6 +332,32 @@ class ProviderCompilerPassTest extends AbstractUnitTestCase
         // High-priority (500) comes before low-priority (42).
         self::assertSame('provider.high', (string) $firstRef);
         self::assertSame('provider.low', (string) $secondRef);
+    }
+
+    /**
+     * PHP attributes are not inherited: AzureOpenAiProvider extends
+     * OpenAiProvider, whose #[AsLlmProvider] the pass does not see on the
+     * subclass. Without its own attribute the keyed registry holds no
+     * `azure_openai` adapter, and a call pinned to it fails with
+     * "Provider "azure_openai" not found".
+     */
+    #[Test]
+    public function azureOpenAiProviderIsTaggedAndRegisteredWithTheManager(): void
+    {
+        $container = new ContainerBuilder();
+        $container->setDefinition(LlmServiceManager::class, new Definition(LlmServiceManager::class));
+        $container->setDefinition(AzureOpenAiProvider::class, new Definition(AzureOpenAiProvider::class));
+
+        (new ProviderCompilerPass())->process($container);
+
+        self::assertTrue($container->getDefinition(AzureOpenAiProvider::class)->hasTag(AsLlmProvider::TAG_NAME));
+
+        $calls = $container->getDefinition(LlmServiceManager::class)->getMethodCalls();
+        self::assertCount(1, $calls);
+        self::assertSame('registerProvider', $calls[0][0]);
+        $reference = $calls[0][1][0];
+        self::assertInstanceOf(Reference::class, $reference);
+        self::assertSame(AzureOpenAiProvider::class, (string) $reference);
     }
 
     #[Test]
