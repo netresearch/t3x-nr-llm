@@ -321,3 +321,4 @@ All decision records
    Adr329AnApprovalCoversTheCallsThatWereOffered
    Adr330AClaudeModelRecordMeasuresItsSamplingParameters
    Adr331ADefaultConfigurationsAdapterIsBuiltFromItsModelRecord
+   Adr332TheDocumentProbeSelectsTheModelOfACriteriaModeConfiguration
