@@ -419,8 +419,8 @@
                 <target>Modellauswahl</target>
             </trans-unit>
             <trans-unit id="tx_nrllm_configuration.model_selection_mode.description">
-                <source>Choose how the model is selected: Fixed (specific model) or Criteria (dynamic selection at runtime)</source>
-                <target>Wählen Sie die Art der Modellauswahl: Fest (bestimmtes Modell) oder Kriterien (dynamische Auswahl zur Laufzeit)</target>
+                <source>Choose how the model is selected: Fixed (specific model) or Criteria (dynamic selection at runtime). Saving in criteria-based mode clears the model selected below.</source>
+                <target>Wählen Sie die Art der Modellauswahl: Fest (bestimmtes Modell) oder Kriterien (dynamische Auswahl zur Laufzeit). Beim Speichern im kriterienbasierten Modus wird das unten gewählte Modell entfernt.</target>
             </trans-unit>
             <trans-unit id="tx_nrllm_configuration.model_selection_mode.fixed">
                 <source>Fixed Model</source>

@@ -322,3 +322,4 @@ All decision records
    Adr330AClaudeModelRecordMeasuresItsSamplingParameters
    Adr331ADefaultConfigurationsAdapterIsBuiltFromItsModelRecord
    Adr332TheDocumentProbeSelectsTheModelOfACriteriaModeConfiguration
+   Adr333AConfigurationInCriteriaModeStoresNoModelOfItsOwn

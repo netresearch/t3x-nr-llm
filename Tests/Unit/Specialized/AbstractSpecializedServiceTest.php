@@ -1048,10 +1048,12 @@ final class AbstractSpecializedServiceTest extends AbstractUnitTestCase
         $pinned->setModelId('gpt-image-2');
         $pinned->_setProperty('uid', 77);
 
+        // The mode goes first: switching to criteria drops the model relation
+        // (ADR-333), and this case needs one retained from fixed mode.
         $configuration = new LlmConfiguration();
+        $configuration->setModelSelectionMode(ModelSelectionMode::CRITERIA->value);
         $configuration->setLlmModel($pinned);
         $configuration->setIsActive(true);
-        $configuration->setModelSelectionMode(ModelSelectionMode::CRITERIA->value);
 
         $configurations = self::createStub(LlmConfigurationRepository::class);
         $configurations->method('findOneByIdentifier')->willReturn($configuration);

@@ -418,6 +418,40 @@ final class LlmConfigurationTest extends AbstractUnitTestCase
     }
 
     #[Test]
+    public function setModelSelectionModeToCriteriaDropsTheModel(): void
+    {
+        // A criteria-mode configuration selects its model per call (#1505).
+        $this->subject->setLlmModel(new Model());
+
+        $this->subject->setModelSelectionMode('criteria');
+
+        self::assertNull($this->subject->getLlmModel());
+        self::assertFalse($this->subject->hasLlmModel());
+    }
+
+    #[Test]
+    public function setModelSelectionModeToFixedKeepsTheModel(): void
+    {
+        $model = new Model();
+        $this->subject->setLlmModel($model);
+
+        $this->subject->setModelSelectionMode('fixed');
+
+        self::assertSame($model, $this->subject->getLlmModel());
+    }
+
+    #[Test]
+    public function setModelSelectionModeWithAnInvalidValueKeepsTheModel(): void
+    {
+        $model = new Model();
+        $this->subject->setLlmModel($model);
+
+        $this->subject->setModelSelectionMode('invalid_mode');
+
+        self::assertSame($model, $this->subject->getLlmModel());
+    }
+
+    #[Test]
     public function getModelSelectionModeEnumReturnsCorrectEnum(): void
     {
         $this->subject->setModelSelectionMode('criteria');

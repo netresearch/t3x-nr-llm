@@ -45,7 +45,8 @@ Required
    :required: false
 
    Stored as ``model_uid``. Needed for execution in fixed mode; criteria mode
-   resolves a model without this reference.
+   resolves a model without this reference. Saving a configuration in
+   criteria mode sets ``model_uid`` to 0 (:ref:`ADR-333 <adr-333>`).
 
 .. _confval-config-system-prompt:
 

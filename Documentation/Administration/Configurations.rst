@@ -57,7 +57,10 @@ Adding a configuration manually
 4. Optionally adjust temperature (0.0-2.0), top_p,
    frequency/presence penalty and the requested output-token budget.
    Choose fixed-model or criteria selection; the calling service determines
-   the operation. See :ref:`configuration-llm` for all fields.
+   the operation. Saving a configuration in criteria selection clears its
+   model, because the criteria select one per call; switching back to fixed
+   selection needs a model chosen again. See :ref:`configuration-llm` for
+   all fields.
 5. Click :guilabel:`Save`.
 
 .. tip::

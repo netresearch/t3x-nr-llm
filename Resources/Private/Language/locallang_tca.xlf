@@ -317,7 +317,7 @@
                 <source>Model Selection</source>
             </trans-unit>
             <trans-unit id="tx_nrllm_configuration.model_selection_mode.description">
-                <source>"Fixed Model" always uses the specific model you select below — predictable cost and behavior. "Dynamic (Criteria-based)" automatically picks the best available model at runtime based on your criteria (capabilities, provider preference, cost) — useful when you want fallback behavior or cost optimization across multiple providers.</source>
+                <source>"Fixed Model" always uses the specific model you select below — predictable cost and behavior. "Dynamic (Criteria-based)" automatically picks the best available model at runtime based on your criteria (capabilities, provider preference, cost) — useful when you want fallback behavior or cost optimization across multiple providers. Saving in criteria-based mode clears the model selected below.</source>
             </trans-unit>
             <trans-unit id="tx_nrllm_configuration.model_selection_mode.fixed">
                 <source>Fixed Model</source>

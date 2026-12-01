@@ -608,14 +608,17 @@ final class ToolLoopServiceSectionAdmissionTest extends TestCase
 
         $configuration = new LlmConfiguration();
         $configuration->setIdentifier('section-admission');
+        // The mode goes first: switching to criteria drops the model relation
+        // (ADR-333), and this fixture keeps one in both modes.
+        if ($criteria) {
+            $configuration->setModelSelectionMode(ModelSelectionMode::CRITERIA->value);
+        }
+
         $configuration->setLlmModel($model);
         $configuration->setSystemPrompt(self::CONFIG_SYSTEM_PROMPT);
         $configuration->setSnippetTags('style');
         $configuration->setSnippetsInCallerSystemMessage($optIn);
         $configuration->addSkill($this->skill());
-        if ($criteria) {
-            $configuration->setModelSelectionMode(ModelSelectionMode::CRITERIA->value);
-        }
 
         return $configuration;
     }

@@ -1,0 +1,113 @@
+.. SPDX-License-Identifier: CC-BY-4.0
+   SPDX-FileCopyrightText: Netresearch DTT GmbH
+
+.. include:: /Includes.rst.txt
+
+.. _adr-333:
+
+====================================================================
+ADR-333: A configuration in criteria mode stores no model of its own
+====================================================================
+
+:Status: Accepted
+:Date: 2026-12-01
+:Authors: Netresearch DTT GmbH
+
+Context
+=======
+
+A configuration selects its model in one of two modes
+(:ref:`ADR-066 <adr-066>`): ``fixed`` names a model through ``model_uid``,
+``criteria`` selects one per call and, as ADR-066 put it, has
+``model_uid = 0``. Nothing kept that true. The backend form only hides the
+model field in criteria mode (``displayCond`` on ``model_uid``), and
+:php:`LlmConfiguration::setModelSelectionMode()` did not touch the relation.
+A configuration switched from fixed to criteria mode therefore kept the model
+it had, and ``getLlmModel()`` and ``getModelId()`` returned it.
+
+Every reader that takes that relation for the configuration's model then
+names a model the criteria did not select
+(`#1505 <https://github.com/netresearch/t3x-nr-llm/issues/1505>`__): usage
+cost and model id in :php:`UsageMiddleware` and the streaming dispatcher,
+telemetry rows, the configuration test button, cost estimates and governance
+rows. Two open pull requests fix single readers
+(`#1500 <https://github.com/netresearch/t3x-nr-llm/pull/1500>`__,
+`#1504 <https://github.com/netresearch/t3x-nr-llm/pull/1504>`__). The issue
+listed three ways to fix the rest: clear the relation where the mode changes,
+make the getters return no model in criteria mode, or let every reader branch
+on the mode. The product owner decided on 2026-12-01 to clear the relation at
+the source.
+
+Decision
+========
+
+**1. Saving a configuration in criteria mode clears its model.**
+:php:`CriteriaModeModelClearHook`, a DataHandler hook on
+``processDatamap_preProcessFieldArray``, sets ``model_uid`` to 0 when the
+record is in criteria mode after the save: the incoming
+``model_selection_mode``, else the stored one, else the TCA default
+``fixed``. The form submits no ``model_uid`` in criteria mode, so the hook
+writes the 0 itself. It runs before DataHandler writes, so the reference index
+and the record history show the cleared relation like any other change.
+
+**2. Switching the domain object to criteria mode drops the relation.**
+Configurations are also written through Extbase (the setup wizard, the task
+wizard, the preset import, :php:`LlmConfigurationService`).
+``setModelSelectionMode('criteria')`` now sets the model to null, and Extbase
+writes 0 for the emptied relation. The signature stays as it is; the API
+snapshot does not change. A model set after the mode stays set: the setter
+clears, it does not refuse.
+
+**3. An upgrade wizard clears the relation on existing records.**
+:php:`CriteriaModeModelUidUpdateWizard` (``nrLlm_clearCriteriaModeModelUid``)
+sets ``model_uid = 0`` on every configuration whose
+``model_selection_mode`` is ``criteria`` and whose ``model_uid`` is
+greater than 0, hidden and deleted rows included. Fixed-mode records keep
+their model.
+
+**4. The getters keep their contract.** ``getLlmModel()`` still returns the
+stored relation in any mode. With the relation cleared, a criteria-mode
+configuration returns null there, as one created in criteria mode always did.
+
+Consequences
+============
+
+- ●● Usage cost, telemetry, estimates, governance rows and the configuration
+  test of a criteria-mode configuration no longer name a model it did not
+  select. One change covers every reader of the relation, present and future.
+- ● The tool gate of a criteria-mode configuration no longer takes its trust
+  zone from the retained model's provider.
+  :php:`TrustZoneResolver::zoneFor()` without a serving model then answers
+  ``EXTERNAL_GLOBAL`` (:ref:`ADR-149 <adr-149>`), as for a configuration
+  created in criteria mode. A run that was offered a tool only because the
+  retained model's provider sat in a more trusted zone is offered it no longer.
+- ◐ The setter change is a behaviour change of an ``@api`` method, and no
+  consumer has to handle anything new: a criteria-mode configuration could
+  always have no model, and every consumer already had to accept null there.
+  The change raises only the last version number.
+- ◑ :php:`ConfigurationResolver::resolveDefaultConfiguration()` uses the
+  installation default only when it has a model, in either mode. A
+  criteria-mode default that kept a model was used for calls without a
+  configuration; once the wizard or a save clears the model, such calls get no
+  default and need a pinned provider or a configuration. This record does not
+  change that rule. The ``upgrading`` changelog entry names the case.
+- ◑ :php:`RunPrivacyLevelResolver` joins the configuration's ``model_uid`` to
+  the provider's privacy level. A retained model's provider no longer takes
+  part in a criteria-mode run's level; that provider was not the one the run
+  used.
+- ◑ Stored data changes. An administrator must run the wizard; until then
+  only saved records are cleared.
+
+Net Score: +2.5
+
+Alternatives considered
+=======================
+
+**Make** ``getLlmModel()`` **and** ``getModelId()`` **return no model in
+criteria mode.** Rejected: it changes the documented result of two ``@api``
+getters, and the stored relation would still be wrong for every reader that
+queries ``model_uid`` directly, such as :php:`RunPrivacyLevelResolver`.
+
+**Fix each reader to branch on** ``usesCriteriaSelection()``. Rejected: no
+contract changes, but each new reader can repeat the defect, and the issue
+already lists readers across usage, telemetry, estimates and governance.
