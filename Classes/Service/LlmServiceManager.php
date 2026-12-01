@@ -745,7 +745,7 @@ final readonly class LlmServiceManager implements LlmServiceManagerInterface, Si
             return $this->completeWithConfiguration(
                 $skilledPrompt,
                 $defaultConfiguration,
-                $this->metadata->budget($options->getBeUserUid(), $options->getPlannedCost()) + $this->metadata->idempotency($options->getIdempotencyKey()) + $this->metadata->callerSource($options) + $this->metadata->answerCacheChoice($options),
+                $this->metadata->budget($options->getBeUserUid(), $options->getPlannedCost()) + $this->metadata->idempotency($options->getIdempotencyKey()) + $this->metadata->requestCount($options) + $this->metadata->callerSource($options) + $this->metadata->answerCacheChoice($options),
                 $skilledOptions,
             );
         }
@@ -763,7 +763,7 @@ final readonly class LlmServiceManager implements LlmServiceManagerInterface, Si
                 null,
                 $optionsArray,
             ),
-            $this->metadata->budget($options->getBeUserUid(), $options->getPlannedCost()) + $this->metadata->idempotency($options->getIdempotencyKey()) + $this->metadata->callerSource($options),
+            $this->metadata->budget($options->getBeUserUid(), $options->getPlannedCost()) + $this->metadata->idempotency($options->getIdempotencyKey()) + $this->metadata->requestCount($options) + $this->metadata->callerSource($options),
         );
     }
 
@@ -1255,11 +1255,14 @@ final readonly class LlmServiceManager implements LlmServiceManagerInterface, Si
         // different models never share entries. EmbedCacheKeyBuilder returns an
         // empty array for cache_ttl <= 0 (EmbeddingOptions::noCache()).
         $cacheTtl = is_int($optionOverrides['cache_ttl'] ?? null) ? $optionOverrides['cache_ttl'] : 0;
-        // Criteria-mode configurations have no direct model relation, so their
-        // getModelId() is '' — resolve the concrete model for the key in that
-        // case, or entries keyed under the empty id would be shared across
-        // whatever model the criteria select over time. Fixed-mode configs
-        // keep the relation's id without the extra resolution.
+        // A criteria-mode configuration runs on the model its criteria select,
+        // so the key names that model. Its getModelId() is no answer: it is ''
+        // without a relation, and a relation kept from fixed mode (the form
+        // only hides model_uid, switching the mode does not clear it) names a
+        // model the call does not run on, so one model's vectors would be
+        // cached under another's key. A fixed-mode configuration keeps the
+        // relation's id without the extra resolution; one without a model
+        // resolves too, as before.
         //
         // This resolution sits OUTSIDE the terminal, and the terminal takes it
         // over instead of resolving again: two resolutions could disagree —
@@ -1275,7 +1278,7 @@ final readonly class LlmServiceManager implements LlmServiceManagerInterface, Si
         $keyModel = null;
         if (is_string($optionOverrides['model'] ?? null)) {
             $effectiveModel = $optionOverrides['model'];
-        } elseif ($configuration->getModelId() !== '') {
+        } elseif (!$configuration->usesCriteriaSelection() && $configuration->getModelId() !== '') {
             $effectiveModel = $configuration->getModelId();
         } else {
             $keyModel       = $this->planner->resolveModel($configuration, ProviderOperation::Embedding, $context->telemetrySignals);
@@ -1670,7 +1673,7 @@ final readonly class LlmServiceManager implements LlmServiceManagerInterface, Si
         return $this->chatWithConfiguration(
             $skilledMessages,
             $configuration,
-            $this->metadata->budget($options->getBeUserUid(), $options->getPlannedCost()) + $this->metadata->idempotency($options->getIdempotencyKey()) + $this->metadata->callerSource($options) + $this->metadata->answerCacheChoice($options),
+            $this->metadata->budget($options->getBeUserUid(), $options->getPlannedCost()) + $this->metadata->idempotency($options->getIdempotencyKey()) + $this->metadata->requestCount($options) + $this->metadata->callerSource($options) + $this->metadata->answerCacheChoice($options),
             $skilledOptions,
             null,
             null,

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrLlm\Tests\Unit\Service;
 
+use Netresearch\NrLlm\Domain\Enum\ModelSelectionMode;
 use Netresearch\NrLlm\Domain\Model\LlmConfiguration;
 use Netresearch\NrLlm\Domain\Model\Model;
 use Netresearch\NrLlm\Provider\ProviderAdapterRegistryInterface;
@@ -51,6 +52,36 @@ final class ConfigurationCallPlannerModelOptionTest extends TestCase
         $options = $this->planner()->callOptions($configuration, $this->model('fixed-model'), []);
 
         self::assertSame('fixed-model', $options['model'] ?? null);
+    }
+
+    /**
+     * A criteria-mode configuration can keep the model relation it had in
+     * fixed mode; the call runs on the selected model, so the retained
+     * relation's id must not reach the adapter.
+     */
+    #[Test]
+    public function aCriteriaModeConfigurationWithARetainedRelationCarriesTheResolvedModel(): void
+    {
+        $options = $this->planner()->callOptions($this->criteriaModeWithRetainedRelation(), $this->model('selected-model'), []);
+
+        self::assertSame('selected-model', $options['model'] ?? null);
+    }
+
+    #[Test]
+    public function aModelTheCallerNamedWinsOverACriteriaModeSelection(): void
+    {
+        $options = $this->planner()->callOptions($this->criteriaModeWithRetainedRelation(), $this->model('selected-model'), ['model' => 'override']);
+
+        self::assertSame('override', $options['model'] ?? null);
+    }
+
+    private function criteriaModeWithRetainedRelation(): LlmConfiguration
+    {
+        $configuration = new LlmConfiguration();
+        $configuration->setLlmModel($this->model('retained-model'));
+        $configuration->setModelSelectionMode(ModelSelectionMode::CRITERIA->value);
+
+        return $configuration;
     }
 
     private function planner(): ConfigurationCallPlanner

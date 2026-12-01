@@ -2003,6 +2003,120 @@ class LlmServiceManagerTest extends AbstractUnitTestCase
     }
 
     /**
+     * A criteria-mode configuration can keep its model relation: the backend
+     * form only hides model_uid in criteria mode, and switching the mode does
+     * not clear it. The call runs on the model the criteria select, so the
+     * cache key and the call options must name that model, not the retained
+     * one; otherwise one model's vectors are stored and served under another
+     * model's key (ADR-138).
+     */
+    #[Test]
+    public function embedForConfigurationRunsTheSelectedModelOfACriteriaModeConfigurationWithARetainedRelation(): void
+    {
+        $selected = self::createStub(Model::class);
+        $selected->method('getModelId')->willReturn('model-b');
+
+        $run = $this->runCriteriaModeEmbedding(true, $selected);
+
+        self::assertSame(1, $run['resolutions'], 'Expected the cache-key resolution only.');
+        self::assertSame([$selected], $run['adapterModels']);
+        self::assertSame('model-b', $run['keyModel']);
+        self::assertSame('model-b', $run['callOptions']['model'] ?? null);
+    }
+
+    #[Test]
+    public function embedForConfigurationKeysACriteriaModeConfigurationByTheSelectedModelNotTheRetainedRelation(): void
+    {
+        $modelB = self::createStub(Model::class);
+        $modelB->method('getModelId')->willReturn('model-b');
+        $modelC = self::createStub(Model::class);
+        $modelC->method('getModelId')->willReturn('model-c');
+
+        $retainedB = $this->runCriteriaModeEmbedding(true, $modelB)['cacheKey'];
+        $retainedC = $this->runCriteriaModeEmbedding(true, $modelC)['cacheKey'];
+        $withoutB  = $this->runCriteriaModeEmbedding(false, $modelB)['cacheKey'];
+
+        self::assertNotSame($retainedB, $retainedC, 'The key must change with the selected model.');
+        self::assertSame($withoutB, $retainedB, 'A retained relation must not change the key.');
+    }
+
+    /**
+     * @return array{cacheKey: string, keyModel: mixed, resolutions: int, adapterModels: list<Model>, callOptions: array<mixed>}
+     */
+    private function runCriteriaModeEmbedding(bool $retainedRelation, Model $selected): array
+    {
+        $retained = self::createStub(Model::class);
+        $retained->method('getModelId')->willReturn('model-a');
+
+        $config = self::createStub(LlmConfiguration::class);
+        $config->method('usesCriteriaSelection')->willReturn(true);
+        $config->method('getIdentifier')->willReturn('routed.embeddings');
+        $config->method('getLlmModel')->willReturn($retainedRelation ? $retained : null);
+        $config->method('getModelId')->willReturn($retainedRelation ? 'model-a' : '');
+        $config->method('toOptionsArray')->willReturn($retainedRelation ? ['model' => 'model-a'] : []);
+        $config->method('getFallbackChainDTO')->willReturn(FallbackChain::fromArray([]));
+
+        $resolutions = 0;
+        $selection   = self::createStub(ModelSelectionServiceInterface::class);
+        $selection->method('resolveModelForCall')->willReturnCallback(
+            static function () use (&$resolutions, $selected): ModelResolution {
+                ++$resolutions;
+
+                return ModelResolution::withoutDecision($selected);
+            },
+        );
+
+        $callOptions = [];
+        $adapter     = self::createStub(ProviderInterface::class);
+        $adapter->method('supportsFeature')->willReturn(true);
+        $adapter->method('embeddings')->willReturnCallback(
+            static function (string|array $input, array $options) use (&$callOptions): EmbeddingResponse {
+                $callOptions = $options;
+
+                return new EmbeddingResponse([[0.1]], 'any', new UsageStatistics(1, 0, 1), 'openai');
+            },
+        );
+
+        $adapterModels = [];
+        $registry      = self::createStub(ProviderAdapterRegistryInterface::class);
+        $registry->method('createAdapterFromModel')->willReturnCallback(
+            static function (Model $model) use (&$adapterModels, $adapter): ProviderInterface {
+                $adapterModels[] = $model;
+
+                return $adapter;
+            },
+        );
+
+        // The key is the JSON of its payload, so it differs exactly when the
+        // payload does.
+        $keyModel = null;
+        $cache    = self::createStub(CacheManagerInterface::class);
+        $cache->method('generateCacheKey')->willReturnCallback(
+            static function (string $namespace, string $operation, array $payload) use (&$keyModel): string {
+                $keyModel = $payload['model'] ?? null;
+
+                return $namespace . '|' . $operation . '|' . json_encode($payload, JSON_THROW_ON_ERROR);
+            },
+        );
+        $cache->method('sanitizeCacheTag')->willReturnArgument(0);
+
+        $spy     = new RecordingMiddleware();
+        $manager = $this->createLlmServiceManager($this->extensionConfigStub, $this->loggerStub, $registry, new MiddlewarePipeline([$spy]), $cache, null, null, $selection);
+        $manager->embedForConfiguration('text', $config, new EmbeddingOptions(cacheTtl: 600));
+
+        $cacheKey = $spy->calls[0]['metadata'][CacheMiddleware::METADATA_CACHE_KEY] ?? null;
+        self::assertIsString($cacheKey);
+
+        return [
+            'cacheKey'      => $cacheKey,
+            'keyModel'      => $keyModel,
+            'resolutions'   => $resolutions,
+            'adapterModels' => $adapterModels,
+            'callOptions'   => $callOptions,
+        ];
+    }
+
+    /**
      * When the caller's EmbeddingOptions leave dimensions unset, the resolved
      * model's dimensions fill the gap (#390).
      */
@@ -3436,6 +3550,151 @@ class LlmServiceManagerTest extends AbstractUnitTestCase
         $manager->registerProvider($testProvider);
 
         return $manager;
+    }
+
+    /**
+     * completeForConfiguration() and complete() carry the caller's
+     * skip-request-count flag to the pipeline, as chat() does (#473), so a
+     * sub-call's request is recorded without being counted.
+     */
+    #[Test]
+    public function completeForConfigurationThreadsSuppressRequestCountIntoPipelineMetadata(): void
+    {
+        $spy = $this->runCompleteForConfiguration((new ChatOptions())->withSuppressRequestCount(true));
+
+        self::assertCount(1, $spy->calls);
+        self::assertArrayHasKey(UsageMiddleware::METADATA_SKIP_REQUEST_COUNT, $spy->calls[0]['metadata']);
+        self::assertTrue($spy->calls[0]['metadata'][UsageMiddleware::METADATA_SKIP_REQUEST_COUNT]);
+    }
+
+    #[Test]
+    public function completeForConfigurationOmitsSkipRequestCountMetadataByDefault(): void
+    {
+        $spy = $this->runCompleteForConfiguration(new ChatOptions());
+
+        self::assertCount(1, $spy->calls);
+        self::assertArrayNotHasKey(UsageMiddleware::METADATA_SKIP_REQUEST_COUNT, $spy->calls[0]['metadata']);
+    }
+
+    #[Test]
+    public function completeThreadsSuppressRequestCountThroughTheDefaultConfiguration(): void
+    {
+        $spy = $this->runCompleteOnDefaultConfiguration((new ChatOptions())->withSuppressRequestCount(true));
+
+        self::assertCount(1, $spy->calls);
+        self::assertArrayHasKey(UsageMiddleware::METADATA_SKIP_REQUEST_COUNT, $spy->calls[0]['metadata']);
+        self::assertTrue($spy->calls[0]['metadata'][UsageMiddleware::METADATA_SKIP_REQUEST_COUNT]);
+    }
+
+    #[Test]
+    public function completeOmitsSkipRequestCountMetadataOnTheDefaultConfigurationByDefault(): void
+    {
+        $spy = $this->runCompleteOnDefaultConfiguration(new ChatOptions());
+
+        self::assertCount(1, $spy->calls);
+        self::assertArrayNotHasKey(UsageMiddleware::METADATA_SKIP_REQUEST_COUNT, $spy->calls[0]['metadata']);
+    }
+
+    #[Test]
+    public function completeThreadsSuppressRequestCountOnAPinnedProvider(): void
+    {
+        $spy = $this->runCompleteOnPinnedProvider((new ChatOptions(provider: 'openai'))->withSuppressRequestCount(true));
+
+        self::assertCount(1, $spy->calls);
+        self::assertArrayHasKey(UsageMiddleware::METADATA_SKIP_REQUEST_COUNT, $spy->calls[0]['metadata']);
+        self::assertTrue($spy->calls[0]['metadata'][UsageMiddleware::METADATA_SKIP_REQUEST_COUNT]);
+    }
+
+    #[Test]
+    public function completeOmitsSkipRequestCountMetadataOnAPinnedProviderByDefault(): void
+    {
+        $spy = $this->runCompleteOnPinnedProvider(new ChatOptions(provider: 'openai'));
+
+        self::assertCount(1, $spy->calls);
+        self::assertArrayNotHasKey(UsageMiddleware::METADATA_SKIP_REQUEST_COUNT, $spy->calls[0]['metadata']);
+    }
+
+    private function runCompleteForConfiguration(ChatOptions $options): RecordingMiddleware
+    {
+        $spy     = new RecordingMiddleware();
+        $manager = $this->createLlmServiceManager(
+            $this->extensionConfigStub,
+            $this->loggerStub,
+            $this->requestCountAdapterRegistry(),
+            new MiddlewarePipeline([$spy]),
+            self::createStub(CacheManagerInterface::class),
+        );
+
+        $manager->completeForConfiguration('Hi', $this->requestCountConfiguration(), $options);
+
+        return $spy;
+    }
+
+    private function runCompleteOnDefaultConfiguration(ChatOptions $options): RecordingMiddleware
+    {
+        $configRepo = self::createStub(LlmConfigurationRepository::class);
+        $configRepo->method('findDefault')->willReturn($this->requestCountConfiguration());
+
+        $spy     = new RecordingMiddleware();
+        $manager = $this->createLlmServiceManager(
+            $this->extensionConfigStub,
+            $this->loggerStub,
+            $this->requestCountAdapterRegistry(),
+            new MiddlewarePipeline([$spy]),
+            self::createStub(CacheManagerInterface::class),
+            $configRepo,
+        );
+
+        $manager->complete('Hi', $options);
+
+        return $spy;
+    }
+
+    private function runCompleteOnPinnedProvider(ChatOptions $options): RecordingMiddleware
+    {
+        $spy     = new RecordingMiddleware();
+        $manager = $this->createLlmServiceManager(
+            $this->extensionConfigStub,
+            $this->loggerStub,
+            $this->adapterRegistryStub,
+            new MiddlewarePipeline([$spy]),
+            self::createStub(CacheManagerInterface::class),
+        );
+        $manager->registerProvider(new TestableProvider());
+
+        $manager->complete('Hi', $options);
+
+        return $spy;
+    }
+
+    private function requestCountConfiguration(): LlmConfiguration
+    {
+        $config = self::createStub(LlmConfiguration::class);
+        $config->method('getLlmModel')->willReturn(self::createStub(Model::class));
+        $config->method('getIdentifier')->willReturn('request-count-config');
+        $config->method('toOptionsArray')->willReturn([]);
+        $config->method('getFallbackChainDTO')->willReturn(FallbackChain::fromArray([]));
+
+        return $config;
+    }
+
+    private function requestCountAdapterRegistry(): ProviderAdapterRegistryInterface
+    {
+        $response = new CompletionResponse(
+            content: 'ok',
+            model: 'gpt-4o',
+            usage: new UsageStatistics(1, 1, 2),
+            finishReason: 'stop',
+            provider: 'test',
+        );
+        $adapter = self::createStub(ProviderInterface::class);
+        $adapter->method('chatCompletion')->willReturn($response);
+        $adapter->method('complete')->willReturn($response);
+
+        $registry = self::createStub(ProviderAdapterRegistryInterface::class);
+        $registry->method('createAdapterFromModel')->willReturn($adapter);
+
+        return $registry;
     }
 }
 
