@@ -12,15 +12,18 @@ namespace Netresearch\NrLlm\Specialized\Document;
 use Netresearch\NrLlm\Domain\Model\LlmConfiguration;
 use Netresearch\NrLlm\Domain\Model\Model;
 use Netresearch\NrLlm\Domain\Model\Provider;
+use Netresearch\NrLlm\Domain\ValueObject\ModelResolution;
 use Netresearch\NrLlm\Provider\Contract\DocumentCapableInterface;
 use Netresearch\NrLlm\Provider\Contract\ProviderInterface;
 use Netresearch\NrLlm\Provider\Exception\ProviderException;
+use Netresearch\NrLlm\Provider\Middleware\ProviderOperation;
 use Netresearch\NrLlm\Provider\ProviderAdapterRegistryInterface;
 use Netresearch\NrLlm\Service\Budget\AutoPopulatesBeUserUidTrait;
 use Netresearch\NrLlm\Service\Budget\BackendUserContextResolverInterface;
 use Netresearch\NrLlm\Service\ConfigurationResolver;
 use Netresearch\NrLlm\Service\Feature\VisionServiceInterface;
 use Netresearch\NrLlm\Service\LlmServiceManagerInterface;
+use Netresearch\NrLlm\Service\ModelSelectionServiceInterface;
 use Netresearch\NrLlm\Service\Option\ChatOptions;
 use Netresearch\NrLlm\Service\Option\VisionOptions;
 use Netresearch\NrLlm\Specialized\Exception\PdfRasterizationException;
@@ -63,6 +66,11 @@ final readonly class DocumentAnalysisService
         // chat() sends to. Optional for the same reason; without it the probe
         // falls back to the keyed registry.
         private ?ProviderAdapterRegistryInterface $adapterRegistry = null,
+        // Selects the model of a configuration in criteria mode, which is not
+        // served by a model relation of its own (ADR-332). Optional for the
+        // same reason; without it such a configuration still fails in the
+        // probe.
+        private ?ModelSelectionServiceInterface $modelSelection = null,
     ) {}
 
     /**
@@ -76,11 +84,21 @@ final readonly class DocumentAnalysisService
      * @throws ProviderException           when no provider is resolvable (the
      *                                     caller pinned none and no active
      *                                     default configuration exists) — the
-     *                                     same error a plain chat() call raises
+     *                                     same error a plain chat() call raises —
+     *                                     or when the configuration resolves to
+     *                                     no model (criteria that select none, or
+     *                                     a fixed model record that is gone), or
+     *                                     when the options name another model
+     *                                     than the one a criteria-mode
+     *                                     configuration selects
      * @throws ServiceUnavailableException when neither the native path nor the
      *                                     rasterization fallback is possible
      *                                     (provider lacks document support and
-     *                                     poppler is not installed)
+     *                                     poppler is not installed), or when the
+     *                                     model a criteria-mode configuration
+     *                                     selects reads no documents (the
+     *                                     fallback would ignore the
+     *                                     configuration)
      * @throws PdfRasterizationException   when rasterization itself fails
      */
     public function analyzeDocument(string $pdf, string $prompt, ?ChatOptions $options = null): DocumentAnalysisResult
@@ -91,14 +109,35 @@ final readonly class DocumentAnalysisService
 
         $options = $this->autoPopulateBeUserUid($options ?? new ChatOptions());
 
-        $provider = $this->probeProvider($options);
+        [$provider, $selection] = $this->probeProvider($options);
 
         if (
             $provider instanceof DocumentCapableInterface
             && $provider->supportsDocuments()
             && in_array('pdf', $provider->getSupportedDocumentFormats(), true)
         ) {
-            return $this->analyzeNatively($pdf, $prompt, $options);
+            return $this->analyzeNatively($pdf, $prompt, $options, $selection);
+        }
+
+        if ($selection !== null) {
+            // The rasterization fallback reads pages through vision(), which
+            // takes no configuration and runs on the installation default; for
+            // a criteria-mode configuration that would send its document to a
+            // model it did not select (ADR-332).
+            throw new ServiceUnavailableException(
+                sprintf(
+                    'The model selected for configuration "%s" (provider "%s") cannot read documents, and the rasterization fallback would ignore the configuration and read the pages on the installation default. Adjust the configuration\'s criteria to select a document-capable model.',
+                    $selection[0]->getIdentifier(),
+                    $provider->getIdentifier(),
+                ),
+                'document',
+                [
+                    'reason'        => 'fallback_ignores_configuration',
+                    'configuration' => $selection[0]->getIdentifier(),
+                    'provider'      => $provider->getIdentifier(),
+                ],
+                1796473302,
+            );
         }
 
         return $this->analyzeViaRasterization($pdf, $prompt, $options, $provider->getIdentifier());
@@ -111,20 +150,69 @@ final readonly class DocumentAnalysisService
      * configuration is probed through the adapter its model record builds,
      * as chat() builds it. A pinned provider is a keyed name and is looked up
      * as one.
+     *
+     * A configuration in criteria mode is not served by a model of its own,
+     * even when it still carries the relation it had in fixed mode; its model
+     * is selected for the Chat operation, the one chat() resolves with
+     * (ADR-332). That
+     * selection is returned with its configuration so the native path can hand
+     * it to the send, which then runs on the model the probe asked.
+     *
+     * @return array{ProviderInterface, ?array{LlmConfiguration, ModelResolution}}
      */
-    private function probeProvider(ChatOptions $options): ProviderInterface
+    private function probeProvider(ChatOptions $options): array
     {
-        $providerKey = $options->getProvider();
-        $model       = $providerKey === null || $providerKey === ''
-            ? $this->resolveConfiguration($options)?->getLlmModel()
+        $providerKey   = $options->getProvider();
+        $configuration = $providerKey === null || $providerKey === ''
+            ? $this->resolveConfiguration($options)
             : null;
-        if ($this->adapterRegistry instanceof ProviderAdapterRegistryInterface
-            && $model instanceof Model
-            && $model->getProvider() instanceof Provider) {
-            return $this->adapterRegistry->createAdapterFromModel($model);
+        if (!$this->adapterRegistry instanceof ProviderAdapterRegistryInterface || !$configuration instanceof LlmConfiguration) {
+            return [$this->llmManager->getProvider($this->resolveProviderKey($options)), null];
         }
 
-        return $this->llmManager->getProvider($this->resolveProviderKey($options));
+        // A configuration in criteria mode can still carry the model relation
+        // it had in fixed mode (the backend form only hides the field), so the
+        // mode decides, not the relation: chat() selects by the criteria and
+        // ignores a retained model.
+        $model     = $configuration->usesCriteriaSelection() ? null : $configuration->getLlmModel();
+        $selection = null;
+        if (!$model instanceof Model && $this->modelSelection instanceof ModelSelectionServiceInterface) {
+            $resolution = $this->modelSelection->resolveModelForCall($configuration, ProviderOperation::Chat);
+            $model      = $resolution->model;
+            $selection  = [$configuration, $resolution];
+            if (!$model instanceof Model) {
+                // No model: criteria that matched nothing, or a fixed-mode
+                // configuration whose model record is gone. The send would
+                // refuse the call with this message; the keyed lookup would
+                // blame a missing default provider instead.
+                throw new ProviderException(
+                    sprintf('Configuration "%s" has no model assigned', $configuration->getIdentifier()),
+                    1796473301,
+                );
+            }
+
+            // A model the caller names on the options wins the send over the
+            // selected one (ConfigurationCallPlanner::callOptions()), so the
+            // document would go to a model the probe never checked.
+            $namedModel = $options->getModel();
+            if ($namedModel !== null && $namedModel !== '' && $namedModel !== $model->getModelId()) {
+                throw new ProviderException(
+                    sprintf(
+                        'The options name model "%s", but configuration "%s" selects "%s" by its criteria; the document can only be sent to the model whose document support was checked. Leave the model unset or name the selected one.',
+                        $namedModel,
+                        $configuration->getIdentifier(),
+                        $model->getModelId(),
+                    ),
+                    1796473303,
+                );
+            }
+        }
+
+        if ($model instanceof Model && $model->getProvider() instanceof Provider) {
+            return [$this->adapterRegistry->createAdapterFromModel($model), $selection];
+        }
+
+        return [$this->llmManager->getProvider($this->resolveProviderKey($options)), null];
     }
 
     /**
@@ -153,7 +241,13 @@ final readonly class DocumentAnalysisService
         }
 
         $configuration = $this->resolveConfiguration($options);
-        if ($configuration instanceof LlmConfiguration && $configuration->getProviderType() !== '') {
+        // A criteria-mode configuration's provider type comes from a retained
+        // model relation, not from the model its criteria select.
+        if (
+            $configuration instanceof LlmConfiguration
+            && !$configuration->usesCriteriaSelection()
+            && $configuration->getProviderType() !== ''
+        ) {
             return $configuration->getProviderType();
         }
 
@@ -164,8 +258,14 @@ final readonly class DocumentAnalysisService
      * Native path: one chat call carrying the whole PDF as a Base64 document
      * block. The document-capable providers (Gemini, Claude) convert the
      * block to their inline-document wire format.
+     *
+     * A model the probe selected is handed to the send with its configuration,
+     * so the call cannot be routed to another model than the one whose
+     * document support was checked (ADR-332).
+     *
+     * @param ?array{LlmConfiguration, ModelResolution} $selection
      */
-    private function analyzeNatively(string $pdf, string $prompt, ChatOptions $options): DocumentAnalysisResult
+    private function analyzeNatively(string $pdf, string $prompt, ChatOptions $options, ?array $selection): DocumentAnalysisResult
     {
         $messages = [
             [
@@ -187,7 +287,9 @@ final readonly class DocumentAnalysisService
             ],
         ];
 
-        $response = $this->llmManager->chat($messages, $options);
+        $response = $selection === null
+            ? $this->llmManager->chat($messages, $options)
+            : $this->llmManager->chatForConfiguration($messages, $selection[0], $options, $selection[1]);
 
         return new DocumentAnalysisResult(
             text: $response->getText(),
