@@ -9,9 +9,9 @@
 ADR-331: A default configuration's adapter is built from its model record
 =========================================================================
 
-:Status: Accepted (the criteria-mode limit is lifted — see :ref:`ADR-332 <adr-332>`)
+:Status: Accepted (the criteria-mode limit is lifted — see :ref:`ADR-332 <adr-332>`; a criteria-mode default is returned without a model — see :ref:`ADR-333 <adr-333>`)
 :Date: 2026-11-29
-:Amended: 2026-11-29 by :ref:`ADR-332 <adr-332>`
+:Amended: 2026-11-29 by :ref:`ADR-332 <adr-332>`; 2026-12-01 by :ref:`ADR-333 <adr-333>`
 :Authors: Netresearch DTT GmbH
 
 Context
@@ -105,7 +105,8 @@ Consequences
   ``No provider specified and no default provider configured``. The default
   configuration is not affected, because the resolver only returns a default
   that has a model. :ref:`ADR-332 <adr-332>` lifts this limit: the probe
-  selects the model of such a configuration.
+  selects the model of such a configuration. Since :ref:`ADR-333 <adr-333>`
+  the resolver also returns a criteria-mode default without a model.
 
 Net Score: +2.5
 

@@ -11,6 +11,7 @@ ADR-333: A configuration in criteria mode stores no model of its own
 
 :Status: Accepted
 :Date: 2026-12-01
+:Amends: :ref:`ADR-331 <adr-331>` and :ref:`ADR-332 <adr-332>` (an installation default in criteria mode is returned without a model)
 :Authors: Netresearch DTT GmbH
 
 Context
@@ -30,9 +31,10 @@ names a model the criteria did not select
 (`#1505 <https://github.com/netresearch/t3x-nr-llm/issues/1505>`__): usage
 cost and model id in :php:`UsageMiddleware` and the streaming dispatcher,
 telemetry rows, the configuration test button, cost estimates and governance
-rows. Two open pull requests fix single readers
-(`#1500 <https://github.com/netresearch/t3x-nr-llm/pull/1500>`__,
-`#1504 <https://github.com/netresearch/t3x-nr-llm/pull/1504>`__). The issue
+rows. Two readers are already fixed on their own: the document probe selects
+the model of a criteria-mode configuration (:ref:`ADR-332 <adr-332>`), and
+criteria-mode embeddings are keyed and run by the selected model
+(`#1504 <https://github.com/netresearch/t3x-nr-llm/pull/1504>`__). The issue
 listed three ways to fix the rest: clear the relation where the mode changes,
 make the getters return no model in criteria mode, or let every reader branch
 on the mode. The product owner decided on 2026-12-01 to clear the relation at
@@ -100,12 +102,11 @@ Consequences
   and ``vision()`` hand it to the configuration path, which selects the model
   for the operation. Before this record such a default was used only while it
   kept a model, and then ran on the criteria anyway.
-- ◑ :php:`DocumentAnalysisService` probes the provider of the default's model
-  relation. For a criteria-mode default it has none, and the probe fails with
-  "no default provider configured", as it already did for a criteria-mode
-  configuration a site names.
-  `#1500 <https://github.com/netresearch/t3x-nr-llm/pull/1500>`__ selects the
-  model in the probe.
+- ◐ :php:`DocumentAnalysisService` serves a criteria-mode default too: its
+  probe selects the model when the configuration is in criteria mode or names
+  no model (:ref:`ADR-332 <adr-332>`, decision 1). ADR-331 and ADR-332 stated
+  that the resolver returns a default only when it has a model; this record
+  amends that statement.
 - ◑ The translation cache key of a call on the default names the
   configuration's ``getModelId()``, which is empty for a criteria-mode
   default, so answers are not keyed by the selected model. The same holds for
@@ -114,11 +115,16 @@ Consequences
   the provider's privacy level. A retained model's provider no longer takes
   part in a criteria-mode run's level; that provider was not the one the run
   used.
+- ◑ A configuration switched back to fixed mode is saved with no model unless
+  the editor picks one again: the model field offers an empty choice, and the
+  criteria-mode save had cleared it. If that configuration is the installation
+  default, calls that name no configuration fail until a model is chosen,
+  because a fixed-mode default without a model is not used.
 - ◑ Stored data changes. An administrator must run the wizard; until then
   only records saved in the record editor, or switched to criteria mode
   through the setter, are cleared.
 
-Net Score: +3.25
+Net Score: +4.0
 
 Alternatives considered
 =======================
