@@ -90,13 +90,16 @@ Consequences
   criteria-mode default that kept a model was used for calls without a
   configuration; once the wizard or a save clears the model, such calls get no
   default and need a pinned provider or a configuration. This record does not
-  change that rule. The ``upgrading`` changelog entry names the case.
+  change that rule; whether it should is tracked in
+  `#1507 <https://github.com/netresearch/t3x-nr-llm/issues/1507>`__. The
+  ``upgrading`` changelog entry names the case.
 - ◑ :php:`RunPrivacyLevelResolver` joins the configuration's ``model_uid`` to
   the provider's privacy level. A retained model's provider no longer takes
   part in a criteria-mode run's level; that provider was not the one the run
   used.
 - ◑ Stored data changes. An administrator must run the wizard; until then
-  only saved records are cleared.
+  only records saved in the record editor, or switched to criteria mode
+  through the setter, are cleared.
 
 Net Score: +2.5
 
