@@ -6,7 +6,7 @@ Agent-facing component map. For design rationale, the authoritative records are 
 
 ## System Overview
 
-nr_llm is a TYPO3 (v13.4/v14.3) extension providing a unified LLM provider abstraction. Seven provider adapters (OpenAI, Claude, Gemini, Groq, Mistral, Ollama, OpenRouter) sit behind a common contract; feature services (completion, conversation, embedding, tool calling, translation, vision) consume them through a middleware pipeline that enforces fallback chains, budgets, caching, guardrails, circuit breaking and usage/telemetry tracking. A backend module manages the three-tier configuration (Provider → Model → Configuration) plus tasks, skills, prompt snippets, MCP servers, agent runs, analytics and governance.
+nr_llm is a TYPO3 (v13.4/v14.3) extension providing a unified LLM provider abstraction. Provider adapters sit behind a common contract: the eight registered through `#[AsLlmProvider]` (OpenAI, Azure OpenAI (ADR-247), Claude, Gemini, Groq, Mistral, Ollama, OpenRouter), plus the two decision adapters that only `ProviderAdapterRegistry` builds from a provider record, TypeSafe and the local decision sidecar (ADR-211); the Together, Fireworks, Perplexity and Custom provider types reuse the OpenAI adapter; feature services (completion, conversation, embedding, tool calling, translation, vision) consume them through a middleware pipeline that enforces fallback chains, budgets, caching, guardrails, circuit breaking and usage/telemetry tracking. A backend module manages the three-tier configuration (Provider → Model → Configuration) plus tasks, skills, prompt snippets, MCP servers, agent runs, analytics and governance.
 
 ## Directory Structure
 
@@ -21,7 +21,7 @@ nr_llm/
 │   ├── Exception/              # Core domain exceptions (NrLlmExceptionInterface)
 │   ├── Form/                   # TCA form elements and item providers
 │   ├── Hook/                   # ProviderEndpointNormalizationHook
-│   ├── Provider/               # 7 LLM adapters + Contract/ + Exception/ + Middleware/ + CircuitBreaker/ + Fallback/
+│   ├── Provider/               # Provider adapters (*Provider.php) + Contract/ + Exception/ + Middleware/ + CircuitBreaker/ + Fallback/
 │   ├── Service/                # Feature services + wizard, options, budget, analytics, governance, retrieval, tools, decisions
 │   ├── Specialized/            # DeepL, speech (Whisper/TTS), image (DALL-E/FAL), TypeSafe decisions
 │   ├── Testing/                # Fake service doubles for consuming extensions' tests
@@ -44,7 +44,7 @@ nr_llm/
 | Feature services | `Classes/Service/Feature/` | Completion, Conversation, Embedding, ToolCalling, Translation, Vision — each with interface |
 | Option objects | `Classes/Service/Option/` | Typed options on `AbstractOptions` (object-only API) |
 | Provider contract | `Classes/Provider/Contract/` | `ProviderInterface` + capability interfaces (Streaming/Tool/Vision/Document) |
-| Provider adapters | `Classes/Provider/*Provider.php` | One class per LLM vendor, extending `AbstractProvider` |
+| Provider adapters | `Classes/Provider/*Provider.php` | One class per adapter, extending `AbstractProvider` directly or through `OpenAiProvider` (Azure OpenAI) or `AbstractDecisionProvider` (TypeSafe, decision sidecar); the adapter-type map is `ProviderAdapterRegistry::ADAPTER_CLASS_MAP` |
 | Middleware pipeline | `Classes/Provider/Middleware/` | `MiddlewarePipeline` with Fallback, Budget, Cache, Guardrail, CircuitBreaker, Idempotency, Telemetry, Usage middlewares |
 | Provider registry | `Classes/Provider/ProviderAdapterRegistry.php` | Registry backend controllers use instead of concrete adapters |
 | Decision service | `Classes/Service/Decision/` | Typed decisions (yes/no, choice, score) by a consumer-declared profile, on a configuration's model: natively through a `DecisionCapableInterface` adapter (`TypeSafeProvider`, `DecisionSidecarProvider`) for a model that declares `decision`, through structured output for a chat model — ADR-211 |
