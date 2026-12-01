@@ -118,9 +118,9 @@ interface LlmServiceManagerInterface
      * Chat against a specific configuration from a ChatOptions object.
      *
      * The message-list counterpart of {@see self::completeForConfiguration()}:
-     * it injects the configuration's skills and threads the per-user budget and
-     * idempotency metadata, but against the caller's chosen configuration
-     * instead of the resolved instance default. A pinned provider on the
+     * it injects the configuration's skills and threads the per-user budget,
+     * idempotency and request-count metadata, but against the caller's chosen
+     * configuration instead of the resolved instance default. A pinned provider on the
      * options is irrelevant on the configuration path and is dropped, matching
      * {@see self::chat()}.
      *

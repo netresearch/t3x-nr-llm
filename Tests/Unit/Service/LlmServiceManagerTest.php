@@ -2206,6 +2206,84 @@ class LlmServiceManagerTest extends AbstractUnitTestCase
         self::assertTrue($spy->calls[0]['metadata'][UsageMiddleware::METADATA_SKIP_REQUEST_COUNT]);
     }
 
+    /**
+     * The configuration-path counterpart of chat()'s skip-request-count
+     * metadata: a caller handing over its configuration (DocumentAnalysisService
+     * on a criteria-mode configuration, ADR-332) keeps the flag.
+     */
+    #[Test]
+    public function chatForConfigurationThreadsSuppressRequestCountIntoPipelineMetadata(): void
+    {
+        $spy     = new RecordingMiddleware();
+        $manager = $this->createLlmServiceManager(
+            $this->extensionConfigStub,
+            $this->loggerStub,
+            $this->chatAdapterRegistryStub(),
+            new MiddlewarePipeline([$spy]),
+            self::createStub(CacheManagerInterface::class),
+        );
+
+        $manager->chatForConfiguration(
+            [['role' => 'user', 'content' => 'Hi']],
+            $this->chatConfigurationStub(),
+            (new ChatOptions())->withSuppressRequestCount(true),
+        );
+
+        self::assertCount(1, $spy->calls);
+        self::assertArrayHasKey(UsageMiddleware::METADATA_SKIP_REQUEST_COUNT, $spy->calls[0]['metadata']);
+        self::assertTrue($spy->calls[0]['metadata'][UsageMiddleware::METADATA_SKIP_REQUEST_COUNT]);
+    }
+
+    #[Test]
+    public function chatForConfigurationOmitsSkipRequestCountMetadataByDefault(): void
+    {
+        $spy     = new RecordingMiddleware();
+        $manager = $this->createLlmServiceManager(
+            $this->extensionConfigStub,
+            $this->loggerStub,
+            $this->chatAdapterRegistryStub(),
+            new MiddlewarePipeline([$spy]),
+            self::createStub(CacheManagerInterface::class),
+        );
+
+        $manager->chatForConfiguration(
+            [['role' => 'user', 'content' => 'Hi']],
+            $this->chatConfigurationStub(),
+            new ChatOptions(),
+        );
+
+        self::assertCount(1, $spy->calls);
+        self::assertArrayNotHasKey(UsageMiddleware::METADATA_SKIP_REQUEST_COUNT, $spy->calls[0]['metadata']);
+    }
+
+    private function chatConfigurationStub(): LlmConfiguration
+    {
+        $config = self::createStub(LlmConfiguration::class);
+        $config->method('getLlmModel')->willReturn(self::createStub(Model::class));
+        $config->method('getIdentifier')->willReturn('chat-config');
+        $config->method('toOptionsArray')->willReturn([]);
+        $config->method('getFallbackChainDTO')->willReturn(FallbackChain::fromArray([]));
+
+        return $config;
+    }
+
+    private function chatAdapterRegistryStub(): ProviderAdapterRegistryInterface
+    {
+        $adapter = self::createStub(ProviderInterface::class);
+        $adapter->method('chatCompletion')->willReturn(new CompletionResponse(
+            content: 'ok',
+            model: 'gpt-4o',
+            usage: new UsageStatistics(1, 1, 2),
+            finishReason: 'stop',
+            provider: 'test',
+        ));
+
+        $registry = self::createStub(ProviderAdapterRegistryInterface::class);
+        $registry->method('createAdapterFromModel')->willReturn($adapter);
+
+        return $registry;
+    }
+
     #[Test]
     public function chatOmitsSkipRequestCountMetadataByDefault(): void
     {
