@@ -23,9 +23,11 @@ use TYPO3\CMS\Core\Utility\MathUtility;
  * ``getLlmModel()`` took it for the configuration's model: usage cost,
  * telemetry and estimates named a model the criteria did not select.
  *
- * The mode that counts is the one the record has after the save: the incoming
- * value, else the stored one, else the TCA default. The form never submits
- * ``model_uid`` in criteria mode, so the hook writes the 0 itself. It runs
+ * The hook runs on ``processDatamap_postProcessFieldArray``: by then a new
+ * record carries its defaults, a ``TCAdefaults`` line in TSconfig included,
+ * which DataHandler applies only after the incoming fields passed the earlier
+ * hooks. The mode and the model that count are the ones the record has after
+ * the save: the values being written, else the stored ones. It still runs
  * before DataHandler writes, so the reference index and the history record the
  * cleared relation like any other change.
  *
@@ -36,42 +38,30 @@ final class CriteriaModeModelClearHook
     private const TABLE = 'tx_nrllm_configuration';
 
     /**
-     * @param array<string, mixed> $fieldArray incoming field values (mutated in place)
+     * @param array<string, mixed> $fieldArray the values being written (mutated in place): all
+     *                                         fields of a new record, the changed ones of an update
      * @param int|string           $id         record uid, or a "NEW..." placeholder for new records
      */
-    public function processDatamap_preProcessFieldArray(
-        array &$fieldArray,
+    public function processDatamap_postProcessFieldArray(
+        string $status,
         string $table,
         int|string $id,
+        array &$fieldArray,
     ): void {
         if ($table !== self::TABLE) {
             return;
         }
 
-        if ($this->resolveMode($fieldArray, $id) !== ModelSelectionMode::CRITERIA->value) {
+        $stored = $status === 'update' && MathUtility::canBeInterpretedAsInteger($id)
+            ? BackendUtility::getRecord(self::TABLE, (int) $id, 'model_selection_mode,model_uid')
+            : null;
+
+        $mode  = $fieldArray['model_selection_mode'] ?? $stored['model_selection_mode'] ?? null;
+        $model = $fieldArray['model_uid'] ?? $stored['model_uid'] ?? 0;
+        if ($mode !== ModelSelectionMode::CRITERIA->value || !is_numeric($model) || (int) $model === 0) {
             return;
         }
 
         $fieldArray['model_uid'] = 0;
-    }
-
-    /**
-     * @param array<string, mixed> $fieldArray
-     */
-    private function resolveMode(array $fieldArray, int|string $id): string
-    {
-        if (isset($fieldArray['model_selection_mode']) && is_string($fieldArray['model_selection_mode'])) {
-            return $fieldArray['model_selection_mode'];
-        }
-
-        if (MathUtility::canBeInterpretedAsInteger($id)) {
-            $record = BackendUtility::getRecord(self::TABLE, (int) $id, 'model_selection_mode');
-            $stored = is_array($record) ? ($record['model_selection_mode'] ?? null) : null;
-            if (is_string($stored)) {
-                return $stored;
-            }
-        }
-
-        return ModelSelectionMode::FIXED->value;
     }
 }

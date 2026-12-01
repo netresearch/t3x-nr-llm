@@ -13,6 +13,8 @@ use Netresearch\NrLlm\Tests\Functional\AbstractFunctionalTestCase;
 use Netresearch\NrLlm\Updates\CriteriaModeModelUidUpdateWizard;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Database\ReferenceIndex;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Configurations switched to criteria mode before #1505 still carry the model
@@ -74,9 +76,55 @@ final class CriteriaModeModelUidUpdateWizardTest extends AbstractFunctionalTestC
         self::assertFalse($wizard->updateNecessary());
     }
 
+    #[Test]
+    public function executeUpdateRemovesTheReferenceIndexRowOfTheClearedRelation(): void
+    {
+        $connection = $this->getConnectionPool()->getConnectionForTable('tx_nrllm_model');
+        $connection->insert('tx_nrllm_model', ['pid' => 0, 'identifier' => 'indexed-model', 'name' => 'Indexed', 'model_id' => 'gpt-6-sol']);
+
+        $model = (int) $connection->lastInsertId();
+        $this->insert('criteria-indexed', 'criteria', $model);
+        $this->insert('fixed-indexed', 'fixed', $model);
+        $criteriaUid = $this->uidOf('criteria-indexed');
+        $fixedUid    = $this->uidOf('fixed-indexed');
+
+        $referenceIndex = GeneralUtility::makeInstance(ReferenceIndex::class);
+        $referenceIndex->updateRefIndexTable(self::TABLE, $criteriaUid);
+        $referenceIndex->updateRefIndexTable(self::TABLE, $fixedUid);
+        self::assertSame(1, $this->modelReferences($criteriaUid), 'the relation must be indexed before the update');
+
+        self::assertTrue($this->wizard()->executeUpdate());
+
+        self::assertSame(0, $this->modelReferences($criteriaUid));
+        self::assertSame(1, $this->modelReferences($fixedUid));
+    }
+
     private function wizard(): CriteriaModeModelUidUpdateWizard
     {
-        return new CriteriaModeModelUidUpdateWizard($this->getConnectionPool());
+        return new CriteriaModeModelUidUpdateWizard($this->getConnectionPool(), GeneralUtility::makeInstance(ReferenceIndex::class));
+    }
+
+    private function uidOf(string $identifier): int
+    {
+        $queryBuilder = $this->getConnectionPool()->getQueryBuilderForTable(self::TABLE);
+        $queryBuilder->getRestrictions()->removeAll();
+
+        return (int) $queryBuilder
+            ->select('uid')
+            ->from(self::TABLE)
+            ->where($queryBuilder->expr()->eq('identifier', $queryBuilder->createNamedParameter($identifier)))
+            ->executeQuery()
+            ->fetchOne();
+    }
+
+    private function modelReferences(int $uid): int
+    {
+        return $this->getConnectionPool()->getConnectionForTable('sys_refindex')->count('*', 'sys_refindex', [
+            'tablename' => self::TABLE,
+            'recuid'    => $uid,
+            'field'     => 'model_uid',
+            'ref_table' => 'tx_nrllm_model',
+        ]);
     }
 
     /**

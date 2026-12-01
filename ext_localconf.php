@@ -132,7 +132,8 @@ defined('TYPO3') || exit;
         = ProviderEndpointNormalizationHook::class;
 
     // A configuration saved in criteria mode stores no model relation: the
-    // form only hides the model field in that mode (ADR-333, #1505).
+    // form only hides the model field in that mode (ADR-333, #1505). Runs on
+    // postProcessFieldArray, after TSconfig defaults are applied.
     // @phpstan-ignore-next-line $GLOBALS access returns mixed at each nesting level
     $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['t3lib/class.t3lib_tcemain.php']['processDatamapClass'][]
         = CriteriaModeModelClearHook::class;

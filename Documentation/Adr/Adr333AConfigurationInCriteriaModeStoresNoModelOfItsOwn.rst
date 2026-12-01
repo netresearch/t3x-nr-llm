@@ -45,12 +45,14 @@ Decision
 
 **1. Saving a configuration in criteria mode clears its model.**
 :php:`CriteriaModeModelClearHook`, a DataHandler hook on
-``processDatamap_preProcessFieldArray``, sets ``model_uid`` to 0 when the
-record is in criteria mode after the save: the incoming
-``model_selection_mode``, else the stored one, else the TCA default
-``fixed``. The form submits no ``model_uid`` in criteria mode, so the hook
-writes the 0 itself. It runs before DataHandler writes, so the reference index
-and the record history show the cleared relation like any other change.
+``processDatamap_postProcessFieldArray``, sets ``model_uid`` to 0 when the
+record is in criteria mode after the save: the mode being written, else the
+stored one. A new record carries its defaults at that point, a
+``TCAdefaults`` line in TSconfig included, which DataHandler applies only
+after the earlier ``preProcessFieldArray`` hooks. The form submits no
+``model_uid`` in criteria mode, so the hook clears a stored relation itself.
+It runs before DataHandler writes, so the reference index and the record
+history show the cleared relation like any other change.
 
 **2. Switching the domain object to criteria mode drops the relation.**
 Configurations are also written through Extbase (the setup wizard, the task
@@ -65,7 +67,9 @@ clears, it does not refuse.
 sets ``model_uid = 0`` on every configuration whose
 ``model_selection_mode`` is ``criteria`` and whose ``model_uid`` is
 greater than 0, hidden and deleted rows included. Fixed-mode records keep
-their model.
+their model. The update bypasses DataHandler, so the wizard indexes each
+cleared record again (``ReferenceIndex::updateRefIndexTable()``) and the
+reference index drops the old relation.
 
 **4. The getters keep their contract.** ``getLlmModel()`` still returns the
 stored relation in any mode. With the relation cleared, a criteria-mode
@@ -113,8 +117,9 @@ Consequences
   a criteria-mode configuration a site names.
 - ◑ :php:`RunPrivacyLevelResolver` joins the configuration's ``model_uid`` to
   the provider's privacy level. A retained model's provider no longer takes
-  part in a criteria-mode run's level; that provider was not the one the run
-  used.
+  part in a criteria-mode run's level. It was the provider of the run only
+  when the criteria happened to select that same model; the join could not
+  tell.
 - ◑ A configuration switched back to fixed mode is saved with no model unless
   the editor picks one again: the model field offers an empty choice, and the
   criteria-mode save had cleared it. If that configuration is the installation

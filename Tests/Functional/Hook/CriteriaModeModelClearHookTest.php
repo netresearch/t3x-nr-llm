@@ -102,6 +102,32 @@ final class CriteriaModeModelClearHookTest extends AbstractFunctionalTestCase
         self::assertSame($model, (int) $row['model_uid']);
     }
 
+    /**
+     * A TCAdefaults line in user TSconfig makes criteria the mode of a new
+     * record. The form then sends no mode, and DataHandler applies the default
+     * only after the incoming fields were handed to the hooks.
+     */
+    #[Test]
+    public function aNewRecordInCriteriaModeByUserTsconfigDefaultStoresNoModel(): void
+    {
+        GeneralUtility::makeInstance(ConnectionPool::class)->getConnectionForTable('be_users')->insert('be_users', [
+            'uid'      => 3,
+            'pid'      => 0,
+            'username' => 'criteria-default',
+            'password' => 'x',
+            'admin'    => 1,
+            'TSconfig' => 'TCAdefaults.tx_nrllm_configuration.model_selection_mode = criteria',
+        ]);
+        $this->setUpBackendUser(3);
+        $model = $this->model();
+
+        $uid = $this->create(['model_uid' => $model]);
+
+        $row = $this->row($uid);
+        self::assertSame('criteria', $row['model_selection_mode'], 'the TSconfig default must have applied');
+        self::assertSame(0, (int) $row['model_uid']);
+    }
+
     private function model(): int
     {
         $connection = GeneralUtility::makeInstance(ConnectionPool::class)->getConnectionForTable('tx_nrllm_model');
