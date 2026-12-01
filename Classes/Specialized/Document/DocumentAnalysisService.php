@@ -91,7 +91,11 @@ final readonly class DocumentAnalysisService
      * @throws ServiceUnavailableException when neither the native path nor the
      *                                     rasterization fallback is possible
      *                                     (provider lacks document support and
-     *                                     poppler is not installed)
+     *                                     poppler is not installed), or when the
+     *                                     model a criteria-mode configuration
+     *                                     selects reads no documents (the
+     *                                     fallback would ignore the
+     *                                     configuration)
      * @throws PdfRasterizationException   when rasterization itself fails
      */
     public function analyzeDocument(string $pdf, string $prompt, ?ChatOptions $options = null): DocumentAnalysisResult
@@ -110,6 +114,27 @@ final readonly class DocumentAnalysisService
             && in_array('pdf', $provider->getSupportedDocumentFormats(), true)
         ) {
             return $this->analyzeNatively($pdf, $prompt, $options, $selection);
+        }
+
+        if ($selection !== null) {
+            // The rasterization fallback reads pages through vision(), which
+            // takes no configuration and runs on the installation default; for
+            // a criteria-mode configuration that would send its document to a
+            // model it did not select (ADR-332).
+            throw new ServiceUnavailableException(
+                sprintf(
+                    'The model selected for configuration "%s" (provider "%s") cannot read documents, and the rasterization fallback would ignore the configuration and read the pages on the installation default. Adjust the configuration\'s criteria to select a document-capable model.',
+                    $selection[0]->getIdentifier(),
+                    $provider->getIdentifier(),
+                ),
+                'document',
+                [
+                    'reason'        => 'fallback_ignores_configuration',
+                    'configuration' => $selection[0]->getIdentifier(),
+                    'provider'      => $provider->getIdentifier(),
+                ],
+                1796473302,
+            );
         }
 
         return $this->analyzeViaRasterization($pdf, $prompt, $options, $provider->getIdentifier());

@@ -47,7 +47,10 @@ DocumentAnalysisService
          configuration) — the same error a plain :php:`chat()` call
          raises
       :throws: :php:`ServiceUnavailableException` when the provider
-         lacks native PDF support and poppler is not installed
+         lacks native PDF support and poppler is not installed, or
+         (code ``1796473302``) when the model a criteria-mode
+         configuration selects reads no documents: the rasterization
+         fallback would ignore the configuration (ADR-332)
       :throws: :php:`PdfRasterizationException` when rasterization
          itself fails
 

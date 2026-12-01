@@ -517,6 +517,55 @@ class DocumentAnalysisServiceTest extends AbstractUnitTestCase
         $subject->analyzeDocument(self::PDF, self::PROMPT, (new ChatOptions())->withSite('shop'));
     }
 
+    /**
+     * A criteria-mode configuration whose selected model reads no PDF does
+     * not fall back to rasterization: vision() would read the pages on the
+     * installation default, ignoring the configuration (ADR-332).
+     */
+    #[Test]
+    public function aCriteriaModeConfigurationWhoseSelectedModelReadsNoDocumentsRefusesTheRasterizationFallback(): void
+    {
+        $shop = self::createStub(LlmConfiguration::class);
+        $shop->method('isActive')->willReturn(true);
+        $shop->method('usesCriteriaSelection')->willReturn(true);
+        $shop->method('getLlmModel')->willReturn(null);
+        $shop->method('getProviderType')->willReturn('');
+        $shop->method('getIdentifier')->willReturn('shop-writer');
+        $model      = $this->modelOnProvider('openai');
+        $resolution = ModelResolution::withoutDecision($model);
+
+        $modelSelection = self::createStub(ModelSelectionServiceInterface::class);
+        $modelSelection->method('resolveModelForCall')->willReturn($resolution);
+
+        $noDocuments = self::createStub(ProviderInterface::class);
+        $noDocuments->method('getIdentifier')->willReturn('openai');
+        $adapterRegistry = self::createStub(ProviderAdapterRegistryInterface::class);
+        $adapterRegistry->method('createAdapterFromModel')->willReturn($noDocuments);
+
+        $this->rasterizer->method('isAvailable')->willReturn(true);
+        $this->rasterizer->expects(self::never())->method('renderDocument');
+        $this->visionService->expects(self::never())->method('analyzeImageFull');
+        $this->llmManager->expects(self::never())->method('vision');
+        $this->llmManager->expects(self::never())->method('chat');
+        $this->llmManager->expects(self::never())->method('chatForConfiguration');
+
+        $subject = new DocumentAnalysisService(
+            $this->llmManager,
+            $this->visionService,
+            $this->rasterizer,
+            null,
+            $this->resolverNamingForShop($shop),
+            $adapterRegistry,
+            $modelSelection,
+        );
+
+        $this->expectException(ServiceUnavailableException::class);
+        $this->expectExceptionCode(1796473302);
+        $this->expectExceptionMessageMatches('/"shop-writer".*cannot read documents.*ignore/s');
+
+        $subject->analyzeDocument(self::PDF, self::PROMPT, (new ChatOptions())->withSite('shop'));
+    }
+
     private function criteriaModeConfiguration(): LlmConfiguration
     {
         $configuration = self::createStub(LlmConfiguration::class);

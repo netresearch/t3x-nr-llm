@@ -78,6 +78,16 @@ configuration and the probe's :php:`ModelResolution`, as
 moments apart can disagree, and the send must run on the model whose document
 support was checked. Every other call keeps ``chat()`` unchanged.
 
+**4. A selected model that reads no documents refuses the rasterization
+fallback.** The fallback reads each page through
+:php:`VisionServiceInterface`, whose options carry no configuration, so
+``vision()`` runs on the installation default. When the probe selected the
+model of a criteria-mode configuration and that model reads no PDF, the call
+throws :php:`ServiceUnavailableException` (code ``1796473302``, reason
+``fallback_ignores_configuration``): the selected model cannot read
+documents, and the fallback would ignore the configuration. The exception is
+built with its existing public constructor, so the API snapshot is unchanged.
+
 Consequences
 ============
 
@@ -95,11 +105,15 @@ Consequences
   request-count metadata as ``chat()`` does, so
   ``ChatOptions::withSuppressRequestCount()`` is honoured on that path, for
   every caller of ``chatForConfiguration()``.
-- ◑ The rasterization fallback still runs through :php:`VisionServiceInterface`
-  with options that carry no site, so for a site-named configuration whose
-  selected model reads no PDF, the pages are read by the installation default's
-  model. This holds for a fixed-mode site configuration too and is not changed
-  here.
+- ◐ A criteria-mode configuration whose selected model reads no PDF fails
+  with ``1796473302`` instead of sending its pages to the installation
+  default. Such a call failed in the probe before this record, so no call
+  that answered before fails now.
+- ◑ A fixed-mode site configuration whose model reads no PDF still falls back
+  to rasterization through :php:`VisionServiceInterface`, whose options carry
+  no site, so its pages are read by the installation default's model. That
+  gap predates this record, stays as it is here, and is tracked in
+  `#1503 <https://github.com/netresearch/t3x-nr-llm/issues/1503>`__.
 - ◑ A ``DocumentAnalysisService`` constructed by hand without the new
   argument keeps the old failure for a criteria-mode configuration. Nothing
   warns about that.
