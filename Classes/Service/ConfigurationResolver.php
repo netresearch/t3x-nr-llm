@@ -86,14 +86,16 @@ final readonly class ConfigurationResolver
 
         $configuration = $this->configurationRepository?->findDefault();
 
-        // Treat as "no default" when the default configuration is missing, has no model
-        // (getAdapterFromConfiguration() would throw), or is access-restricted to specific BE
-        // groups. Returning null here means the generic call needs a per-call pinned provider —
+        // Treat as "no default" when the default configuration is missing, is in fixed mode
+        // without a model (getAdapterFromConfiguration() would throw), or is access-restricted
+        // to specific BE groups. A criteria-mode default stores no model (ADR-333) and is
+        // used: the call selects its model as for any criteria-mode configuration (#1507).
+        // Returning null here means the generic call needs a per-call pinned provider —
         // otherwise getProvider(null) throws. The generic chat()/complete()/streamChat()
         // path has no backend-user context to enforce group membership against (notably the CLI
         // worker), so an access-restricted default must not be auto-applied to arbitrary callers.
         if (!$configuration instanceof LlmConfiguration
-            || !$configuration->getLlmModel() instanceof Model
+            || (!$configuration->usesCriteriaSelection() && !$configuration->getLlmModel() instanceof Model)
             || $configuration->hasAccessRestrictions()
         ) {
             return null;

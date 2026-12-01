@@ -61,8 +61,10 @@ class ConfigurationResolverTest extends AbstractUnitTestCase
     #[Test]
     public function resolveDefaultConfigurationReturnsNullWhenDefaultHasNoModel(): void
     {
+        // A fixed-mode default without a model cannot run.
         $configuration = self::createStub(LlmConfiguration::class);
         $configuration->method('getLlmModel')->willReturn(null);
+        $configuration->method('usesCriteriaSelection')->willReturn(false);
 
         $repository = self::createStub(LlmConfigurationRepository::class);
         $repository->method('findDefault')->willReturn($configuration);
@@ -70,6 +72,38 @@ class ConfigurationResolverTest extends AbstractUnitTestCase
         $subject = new ConfigurationResolver($repository);
 
         self::assertNull($subject->resolveDefaultConfiguration(null));
+    }
+
+    /**
+     * A criteria-mode default selects its model per call and stores none
+     * (ADR-333, #1507).
+     */
+    #[Test]
+    public function resolveDefaultConfigurationAcceptsACriteriaModeDefaultWithoutAModel(): void
+    {
+        $configuration = self::createStub(LlmConfiguration::class);
+        $configuration->method('getLlmModel')->willReturn(null);
+        $configuration->method('usesCriteriaSelection')->willReturn(true);
+        $configuration->method('hasAccessRestrictions')->willReturn(false);
+
+        $repository = self::createStub(LlmConfigurationRepository::class);
+        $repository->method('findDefault')->willReturn($configuration);
+
+        self::assertSame($configuration, (new ConfigurationResolver($repository))->resolveDefaultConfiguration(null));
+    }
+
+    #[Test]
+    public function resolveDefaultConfigurationRefusesARestrictedCriteriaModeDefault(): void
+    {
+        $configuration = self::createStub(LlmConfiguration::class);
+        $configuration->method('getLlmModel')->willReturn(null);
+        $configuration->method('usesCriteriaSelection')->willReturn(true);
+        $configuration->method('hasAccessRestrictions')->willReturn(true);
+
+        $repository = self::createStub(LlmConfigurationRepository::class);
+        $repository->method('findDefault')->willReturn($configuration);
+
+        self::assertNull((new ConfigurationResolver($repository))->resolveDefaultConfiguration(null));
     }
 
     #[Test]

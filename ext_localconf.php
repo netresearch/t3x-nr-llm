@@ -13,6 +13,7 @@ use Netresearch\NrLlm\Form\FieldControl\AccessCheckedAddRecord;
 use Netresearch\NrLlm\Form\FieldControl\ManageRecordsControl;
 use Netresearch\NrLlm\Form\FieldWizard\ChoiceHelpWizard;
 use Netresearch\NrLlm\Form\FieldWizard\ModelConstraintsWizard;
+use Netresearch\NrLlm\Hook\CriteriaModeModelClearHook;
 use Netresearch\NrLlm\Hook\ModelIdentityChangeHook;
 use Netresearch\NrLlm\Hook\ModelSamplingProbeHook;
 use Netresearch\NrLlm\Hook\ProviderEndpointNormalizationHook;
@@ -129,6 +130,13 @@ defined('TYPO3') || exit;
     // @phpstan-ignore-next-line $GLOBALS access returns mixed at each nesting level
     $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['t3lib/class.t3lib_tcemain.php']['processDatamapClass'][]
         = ProviderEndpointNormalizationHook::class;
+
+    // A configuration saved in criteria mode stores no model relation: the
+    // form only hides the model field in that mode (ADR-333, #1505). Runs on
+    // postProcessFieldArray, after TSconfig defaults are applied.
+    // @phpstan-ignore-next-line $GLOBALS access returns mixed at each nesting level
+    $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['t3lib/class.t3lib_tcemain.php']['processDatamapClass'][]
+        = CriteriaModeModelClearHook::class;
 
     // Flush the cached translations when a glossary record is saved or
     // deleted (ADR-209).

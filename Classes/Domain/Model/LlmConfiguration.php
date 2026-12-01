@@ -729,6 +729,12 @@ class LlmConfiguration extends AbstractEntity
         }
 
         $this->modelSelectionMode = $modelSelectionMode;
+
+        // A criteria-mode configuration selects its model per call and keeps
+        // no relation of its own (ADR-333).
+        if ($modelSelectionMode === ModelSelectionMode::CRITERIA->value) {
+            $this->llmModel = null;
+        }
     }
 
     /**

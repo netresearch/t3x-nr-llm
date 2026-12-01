@@ -9,9 +9,10 @@
 ADR-332: The document probe selects the model of a criteria-mode configuration
 ==============================================================================
 
-:Status: Accepted
+:Status: Accepted (a criteria-mode default is returned without a model — see :ref:`ADR-333 <adr-333>`)
 :Date: 2026-11-29
 :Amends: :ref:`ADR-331 <adr-331>` (lifts its known limit for a criteria-mode configuration)
+:Amended: 2026-12-01 by :ref:`ADR-333 <adr-333>`
 :Authors: Netresearch DTT GmbH
 
 Context
@@ -31,7 +32,8 @@ hides the model field, so ``getLlmModel()`` still returns the model it had,
 and the probe asked that model while ``chat()`` selects by the criteria. Only a
 configuration a site names (:ref:`ADR-244 <adr-244>`) reaches the probe in
 criteria mode; the resolver returns an installation default only when it has a
-model.
+model. Since :ref:`ADR-333 <adr-333>` it also returns a criteria-mode default
+without one, which this record's probe serves the same way.
 
 ``chat()`` handles such a configuration: inside the pipeline,
 :php:`ConfigurationCallPlanner::resolveModel()` selects its model through

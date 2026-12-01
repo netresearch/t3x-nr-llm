@@ -56,7 +56,7 @@ checks are preflight checks, not atomic reservations.
      - select
      - ``0``
      - no
-     - Fixed model reference; shown only in fixed mode. TCA permits zero; execution still needs a usable model.
+     - Fixed model reference; shown only in fixed mode. TCA permits zero; execution still needs a usable model. Saving in criteria mode sets it to 0.
    * - ``model_selection_criteria``
      - select
      - ``empty``

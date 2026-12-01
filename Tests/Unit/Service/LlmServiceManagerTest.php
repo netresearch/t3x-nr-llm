@@ -2855,11 +2855,65 @@ class LlmServiceManagerTest extends AbstractUnitTestCase
         $manager->chat([['role' => 'user', 'content' => 'Hello']]);
     }
 
+    /**
+     * A criteria-mode default stores no model (ADR-333) and serves an unnamed
+     * call through the model its criteria select (#1507).
+     */
+    #[Test]
+    public function chatRoutesACriteriaModeDefaultWithoutAModelThroughTheSelectedModel(): void
+    {
+        $config = self::createStub(LlmConfiguration::class);
+        $config->method('getLlmModel')->willReturn(null);
+        $config->method('usesCriteriaSelection')->willReturn(true);
+        $config->method('getIdentifier')->willReturn('criteria-default');
+        $config->method('toOptionsArray')->willReturn([]);
+        $config->method('getFallbackChainDTO')->willReturn(FallbackChain::fromArray([]));
+
+        $selected = self::createStub(Model::class);
+        $selected->method('getModelId')->willReturn('selected-model');
+
+        $selection = self::createStub(ModelSelectionServiceInterface::class);
+        $selection->method('resolveModelForCall')->willReturn(ModelResolution::withoutDecision($selected));
+
+        $expectedResponse = new CompletionResponse(
+            content: 'ok',
+            model: 'selected-model',
+            usage: new UsageStatistics(1, 1, 2),
+            finishReason: 'stop',
+            provider: 'openai',
+        );
+        $adapter = self::createStub(ProviderInterface::class);
+        $adapter->method('chatCompletion')->willReturn($expectedResponse);
+
+        $registry = $this->createMock(ProviderAdapterRegistryInterface::class);
+        $registry->expects(self::atLeastOnce())
+            ->method('createAdapterFromModel')
+            ->with($selected)
+            ->willReturn($adapter);
+
+        $configRepo = self::createStub(LlmConfigurationRepository::class);
+        $configRepo->method('findDefault')->willReturn($config);
+
+        $manager = $this->createLlmServiceManager(
+            $this->extensionConfigStub,
+            $this->loggerStub,
+            $registry,
+            $this->emptyMiddlewarePipeline(),
+            self::createStub(CacheManagerInterface::class),
+            $configRepo,
+            null,
+            $selection,
+        );
+
+        self::assertSame($expectedResponse, $manager->chat([['role' => 'user', 'content' => 'Hello']]));
+    }
+
     #[Test]
     public function chatThrowsWhenDefaultConfigurationHasNoModelAndNoProviderPinned(): void
     {
         $config = self::createStub(LlmConfiguration::class);
         $config->method('getLlmModel')->willReturn(null);
+        $config->method('usesCriteriaSelection')->willReturn(false);
 
         $configRepo = $this->createMock(LlmConfigurationRepository::class);
         $configRepo->method('findDefault')->willReturn($config);
