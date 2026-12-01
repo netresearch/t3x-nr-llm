@@ -162,6 +162,13 @@ final readonly class ConfigurationCallPlanner
         // the composer, can (ADR-214 item 2).
         $configured = $config->toOptionsArray();
         unset($configured[self::INSTRUCTIONS_OPTION]);
+        // A criteria-mode configuration runs on the model its criteria
+        // select. A model relation kept from fixed mode still shows in its
+        // options and would send that model's id to the selected model's
+        // adapter; the resolved model fills the gap below.
+        if ($config->usesCriteriaSelection()) {
+            unset($configured['model']);
+        }
         $options = array_merge($configured, $optionOverrides);
         unset($options['provider']);
 
