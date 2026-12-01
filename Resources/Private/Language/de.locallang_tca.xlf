@@ -917,6 +917,34 @@
                 <source>Unix timestamp of the run that recorded the discovered reasoning profile. 0 = never.</source>
                 <target>Unix-Zeitstempel des Laufs, der das ermittelte Reasoning-Profil erfasst hat. 0 = nie.</target>
             </trans-unit>
+            <trans-unit id="palette.sampling_provenance">
+                <source>Sampling parameters measured by a test request</source>
+                <target>Durch eine Testanfrage gemessene Sampling-Parameter</target>
+            </trans-unit>
+            <trans-unit id="tx_nrllm_model.sampling_measured">
+                <source>Accepts temperature (yes / no)</source>
+                <target>Akzeptiert temperature (yes / no)</target>
+            </trans-unit>
+            <trans-unit id="tx_nrllm_model.sampling_measured.description">
+                <source>What a test request found when the record was saved or tested: yes = the model accepted temperature, no = it refused it, empty = no answer yet. Claude models only.</source>
+                <target>Was eine Testanfrage beim Speichern oder Testen des Datensatzes ergab: yes = das Modell hat temperature angenommen, no = es hat temperature abgelehnt, leer = noch keine Antwort. Nur für Claude-Modelle.</target>
+            </trans-unit>
+            <trans-unit id="tx_nrllm_model.sampling_api_version">
+                <source>Measured under API version</source>
+                <target>Gemessen mit API-Version</target>
+            </trans-unit>
+            <trans-unit id="tx_nrllm_model.sampling_api_version.description">
+                <source>The anthropic-version header the test request sent. A measurement under another version than the adapter sends now is ignored.</source>
+                <target>Der anthropic-version-Header, den die Testanfrage gesendet hat. Eine Messung mit einer anderen Version als der, die der Adapter jetzt sendet, wird nicht verwendet.</target>
+            </trans-unit>
+            <trans-unit id="tx_nrllm_model.sampling_measured_at">
+                <source>Measured at</source>
+                <target>Gemessen am</target>
+            </trans-unit>
+            <trans-unit id="tx_nrllm_model.sampling_measured_at.description">
+                <source>Unix timestamp of the test request. 0 = never.</source>
+                <target>Unix-Zeitstempel der Testanfrage. 0 = nie.</target>
+            </trans-unit>
             <!-- Capability labels and descriptions -->
             <trans-unit id="tx_nrllm_model.capabilities.chat">
                 <source>Chat</source>

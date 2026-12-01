@@ -119,6 +119,16 @@
                                                 (<f:translate key="LLL:EXT:nr_llm/Resources/Private/Language/locallang.xlf:model.reasoning.source.{reasoning.reasoningSourceValue}" default="{reasoning.reasoningSourceValue}" />)
                                             </div>
                                         </f:if>
+                                        <f:variable name="sampling" value="{samplingByModel.{model.uid}}" />
+                                        <f:if condition="{sampling}">
+                                            <div class="small text-variant" data-nrllm-sampling="{sampling.sourceValue}">
+                                                <f:if condition="{sampling.acceptsSampling}">
+                                                    <f:then><f:translate key="LLL:EXT:nr_llm/Resources/Private/Language/locallang.xlf:model.sampling.yes" default="Sends temperature" /></f:then>
+                                                    <f:else><f:translate key="LLL:EXT:nr_llm/Resources/Private/Language/locallang.xlf:model.sampling.no" default="Sends no temperature" /></f:else>
+                                                </f:if>
+                                                (<f:translate key="LLL:EXT:nr_llm/Resources/Private/Language/locallang.xlf:model.sampling.source.{sampling.sourceValue}" default="{sampling.sourceValue}" />)
+                                            </div>
+                                        </f:if>
                                     </td>
                                     <td>
                                         <f:if condition="{model.contextLength}">

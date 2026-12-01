@@ -122,6 +122,19 @@ class Model extends AbstractEntity
     /** Unix timestamp of that run; 0 = never recorded. */
     protected int $reasoningConfirmedAt = 0;
 
+    /**
+     * What the sampling probe measured (ADR-330): `yes` when the model
+     * accepted `temperature`, `no` when it refused it, empty when no probe
+     * answered. Empty is "not measured", never "no".
+     */
+    protected string $samplingMeasured = '';
+
+    /** The `anthropic-version` the probe sent; empty when never measured. */
+    protected string $samplingApiVersion = '';
+
+    /** Unix timestamp of that probe; 0 = never measured. */
+    protected int $samplingMeasuredAt = 0;
+
     protected int $defaultTimeout = 120;
 
     /**
@@ -527,6 +540,35 @@ class Model extends AbstractEntity
         $this->reasoningEffortsDiscovered = $source === CapabilitySource::Discovery ? $this->effortsToCsv($efforts) : '';
         $this->reasoningSource            = $source->value;
         $this->reasoningConfirmedAt       = $confirmedAt->getTimestamp();
+    }
+
+    /**
+     * What the sampling probe measured (ADR-330), or null when no probe
+     * answered.
+     */
+    public function getSamplingMeasuredFlag(): ?bool
+    {
+        return $this->flagOf($this->samplingMeasured);
+    }
+
+    /**
+     * The `anthropic-version` the sampling probe sent; empty when never measured.
+     */
+    public function getSamplingApiVersion(): string
+    {
+        return $this->samplingApiVersion;
+    }
+
+    /**
+     * When the sampling probe measured, or null when never.
+     */
+    public function getSamplingMeasuredDate(): ?DateTimeImmutable
+    {
+        if ($this->samplingMeasuredAt <= 0) {
+            return null;
+        }
+
+        return (new DateTimeImmutable())->setTimestamp($this->samplingMeasuredAt);
     }
 
     private function normaliseFlag(string $value): string

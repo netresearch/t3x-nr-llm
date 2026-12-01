@@ -18,6 +18,7 @@ use Netresearch\NrLlm\Controller\Backend\Response\ToggleActiveResponse;
 use Netresearch\NrLlm\Domain\Model\Model;
 use Netresearch\NrLlm\Domain\Repository\ModelRepository;
 use Netresearch\NrLlm\Domain\Repository\ProviderRepository;
+use Netresearch\NrLlm\Provider\Claude\ClaudeSamplingResolver;
 use Netresearch\NrLlm\Provider\Exception\ProviderException;
 use Netresearch\NrLlm\Provider\OpenAi\ModelRecordProfileResolver;
 use Netresearch\NrLlm\Service\Analytics\AnalyticsPeriod;
@@ -140,8 +141,10 @@ final class ModelController extends ActionController
             'reqByModel'      => $usage['requests'],
             'tokByModel'      => $usage['tokens'],
             // The resolved reasoning flag and where it came from (ADR-275),
-            // only for the adapter types that send by it.
+            // only for the adapter types that send by it; likewise whether a
+            // Claude model is sent sampling parameters (ADR-330).
             'reasoningByModel' => ModelRecordProfileResolver::resolveForList($models),
+            'samplingByModel'  => ClaudeSamplingResolver::resolveForList($models),
         ]);
 
         if (method_exists($this->moduleTemplate->getDocHeaderComponent(), 'setShortcutContext')) {

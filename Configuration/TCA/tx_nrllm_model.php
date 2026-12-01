@@ -38,6 +38,7 @@ return [
                     --palette--;;capability_provenance,
                     --palette--;;reasoning_profile,
                     --palette--;;reasoning_provenance,
+                    --palette--;;sampling_provenance,
                     --palette--;;limits,
                 --div--;LLL:EXT:nr_llm/Resources/Private/Language/locallang_tca.xlf:tab.pricing,
                     --palette--;;pricing,
@@ -64,6 +65,10 @@ return [
         'reasoning_provenance' => [
             'label'    => 'LLL:EXT:nr_llm/Resources/Private/Language/locallang_tca.xlf:palette.reasoning_provenance',
             'showitem' => 'reasoning_discovered, reasoning_efforts_discovered, --linebreak--, reasoning_source, reasoning_confirmed_at',
+        ],
+        'sampling_provenance' => [
+            'label'    => 'LLL:EXT:nr_llm/Resources/Private/Language/locallang_tca.xlf:palette.sampling_provenance',
+            'showitem' => 'sampling_measured, sampling_api_version, sampling_measured_at',
         ],
         'limits' => [
             'label'    => 'LLL:EXT:nr_llm/Resources/Private/Language/locallang_tca.xlf:palette.model_limits',
@@ -431,6 +436,37 @@ return [
         'reasoning_confirmed_at' => [
             'label'       => 'LLL:EXT:nr_llm/Resources/Private/Language/locallang_tca.xlf:tx_nrllm_model.reasoning_confirmed_at',
             'description' => 'LLL:EXT:nr_llm/Resources/Private/Language/locallang_tca.xlf:tx_nrllm_model.reasoning_confirmed_at.description',
+            'config'      => [
+                'type'     => 'number',
+                'readOnly' => true,
+            ],
+        ],
+        // Sampling measurement (ADR-330). Written by
+        // `Provider\Claude\ClaudeSamplingProbe` only, read-only here like the
+        // reasoning provenance above. Empty means "not measured".
+        'sampling_measured' => [
+            'label'       => 'LLL:EXT:nr_llm/Resources/Private/Language/locallang_tca.xlf:tx_nrllm_model.sampling_measured',
+            'description' => 'LLL:EXT:nr_llm/Resources/Private/Language/locallang_tca.xlf:tx_nrllm_model.sampling_measured.description',
+            'config'      => [
+                'type'       => 'input',
+                'size'       => 5,
+                'readOnly'   => true,
+                'searchable' => false,
+            ],
+        ],
+        'sampling_api_version' => [
+            'label'       => 'LLL:EXT:nr_llm/Resources/Private/Language/locallang_tca.xlf:tx_nrllm_model.sampling_api_version',
+            'description' => 'LLL:EXT:nr_llm/Resources/Private/Language/locallang_tca.xlf:tx_nrllm_model.sampling_api_version.description',
+            'config'      => [
+                'type'       => 'input',
+                'size'       => 12,
+                'readOnly'   => true,
+                'searchable' => false,
+            ],
+        ],
+        'sampling_measured_at' => [
+            'label'       => 'LLL:EXT:nr_llm/Resources/Private/Language/locallang_tca.xlf:tx_nrllm_model.sampling_measured_at',
+            'description' => 'LLL:EXT:nr_llm/Resources/Private/Language/locallang_tca.xlf:tx_nrllm_model.sampling_measured_at.description',
             'config'      => [
                 'type'     => 'number',
                 'readOnly' => true,

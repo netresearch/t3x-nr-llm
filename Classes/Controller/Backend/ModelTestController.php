@@ -15,10 +15,14 @@ use Netresearch\NrLlm\Domain\Enum\ModelCapability;
 use Netresearch\NrLlm\Domain\Model\Model;
 use Netresearch\NrLlm\Domain\Model\Provider;
 use Netresearch\NrLlm\Domain\Repository\ModelRepository;
+use Netresearch\NrLlm\Provider\Claude\ClaudeSamplingProbe;
+use Netresearch\NrLlm\Provider\Claude\ClaudeSamplingResolver;
+use Netresearch\NrLlm\Provider\Claude\SamplingProbeOutcome;
 use Netresearch\NrLlm\Provider\Contract\DecisionCapableInterface;
 use Netresearch\NrLlm\Provider\Contract\ProviderInterface;
 use Netresearch\NrLlm\Provider\Exception\ProviderException;
 use Netresearch\NrLlm\Provider\ProviderAdapterRegistryInterface;
+use Netresearch\NrLlm\Service\Model\SamplingProbeMessage;
 use Netresearch\NrLlm\Service\TestPromptResolverInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -92,6 +96,8 @@ final class ModelTestController extends ActionController
         private readonly ProviderAdapterRegistryInterface $providerAdapterRegistry,
         private readonly TestPromptResolverInterface $testPromptResolver,
         private readonly LoggerInterface $logger,
+        private readonly ClaudeSamplingProbe $samplingProbe,
+        private readonly SamplingProbeMessage $samplingProbeMessage,
     ) {}
 
     /**
@@ -148,6 +154,11 @@ final class ModelTestController extends ActionController
             ))->jsonSerialize());
         }
 
+        // The sampling probe follows a chat request only (ADR-330): a record
+        // whose adapter could not be built, or that takes another probe, sent
+        // none.
+        $chatRequestSent = false;
+
         try {
             // Create adapter from model's provider
             $adapter = $this->providerAdapterRegistry->createAdapterFromModel($model);
@@ -161,8 +172,9 @@ final class ModelTestController extends ActionController
             }
 
             // Make a simple test call - use enough tokens for models with thinking
-            $testPrompt = $this->testPromptResolver->resolve();
-            $response   = $adapter->complete($testPrompt, [
+            $testPrompt      = $this->testPromptResolver->resolve();
+            $chatRequestSent = true;
+            $response        = $adapter->complete($testPrompt, [
                 'model'      => $model->getModelId(),
                 'max_tokens' => 100,
             ]);
@@ -190,7 +202,7 @@ final class ModelTestController extends ActionController
 
             return new JsonResponse((new TestConnectionResponse(
                 success: true,
-                message: $message,
+                message: $this->withSamplingProbe($model, $message),
             ))->jsonSerialize());
         } catch (ProviderException $e) {
             // REC #8b: provider error text often references upstream
@@ -213,8 +225,28 @@ final class ModelTestController extends ActionController
 
         return new JsonResponse((new TestConnectionResponse(
             success: false,
-            message: $message,
+            message: $chatRequestSent ? $this->withSamplingProbe($model, $message) : $message,
         ))->jsonSerialize());
+    }
+
+    /**
+     * After the chat test of a Claude model record, measure its sampling
+     * parameters again and add the outcome to the answer (ADR-330). This is
+     * how an operator re-measures without editing the record.
+     */
+    private function withSamplingProbe(Model $model, string $message): string
+    {
+        if (!ClaudeSamplingResolver::appliesTo($model)) {
+            return $message;
+        }
+
+        // An operator who asks for a test gets one, even right after a
+        // provider failure paused the probe for that provider.
+        $outcome = $this->samplingProbe->measure($model, true);
+
+        return $outcome instanceof SamplingProbeOutcome
+            ? $message . ' ' . $this->samplingProbeMessage->describe($model, $outcome)
+            : $message;
     }
 
     /**

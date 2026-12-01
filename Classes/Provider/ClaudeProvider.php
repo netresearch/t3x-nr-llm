@@ -20,15 +20,18 @@ use Netresearch\NrLlm\Domain\ValueObject\ToolCall;
 use Netresearch\NrLlm\Domain\ValueObject\ToolSpec;
 use Netresearch\NrLlm\Domain\ValueObject\VisionContent;
 use Netresearch\NrLlm\Provider\Claude\ClaudeSamplingSupport;
+use Netresearch\NrLlm\Provider\Claude\SamplingProbeOutcome;
 use Netresearch\NrLlm\Provider\Contract\DocumentCapableInterface;
 use Netresearch\NrLlm\Provider\Contract\StreamingCapableInterface;
 use Netresearch\NrLlm\Provider\Contract\ToolCapableInterface;
 use Netresearch\NrLlm\Provider\Contract\VisionCapableInterface;
 use Netresearch\NrLlm\Provider\Exception\ProviderConnectionException;
+use Netresearch\NrLlm\Provider\Exception\ProviderResponseException;
 use Netresearch\NrLlm\Provider\Exception\UnsupportedFeatureException;
 use Netresearch\NrVault\Http\SecretPlacement;
 use Psr\Http\Message\RequestInterface;
 use stdClass;
+use Throwable;
 
 #[AsLlmProvider(priority: 90)]
 final class ClaudeProvider extends AbstractProvider implements
@@ -48,7 +51,26 @@ final class ClaudeProvider extends AbstractProvider implements
 
     private const DEFAULT_MODEL = 'claude-sonnet-4-5-20250929';
 
-    private const API_VERSION = '2023-06-01';
+    /**
+     * The `anthropic-version` header this adapter sends. A sampling
+     * measurement is valid only for the version it was taken under (ADR-330).
+     */
+    public const API_VERSION = '2023-06-01';
+
+    /**
+     * A non-default `temperature`: Anthropic refuses only a value other than
+     * its default 1.0 on Claude 4.7 and later (ADR-330).
+     */
+    private const SAMPLING_PROBE_TEMPERATURE = 0.5;
+
+    /**
+     * The sampling measurement of the model record this adapter was created
+     * from (ADR-330), or null for an adapter created without one.
+     */
+    private ?bool $recordAcceptsSampling = null;
+
+    /** The normalised model id {@see self::$recordAcceptsSampling} describes. */
+    private string $recordSamplingModelId = '';
 
     // The forced single tool that carries a `response_schema` natively
     // (ADR-128); its tool_use input is the structured answer.
@@ -135,6 +157,132 @@ final class ClaudeProvider extends AbstractProvider implements
     }
 
     /**
+     * Send by the sampling decision resolved from a model record, for that
+     * record's model id only (ADR-330). A request whose `model` option names
+     * another id uses {@see ClaudeSamplingSupport} alone.
+     *
+     * Called by `ProviderAdapterRegistry::createAdapterFromModel()`. The
+     * registry caches one adapter per provider, so it clears the decision
+     * again whenever it hands the adapter out without a record.
+     *
+     * @internal not part of the @api surface; may change without notice (ADR-127)
+     */
+    public function useRecordSampling(string $modelId, bool $acceptsSampling): void
+    {
+        $this->recordSamplingModelId = $this->normaliseSamplingModelId($modelId);
+        $this->recordAcceptsSampling = $acceptsSampling;
+    }
+
+    /**
+     * The `anthropic-version` a request of a provider with these custom
+     * headers carries: an operator's `anthropic-version` entry replaces the
+     * adapter's {@see self::API_VERSION} (ADR-330). A sampling measurement is
+     * valid only for this version.
+     *
+     * @param array<mixed> $customHeaders the provider options' `customHeaders`
+     *
+     * @internal not part of the @api surface; may change without notice (ADR-127)
+     */
+    public static function apiVersionFor(array $customHeaders): string
+    {
+        // The last matching entry wins, as the request's withHeader() calls do.
+        $version = self::API_VERSION;
+        foreach ($customHeaders as $name => $value) {
+            if (is_string($name) && strcasecmp($name, 'anthropic-version') === 0 && is_string($value) && trim($value) !== '') {
+                $version = trim($value);
+            }
+        }
+
+        return $version;
+    }
+
+    /**
+     * The `anthropic-version` this adapter's requests carry.
+     *
+     * @internal not part of the @api surface; may change without notice (ADR-127)
+     */
+    public function sentApiVersion(): string
+    {
+        return self::apiVersionFor($this->customHeaders);
+    }
+
+    /**
+     * Back to {@see ClaudeSamplingSupport} for every model id.
+     *
+     * @internal not part of the @api surface; may change without notice (ADR-127)
+     */
+    public function clearRecordSampling(): void
+    {
+        $this->recordSamplingModelId = '';
+        $this->recordAcceptsSampling = null;
+    }
+
+    /**
+     * Measure whether `$modelId` accepts `temperature` (ADR-330).
+     *
+     * Sends one Messages request with a non-default `temperature` and
+     * `max_tokens: 1`. The payload is built here, past
+     * {@see self::buildSamplingParams()}, because that gate would strip the
+     * parameter this request measures. Exactly one attempt is sent: the
+     * adapter's retries would multiply `$timeoutSeconds`.
+     *
+     * @internal not part of the @api surface; may change without notice (ADR-127)
+     */
+    public function probeSamplingSupport(string $modelId, int $timeoutSeconds): SamplingProbeOutcome
+    {
+        $payload = [
+            'model'       => $modelId,
+            'max_tokens'  => 1,
+            'messages'    => [['role' => 'user', 'content' => 'Hi']],
+            'temperature' => self::SAMPLING_PROBE_TEMPERATURE,
+        ];
+
+        $maxRetries       = $this->maxRetries;
+        $this->maxRetries = 0;
+
+        try {
+            $response = $this->sendRequest('messages', $payload, timeout: $timeoutSeconds);
+        } catch (ProviderResponseException $e) {
+            return SamplingProbeOutcome::fromClientError($e->httpStatus, $e->responseBody);
+        } catch (Throwable $e) {
+            $this->logger->warning('Claude sampling probe: no answer from the provider', [
+                'model'     => $modelId,
+                'exception' => $e::class,
+                'message'   => $e->getMessage(),
+            ]);
+
+            return SamplingProbeOutcome::ProviderFailed;
+        } finally {
+            $this->maxRetries = $maxRetries;
+        }
+
+        return ($response['type'] ?? null) === 'message'
+            ? SamplingProbeOutcome::Accepted
+            : SamplingProbeOutcome::Inconclusive;
+    }
+
+    /**
+     * Whether a request to `$model` carries `temperature` and `top_p`: the
+     * record's decision when the adapter was created from a record for that
+     * model, {@see ClaudeSamplingSupport} otherwise (ADR-330).
+     */
+    private function acceptsSamplingParameters(string $model): bool
+    {
+        if ($this->recordAcceptsSampling !== null
+            && $this->recordSamplingModelId !== ''
+            && $this->normaliseSamplingModelId($model) === $this->recordSamplingModelId) {
+            return $this->recordAcceptsSampling;
+        }
+
+        return ClaudeSamplingSupport::acceptsSamplingParameters($model);
+    }
+
+    private function normaliseSamplingModelId(string $model): string
+    {
+        return strtolower(trim($model));
+    }
+
+    /**
      * Build the Anthropic sampling parameters shared by the chat, tool and
      * streaming payloads.
      *
@@ -146,8 +294,8 @@ final class ClaudeProvider extends AbstractProvider implements
      * configured) temperature when both are present.
      *
      * Claude 4.7 and later reject both parameters with an HTTP 400, so they are
-     * left out for every model {@see ClaudeSamplingSupport} does not list as
-     * accepting them. `stop_sequences` is sent either way.
+     * left out unless {@see self::acceptsSamplingParameters()} says the model
+     * accepts them. `stop_sequences` is sent either way.
      *
      * @param array<string, mixed> $options
      * @param string               $model   the model id the payload is sent to
@@ -158,7 +306,7 @@ final class ClaudeProvider extends AbstractProvider implements
     {
         $params = [];
 
-        if (ClaudeSamplingSupport::acceptsSamplingParameters($model)) {
+        if ($this->acceptsSamplingParameters($model)) {
             if (isset($options['temperature'])) {
                 $params['temperature'] = max(0.0, min(1.0, $this->getFloat($options, 'temperature')));
             } elseif (isset($options['top_p'])) {
