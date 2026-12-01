@@ -69,6 +69,16 @@ their model.
 stored relation in any mode. With the relation cleared, a criteria-mode
 configuration returns null there, as one created in criteria mode always did.
 
+**5. A criteria-mode installation default is served without a model.**
+:php:`ConfigurationResolver::resolveDefaultConfiguration()` requires a model
+only of a fixed-mode default, as ``resolveDefaultForActor()`` already did. A
+call that names no configuration and pins no provider then runs on the
+criteria-mode default, and the call path selects its model as for any
+criteria-mode configuration. The product owner decided this on 2026-12-01 in
+`#1507 <https://github.com/netresearch/t3x-nr-llm/issues/1507>`__; without it,
+clearing the relation would have taken the default away from every
+installation whose criteria-mode default had kept a model.
+
 Consequences
 ============
 
@@ -85,14 +95,21 @@ Consequences
   consumer has to handle anything new: a criteria-mode configuration could
   always have no model, and every consumer already had to accept null there.
   The change raises only the last version number.
-- ◑ :php:`ConfigurationResolver::resolveDefaultConfiguration()` uses the
-  installation default only when it has a model, in either mode. A
-  criteria-mode default that kept a model was used for calls without a
-  configuration; once the wizard or a save clears the model, such calls get no
-  default and need a pinned provider or a configuration. This record does not
-  change that rule; whether it should is tracked in
-  `#1507 <https://github.com/netresearch/t3x-nr-llm/issues/1507>`__. The
-  ``upgrading`` changelog entry names the case.
+- ● A criteria-mode installation default serves calls that name no
+  configuration: ``chat()``, ``complete()``, ``streamChat()``, ``embed()``
+  and ``vision()`` hand it to the configuration path, which selects the model
+  for the operation. Before this record such a default was used only while it
+  kept a model, and then ran on the criteria anyway.
+- ◑ :php:`DocumentAnalysisService` probes the provider of the default's model
+  relation. For a criteria-mode default it has none, and the probe fails with
+  "no default provider configured", as it already did for a criteria-mode
+  configuration a site names.
+  `#1500 <https://github.com/netresearch/t3x-nr-llm/pull/1500>`__ selects the
+  model in the probe.
+- ◑ The translation cache key of a call on the default names the
+  configuration's ``getModelId()``, which is empty for a criteria-mode
+  default, so answers are not keyed by the selected model. The same holds for
+  a criteria-mode configuration a site names.
 - ◑ :php:`RunPrivacyLevelResolver` joins the configuration's ``model_uid`` to
   the provider's privacy level. A retained model's provider no longer takes
   part in a criteria-mode run's level; that provider was not the one the run
@@ -101,7 +118,7 @@ Consequences
   only records saved in the record editor, or switched to criteria mode
   through the setter, are cleared.
 
-Net Score: +2.5
+Net Score: +3.25
 
 Alternatives considered
 =======================
