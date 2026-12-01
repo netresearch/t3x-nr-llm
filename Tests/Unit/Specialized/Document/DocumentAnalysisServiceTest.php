@@ -437,6 +437,86 @@ class DocumentAnalysisServiceTest extends AbstractUnitTestCase
         $subject->analyzeDocument(self::PDF, self::PROMPT, (new ChatOptions())->withSite('shop'));
     }
 
+    /**
+     * A configuration switched from fixed to criteria mode keeps its stored
+     * model relation: the backend form only hides the field. The probe asks
+     * the model the criteria select, as chat() does, not the retained one.
+     */
+    #[Test]
+    public function aCriteriaModeConfigurationWithARetainedModelIsProbedThroughItsSelectedModel(): void
+    {
+        $retained = $this->modelOnProvider('openai');
+        $selected = $this->modelOnProvider('anthropic');
+        $shop     = self::createStub(LlmConfiguration::class);
+        $shop->method('isActive')->willReturn(true);
+        $shop->method('usesCriteriaSelection')->willReturn(true);
+        $shop->method('getLlmModel')->willReturn($retained);
+        $shop->method('getProviderType')->willReturn('openai');
+        $resolution = ModelResolution::withoutDecision($selected);
+
+        $modelSelection = $this->createMock(ModelSelectionServiceInterface::class);
+        $modelSelection->expects(self::once())->method('resolveModelForCall')->with($shop, ProviderOperation::Chat)->willReturn($resolution);
+
+        $adapterRegistry = $this->createMock(ProviderAdapterRegistryInterface::class);
+        $adapterRegistry->expects(self::once())->method('createAdapterFromModel')->with(self::identicalTo($selected))->willReturn($this->createDocumentCapableProvider('claude'));
+
+        $this->llmManager->expects(self::never())->method('getProvider');
+        $this->llmManager->expects(self::never())->method('chat');
+        $this->llmManager
+            ->expects(self::once())
+            ->method('chatForConfiguration')
+            ->with(self::anything(), self::identicalTo($shop), self::isInstanceOf(ChatOptions::class), self::identicalTo($resolution))
+            ->willReturn($this->completionResponse('ok', 'claude-opus-4-5', 'claude'));
+
+        $subject = new DocumentAnalysisService(
+            $this->llmManager,
+            $this->visionService,
+            $this->rasterizer,
+            null,
+            $this->resolverNamingForShop($shop),
+            $adapterRegistry,
+            $modelSelection,
+        );
+
+        self::assertTrue($subject->analyzeDocument(self::PDF, self::PROMPT, (new ChatOptions())->withSite('shop'))->usedNativeDocumentPath);
+    }
+
+    /**
+     * A fixed-mode configuration whose model record is gone fails with the
+     * send's message, as criteria that select nothing do.
+     */
+    #[Test]
+    public function aFixedModeConfigurationWithoutItsModelRecordFailsWithTheSendsMessage(): void
+    {
+        $shop = self::createStub(LlmConfiguration::class);
+        $shop->method('isActive')->willReturn(true);
+        $shop->method('usesCriteriaSelection')->willReturn(false);
+        $shop->method('getLlmModel')->willReturn(null);
+        $shop->method('getProviderType')->willReturn('');
+
+        $modelSelection = self::createStub(ModelSelectionServiceInterface::class);
+        $modelSelection->method('resolveModelForCall')->willReturn(ModelResolution::withoutDecision(null));
+
+        $this->llmManager->expects(self::never())->method('getProvider');
+        $this->llmManager->expects(self::never())->method('chat');
+        $this->llmManager->expects(self::never())->method('chatForConfiguration');
+
+        $subject = new DocumentAnalysisService(
+            $this->llmManager,
+            $this->visionService,
+            $this->rasterizer,
+            null,
+            $this->resolverNamingForShop($shop),
+            self::createStub(ProviderAdapterRegistryInterface::class),
+            $modelSelection,
+        );
+
+        $this->expectException(ProviderException::class);
+        $this->expectExceptionCode(1796473301);
+
+        $subject->analyzeDocument(self::PDF, self::PROMPT, (new ChatOptions())->withSite('shop'));
+    }
+
     private function criteriaModeConfiguration(): LlmConfiguration
     {
         $configuration = self::createStub(LlmConfiguration::class);

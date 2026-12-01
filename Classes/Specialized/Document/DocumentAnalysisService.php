@@ -66,9 +66,10 @@ final readonly class DocumentAnalysisService
         // chat() sends to. Optional for the same reason; without it the probe
         // falls back to the keyed registry.
         private ?ProviderAdapterRegistryInterface $adapterRegistry = null,
-        // Selects the model of a configuration in criteria mode, which names
-        // none of its own (ADR-332). Optional for the same reason; without it
-        // such a configuration still fails in the probe.
+        // Selects the model of a configuration in criteria mode, which is not
+        // served by a model relation of its own (ADR-332). Optional for the
+        // same reason; without it such a configuration still fails in the
+        // probe.
         private ?ModelSelectionServiceInterface $modelSelection = null,
     ) {}
 
@@ -122,8 +123,10 @@ final readonly class DocumentAnalysisService
      * as chat() builds it. A pinned provider is a keyed name and is looked up
      * as one.
      *
-     * A configuration in criteria mode names no model; its model is selected
-     * for the Chat operation, the one chat() resolves with (ADR-332). That
+     * A configuration in criteria mode is not served by a model of its own,
+     * even when it still carries the relation it had in fixed mode; its model
+     * is selected for the Chat operation, the one chat() resolves with
+     * (ADR-332). That
      * selection is returned with its configuration so the native path can hand
      * it to the send, which then runs on the model the probe asked.
      *
@@ -139,7 +142,11 @@ final readonly class DocumentAnalysisService
             return [$this->llmManager->getProvider($this->resolveProviderKey($options)), null];
         }
 
-        $model     = $configuration->getLlmModel();
+        // A configuration in criteria mode can still carry the model relation
+        // it had in fixed mode (the backend form only hides the field), so the
+        // mode decides, not the relation: chat() selects by the criteria and
+        // ignores a retained model.
+        $model     = $configuration->usesCriteriaSelection() ? null : $configuration->getLlmModel();
         $selection = null;
         if (!$model instanceof Model && $this->modelSelection instanceof ModelSelectionServiceInterface) {
             $resolution = $this->modelSelection->resolveModelForCall($configuration, ProviderOperation::Chat);
@@ -190,7 +197,13 @@ final readonly class DocumentAnalysisService
         }
 
         $configuration = $this->resolveConfiguration($options);
-        if ($configuration instanceof LlmConfiguration && $configuration->getProviderType() !== '') {
+        // A criteria-mode configuration's provider type comes from a retained
+        // model relation, not from the model its criteria select.
+        if (
+            $configuration instanceof LlmConfiguration
+            && !$configuration->usesCriteriaSelection()
+            && $configuration->getProviderType() !== ''
+        ) {
             return $configuration->getProviderType();
         }
 
