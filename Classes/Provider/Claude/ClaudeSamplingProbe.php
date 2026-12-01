@@ -15,6 +15,7 @@ use Netresearch\NrLlm\Provider\ProviderAdapterRegistryInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
+use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 
 /**
@@ -43,6 +44,8 @@ final class ClaudeSamplingProbe
 
     private const TABLE = 'tx_nrllm_model';
 
+    private const PROVIDER_TABLE = 'tx_nrllm_provider';
+
     /** @var array<int, int> provider uid => when it last did not answer */
     private array $providerFailedAt = [];
 
@@ -68,7 +71,8 @@ final class ClaudeSamplingProbe
             return null;
         }
 
-        $providerUid = $model->getProvider()?->getUid() ?? 0;
+        $provider    = $model->getProvider();
+        $providerUid = $provider?->getUid() ?? 0;
         if (!$evenWhilePaused && $this->isPaused($providerUid)) {
             $this->logger->info('Claude sampling probe skipped: the provider did not answer a moment ago', [
                 'model_uid'    => $uid,
@@ -97,16 +101,18 @@ final class ClaudeSamplingProbe
 
         if ($outcome->isMeasurement()) {
             try {
-                $this->connectionPool->getConnectionForTable(self::TABLE)->update(
-                    self::TABLE,
+                $this->store(
+                    $uid,
+                    $model->getModelId(),
+                    $providerUid,
+                    // What the adapter was built from, so what the probe asked.
+                    $provider?->getEndpointUrl() ?? '',
+                    $provider?->getAdapterType() ?? '',
                     [
                         'sampling_measured'    => $outcome === SamplingProbeOutcome::Accepted ? 'yes' : 'no',
                         'sampling_api_version' => $adapter->sentApiVersion(),
                         'sampling_measured_at' => $this->clock->now()->getTimestamp(),
                     ],
-                    // Only while the record still names what was measured: a save
-                    // of another identity that overlapped this probe wins (ADR-330).
-                    ['uid' => $uid, 'model_id' => $model->getModelId(), 'provider_uid' => $providerUid],
                 );
             } catch (Throwable $e) {
                 // The save is committed; a measurement that cannot be stored
@@ -127,6 +133,41 @@ final class ClaudeSamplingProbe
         ]);
 
         return $this->remember($providerUid, $outcome);
+    }
+
+    /**
+     * Writes the measurement only while the record still names the model id
+     * and provider measured, and that provider still has the endpoint URL and
+     * adapter type the probe used: a save of another identity, or of another
+     * endpoint, that overlapped this probe wins (ADR-330 section 5). One
+     * statement, so nothing can change between the check and the write.
+     *
+     * @param array{sampling_measured: string, sampling_api_version: string, sampling_measured_at: int} $fields
+     */
+    private function store(int $uid, string $modelId, int $providerUid, string $endpointUrl, string $adapterType, array $fields): void
+    {
+        $update   = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
+        $provider = $this->connectionPool->getQueryBuilderForTable(self::PROVIDER_TABLE);
+        $provider->getRestrictions()->removeAll();
+        $provider->selectLiteral('1')
+            ->from(self::PROVIDER_TABLE)
+            ->where(
+                $provider->expr()->eq('uid', $update->createNamedParameter($providerUid, Connection::PARAM_INT)),
+                $provider->expr()->eq('endpoint_url', $update->createNamedParameter($endpointUrl)),
+                $provider->expr()->eq('adapter_type', $update->createNamedParameter($adapterType)),
+            );
+
+        $update->update(self::TABLE)
+            ->set('sampling_measured', $fields['sampling_measured'])
+            ->set('sampling_api_version', $fields['sampling_api_version'])
+            ->set('sampling_measured_at', $fields['sampling_measured_at'], true, Connection::PARAM_INT)
+            ->where(
+                $update->expr()->eq('uid', $update->createNamedParameter($uid, Connection::PARAM_INT)),
+                $update->expr()->eq('model_id', $update->createNamedParameter($modelId)),
+                $update->expr()->eq('provider_uid', $update->createNamedParameter($providerUid, Connection::PARAM_INT)),
+                'EXISTS (' . $provider->getSQL() . ')',
+            )
+            ->executeStatement();
     }
 
     private function isPaused(int $providerUid): bool

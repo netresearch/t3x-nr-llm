@@ -22,8 +22,8 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\NullLogger;
 use ReflectionClass;
 use Symfony\Component\Clock\MockClock;
-use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 
 /**
  * The wizard saves several models of one provider in one request; an
@@ -90,10 +90,8 @@ final class SetupWizardSamplingProbeTest extends AbstractUnitTestCase
         $registry = self::createStub(ProviderAdapterRegistryInterface::class);
         $registry->method('createAdapterFromModel')->willReturn($adapter);
 
-        $connection = self::createStub(Connection::class);
-        $connection->method('update')->willReturn(1);
         $pool = self::createStub(ConnectionPool::class);
-        $pool->method('getConnectionForTable')->willReturn($connection);
+        $pool->method('getQueryBuilderForTable')->willReturn(self::createStub(QueryBuilder::class));
 
         return new ClaudeSamplingProbe($registry, $pool, new MockClock('2026-11-29 12:00:00'), new NullLogger());
     }

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrLlm\Tests\Functional\Hook;
 
+use Closure;
 use GuzzleHttp\Psr7\HttpFactory;
 use GuzzleHttp\Psr7\Response;
 use Netresearch\NrLlm\Domain\Model\Model;
@@ -55,6 +56,9 @@ final class ModelSamplingProbeHookTest extends AbstractFunctionalTestCase
 
     /** @var list<array<string, mixed>> */
     private array $sent = [];
+
+    /** @var (Closure(): mixed)|null runs while the probe's request is in flight, before its answer arrives */
+    private ?Closure $whileInFlight = null;
 
     protected function setUp(): void
     {
@@ -213,6 +217,56 @@ final class ModelSamplingProbeHookTest extends AbstractFunctionalTestCase
     }
 
     /**
+     * A probe that a provider save changing the endpoint URL overlapped
+     * stores nothing: the write names the endpoint the probe asked
+     * (ADR-330 section 5).
+     */
+    #[Test]
+    public function aProbeWhoseProviderChangedItsEndpointStoresNothing(): void
+    {
+        $provider            = $this->provider('anthropic', 'https://api.anthropic.com');
+        $uid                 = $this->measuredModel($provider, 'claude-sonnet-5-5', 'no');
+        $this->whileInFlight = fn (): int => $this->updateProvider($provider, ['endpoint_url' => 'https://gateway.example/v1']);
+        $this->answers       = [$this->messageResponse()];
+
+        $this->probeDirectly($uid);
+
+        self::assertSame('no', $this->row($uid)['sampling_measured']);
+    }
+
+    /**
+     * The same for a provider save that changes the adapter type.
+     */
+    #[Test]
+    public function aProbeWhoseProviderChangedItsAdapterTypeStoresNothing(): void
+    {
+        $provider            = $this->provider('anthropic', 'https://api.anthropic.com');
+        $uid                 = $this->measuredModel($provider, 'claude-sonnet-5-5', 'no');
+        $this->whileInFlight = fn (): int => $this->updateProvider($provider, ['adapter_type' => 'openai']);
+        $this->answers       = [$this->messageResponse()];
+
+        $this->probeDirectly($uid);
+
+        self::assertSame('no', $this->row($uid)['sampling_measured']);
+    }
+
+    /**
+     * The control for the two cases above: with the provider unchanged, the
+     * same probe stores its answer.
+     */
+    #[Test]
+    public function aProbeOfAnUnchangedProviderStoresItsAnswer(): void
+    {
+        $provider      = $this->provider('anthropic', 'https://api.anthropic.com');
+        $uid           = $this->measuredModel($provider, 'claude-sonnet-5-5', 'no');
+        $this->answers = [$this->messageResponse()];
+
+        $this->probeDirectly($uid);
+
+        self::assertSame('yes', $this->row($uid)['sampling_measured']);
+    }
+
+    /**
      * A probe failure never fails the save (R7).
      */
     #[Test]
@@ -260,7 +314,10 @@ final class ModelSamplingProbeHookTest extends AbstractFunctionalTestCase
             /** @var array<string, mixed> $payload */
             $payload      = json_decode((string) $request->getBody(), true, 512, JSON_THROW_ON_ERROR);
             $this->sent[] = $payload;
-            $answer       = array_shift($this->answers);
+            if ($this->whileInFlight instanceof Closure) {
+                ($this->whileInFlight)();
+            }
+            $answer = array_shift($this->answers);
             self::assertInstanceOf(ResponseInterface::class, $answer, 'The probe sent more requests than the test scripted.');
 
             return $answer;
@@ -290,7 +347,7 @@ final class ModelSamplingProbeHookTest extends AbstractFunctionalTestCase
         ], JSON_THROW_ON_ERROR));
     }
 
-    private function provider(string $adapterType): int
+    private function provider(string $adapterType, string $endpointUrl = ''): int
     {
         $connection = GeneralUtility::makeInstance(ConnectionPool::class)->getConnectionForTable('tx_nrllm_provider');
         $connection->insert('tx_nrllm_provider', [
@@ -298,10 +355,32 @@ final class ModelSamplingProbeHookTest extends AbstractFunctionalTestCase
             'identifier'   => 'provider-' . bin2hex(random_bytes(4)),
             'name'         => 'Provider',
             'adapter_type' => $adapterType,
+            'endpoint_url' => $endpointUrl,
             'api_key'      => 'vault-uuid',
         ]);
 
         return (int) $connection->lastInsertId();
+    }
+
+    /**
+     * Another save of the provider, written past DataHandler so that no hook
+     * clears anything on its behalf.
+     *
+     * @param array<string, string> $fields
+     */
+    private function updateProvider(int $provider, array $fields): int
+    {
+        return GeneralUtility::makeInstance(ConnectionPool::class)->getConnectionForTable('tx_nrllm_provider')
+            ->update('tx_nrllm_provider', $fields, ['uid' => $provider]);
+    }
+
+    private function probeDirectly(int $uid): void
+    {
+        $model = $this->get(ModelRepository::class)->findOneByUid($uid);
+        self::assertInstanceOf(Model::class, $model);
+
+        (new ClaudeSamplingProbe($this->scriptedRegistry(), GeneralUtility::makeInstance(ConnectionPool::class), new MockClock(), new NullLogger()))
+            ->measure($model);
     }
 
     private function measuredModel(int $provider, string $modelId, string $measured): int

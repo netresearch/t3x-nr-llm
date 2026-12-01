@@ -28,8 +28,8 @@ use Psr\Log\NullLogger;
 use ReflectionClass;
 use Symfony\Component\Clock\MockClock;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
-use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Http\ServerRequest;
 
 /**
@@ -183,10 +183,8 @@ final class ModelTestControllerSamplingProbeTest extends AbstractUnitTestCase
         $prompt = self::createStub(TestPromptResolverInterface::class);
         $prompt->method('resolve')->willReturn('Hello');
 
-        $connection = self::createStub(Connection::class);
-        $connection->method('update')->willReturn(1);
         $pool = self::createStub(ConnectionPool::class);
-        $pool->method('getConnectionForTable')->willReturn($connection);
+        $pool->method('getQueryBuilderForTable')->willReturn(self::createStub(QueryBuilder::class));
 
         $controller = (new ReflectionClass(ModelTestController::class))->newInstanceWithoutConstructor();
         $this->setPrivateProperty($controller, 'modelRepository', $repository);

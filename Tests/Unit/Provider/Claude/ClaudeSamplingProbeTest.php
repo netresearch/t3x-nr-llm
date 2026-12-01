@@ -26,8 +26,10 @@ use Psr\Log\NullLogger;
 use RuntimeException;
 use Symfony\Component\Clock\MockClock;
 use Throwable;
-use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Database\Query\Expression\ExpressionBuilder;
+use TYPO3\CMS\Core\Database\Query\QueryBuilder;
+use TYPO3\CMS\Core\Database\Query\Restriction\QueryRestrictionContainerInterface;
 
 /**
  * What the probe stores, and when it stores nothing (ADR-330, spec 066 R3,
@@ -40,7 +42,12 @@ final class ClaudeSamplingProbeTest extends AbstractUnitTestCase
 
     private const NOW = '2026-11-29 12:00:00';
 
-    /** @var list<array{array<string, mixed>, array<string, mixed>}> */
+    /**
+     * Each write: the fields set, the model row it names, and the provider row
+     * that must still exist as measured.
+     *
+     * @var list<array{array<string, mixed>, array<string, mixed>, array<string, mixed>}>
+     */
     private array $updates = [];
 
     private int $adapterRequests = 0;
@@ -58,6 +65,7 @@ final class ClaudeSamplingProbeTest extends AbstractUnitTestCase
         self::assertSame([[
             ['sampling_measured' => 'yes', 'sampling_api_version' => ClaudeProvider::API_VERSION, 'sampling_measured_at' => (new MockClock(self::NOW))->now()->getTimestamp()],
             ['uid' => 42, 'model_id' => 'claude-sonnet-5-5', 'provider_uid' => 7],
+            ['uid' => 7, 'endpoint_url' => 'https://api.anthropic.com', 'adapter_type' => 'anthropic'],
         ]], $this->updates);
     }
 
@@ -301,26 +309,65 @@ final class ClaudeSamplingProbeTest extends AbstractUnitTestCase
             },
         );
 
-        $connection = self::createStub(Connection::class);
-        $connection->method('update')->willReturnCallback(
-            function (string $table, array $data, array $criteria): int {
-                if ($this->updateFails) {
-                    throw new RuntimeException('Deadlock found when trying to get lock', 1764403300);
-                }
-                self::assertSame('tx_nrllm_model', $table);
-                /** @var array<string, mixed> $data */
-                /** @var array<string, mixed> $criteria */
-                $this->updates[] = [$data, $criteria];
-
-                return 1;
-            },
-        );
         $pool = self::createStub(ConnectionPool::class);
-        $pool->method('getConnectionForTable')->willReturn($connection);
+        $pool->method('getQueryBuilderForTable')->willReturnCallback(fn (string $table): QueryBuilder => $this->recordingQueryBuilder($table));
 
         $this->clock = new MockClock(self::NOW);
 
         return new ClaudeSamplingProbe($registry, $pool, $this->clock, new NullLogger());
+    }
+
+    /** @var array<string, mixed> placeholder => bound value, shared by a write and its subquery */
+    private array $bound = [];
+
+    /** @var array<string, array<string, mixed>> table => column => bound value */
+    private array $conditions = [];
+
+    /**
+     * A query builder that records what the probe binds and compares, per
+     * table, so the write can be read back as plain arrays.
+     */
+    private function recordingQueryBuilder(string $table): QueryBuilder
+    {
+        $expressions = self::createStub(ExpressionBuilder::class);
+        $expressions->method('eq')->willReturnCallback(function (string $column, mixed $placeholder) use ($table): string {
+            self::assertIsString($placeholder);
+            $this->conditions[$table][$column] = $this->bound[$placeholder] ?? null;
+
+            return $column . ' = ' . $placeholder;
+        });
+
+        $fields  = [];
+        $builder = self::createStub(QueryBuilder::class);
+        $builder->method('getRestrictions')->willReturn(self::createStub(QueryRestrictionContainerInterface::class));
+        $builder->method('expr')->willReturn($expressions);
+        $builder->method('createNamedParameter')->willReturnCallback(function (mixed $value): string {
+            $placeholder               = ':dcValue' . (count($this->bound) + 1);
+            $this->bound[$placeholder] = $value;
+
+            return $placeholder;
+        });
+        foreach (['selectLiteral', 'from', 'where', 'update'] as $fluent) {
+            $builder->method($fluent)->willReturnSelf();
+        }
+        $builder->method('set')->willReturnCallback(function (string $column, mixed $value) use ($builder, &$fields): QueryBuilder {
+            $fields[$column] = $value;
+
+            return $builder;
+        });
+        $builder->method('getSQL')->willReturn('SELECT 1 FROM ' . $table);
+        $builder->method('executeStatement')->willReturnCallback(function () use ($table, &$fields): int {
+            if ($this->updateFails) {
+                throw new RuntimeException('Deadlock found when trying to get lock', 1764403300);
+            }
+            self::assertSame('tx_nrllm_model', $table);
+            $this->updates[]  = [$fields, $this->conditions['tx_nrllm_model'] ?? [], $this->conditions['tx_nrllm_provider'] ?? []];
+            $this->conditions = [];
+
+            return 1;
+        });
+
+        return $builder;
     }
 
     private function claudeModel(): Model
@@ -328,6 +375,7 @@ final class ClaudeSamplingProbeTest extends AbstractUnitTestCase
         $provider = new Provider();
         $provider->_setProperty('uid', 7);
         $provider->setAdapterType('anthropic');
+        $provider->setEndpointUrl('https://api.anthropic.com');
 
         $model = new Model();
         $model->_setProperty('uid', 42);

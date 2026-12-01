@@ -53,8 +53,9 @@ request when a model record is saved and stores the answer on the record.
   the probe of R1 runs. A provider save that changes `endpoint_url` or
   `adapter_type` clears them on every model of that provider, without a probe.
   A probe stores its answer only while the record still names the model id
-  and the provider it measured; a probe that a save of another identity
-  overlapped stores nothing.
+  and the provider it measured, and while that provider still has the
+  endpoint URL and adapter type the probe used; a probe that a save of another
+  identity or another endpoint overlapped stores nothing.
 - **R7 The save does not fail.** A probe failure never refuses or rolls back
   the save. A DataHandler write queues the outcome as a flash message, which
   the record form shows; for a command-line user, who has no session, the
@@ -93,7 +94,7 @@ request when a model record is saved and stores the answer on the record.
 | R1 trigger paths | functional tests: DataHandler create, update with and without an identity change, wizard create; one probe request each where expected, none otherwise; unit tests: the "Test model" answer carries the probe outcome after a chat success and after a chat failure, and no probe follows when no chat request was sent (an embeddings probe that fails included) |
 | R2 wire | unit test on the probe with a captured request: `temperature` 0.5, `max_tokens` 1, the record's model id |
 | R3 outcomes | unit tests per answer class: 200, 400 naming `temperature`, 400 about another field, 401, 429, 500, timeout |
-| R4, R6 storage and reset | functional tests: fields written once per measurement, cleared on identity change and on a provider endpoint change, kept on any other save; unit tests: the write is conditional on the measured model id and provider, the stored version is the one sent, and a measurement under another version than the requests carry is ignored |
+| R4, R6 storage and reset | functional tests: fields written once per measurement, cleared on identity change and on a provider endpoint change, kept on any other save, and nothing stored by a probe that a provider change of endpoint URL or adapter type overlapped; unit tests: the write is conditional on the measured model id and provider and on the provider's measured endpoint URL and adapter type, the stored version is the one sent, and a measurement under another version than the requests carry is ignored |
 | R5 resolution | unit tests on the resolver per source; `ClaudeProviderTest` with a record-built adapter and with a different `model` option; `ConfigurationControllerTest` |
 | R7 failure | functional tests: a probe failure leaves the save committed and the fields empty, a command-line save; unit tests: the 10-second timeout reaches the HTTP client, a provider is paused for 60 seconds after a provider-level failure and not after a 403, a skipped probe says nothing was sent, "Test model" is sent during the pause |
 | R8 backend | functional TCA test, model list template test |
