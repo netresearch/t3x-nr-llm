@@ -566,6 +566,102 @@ class DocumentAnalysisServiceTest extends AbstractUnitTestCase
         $subject->analyzeDocument(self::PDF, self::PROMPT, (new ChatOptions())->withSite('shop'));
     }
 
+    /**
+     * A model the caller names on the options would win the send over the one
+     * the probe selected and checked, so on the criteria-selection path a
+     * different named model is refused instead of sent unchecked (ADR-332).
+     */
+    #[Test]
+    public function aCallerModelThatDiffersFromTheCriteriaSelectionIsRefused(): void
+    {
+        $shop = self::createStub(LlmConfiguration::class);
+        $shop->method('isActive')->willReturn(true);
+        $shop->method('usesCriteriaSelection')->willReturn(true);
+        $shop->method('getLlmModel')->willReturn(null);
+        $shop->method('getProviderType')->willReturn('');
+        $shop->method('getIdentifier')->willReturn('shop-writer');
+
+        $providerRecord = self::createStub(Provider::class);
+        $providerRecord->method('getAdapterType')->willReturn('anthropic');
+        $selected = self::createStub(Model::class);
+        $selected->method('getProvider')->willReturn($providerRecord);
+        $selected->method('getModelId')->willReturn('claude-opus-4-5');
+
+        $modelSelection = self::createStub(ModelSelectionServiceInterface::class);
+        $modelSelection->method('resolveModelForCall')->willReturn(ModelResolution::withoutDecision($selected));
+
+        $adapterRegistry = self::createStub(ProviderAdapterRegistryInterface::class);
+        $adapterRegistry->method('createAdapterFromModel')->willReturn($this->createDocumentCapableProvider('claude'));
+
+        $this->llmManager->expects(self::never())->method('chat');
+        $this->llmManager->expects(self::never())->method('chatForConfiguration');
+        $this->rasterizer->expects(self::never())->method('renderDocument');
+        $this->visionService->expects(self::never())->method('analyzeImageFull');
+
+        $subject = new DocumentAnalysisService(
+            $this->llmManager,
+            $this->visionService,
+            $this->rasterizer,
+            null,
+            $this->resolverNamingForShop($shop),
+            $adapterRegistry,
+            $modelSelection,
+        );
+
+        $this->expectException(ProviderException::class);
+        $this->expectExceptionCode(1796473303);
+        $this->expectExceptionMessageMatches('/"claude-haiku-4-5".*"shop-writer".*"claude-opus-4-5"/s');
+
+        $subject->analyzeDocument(self::PDF, self::PROMPT, (new ChatOptions(model: 'claude-haiku-4-5'))->withSite('shop'));
+    }
+
+    /**
+     * Naming the model the criteria select is no conflict: the send runs on
+     * the model the probe checked.
+     */
+    #[Test]
+    public function aCallerModelEqualToTheCriteriaSelectionIsSentThroughTheHandedOverSelection(): void
+    {
+        $shop = self::createStub(LlmConfiguration::class);
+        $shop->method('isActive')->willReturn(true);
+        $shop->method('usesCriteriaSelection')->willReturn(true);
+        $shop->method('getLlmModel')->willReturn(null);
+        $shop->method('getProviderType')->willReturn('');
+
+        $providerRecord = self::createStub(Provider::class);
+        $providerRecord->method('getAdapterType')->willReturn('anthropic');
+        $selected = self::createStub(Model::class);
+        $selected->method('getProvider')->willReturn($providerRecord);
+        $selected->method('getModelId')->willReturn('claude-opus-4-5');
+        $resolution = ModelResolution::withoutDecision($selected);
+
+        $modelSelection = self::createStub(ModelSelectionServiceInterface::class);
+        $modelSelection->method('resolveModelForCall')->willReturn($resolution);
+
+        $adapterRegistry = self::createStub(ProviderAdapterRegistryInterface::class);
+        $adapterRegistry->method('createAdapterFromModel')->willReturn($this->createDocumentCapableProvider('claude'));
+
+        $this->llmManager
+            ->expects(self::once())
+            ->method('chatForConfiguration')
+            ->with(self::anything(), self::identicalTo($shop), self::isInstanceOf(ChatOptions::class), self::identicalTo($resolution))
+            ->willReturn($this->completionResponse('ok', 'claude-opus-4-5', 'claude'));
+
+        $subject = new DocumentAnalysisService(
+            $this->llmManager,
+            $this->visionService,
+            $this->rasterizer,
+            null,
+            $this->resolverNamingForShop($shop),
+            $adapterRegistry,
+            $modelSelection,
+        );
+
+        $result = $subject->analyzeDocument(self::PDF, self::PROMPT, (new ChatOptions(model: 'claude-opus-4-5'))->withSite('shop'));
+
+        self::assertTrue($result->usedNativeDocumentPath);
+    }
+
     private function criteriaModeConfiguration(): LlmConfiguration
     {
         $configuration = self::createStub(LlmConfiguration::class);

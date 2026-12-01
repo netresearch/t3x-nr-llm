@@ -87,7 +87,10 @@ final readonly class DocumentAnalysisService
      *                                     same error a plain chat() call raises —
      *                                     or when the configuration resolves to
      *                                     no model (criteria that select none, or
-     *                                     a fixed model record that is gone)
+     *                                     a fixed model record that is gone), or
+     *                                     when the options name another model
+     *                                     than the one a criteria-mode
+     *                                     configuration selects
      * @throws ServiceUnavailableException when neither the native path nor the
      *                                     rasterization fallback is possible
      *                                     (provider lacks document support and
@@ -185,6 +188,22 @@ final readonly class DocumentAnalysisService
                 throw new ProviderException(
                     sprintf('Configuration "%s" has no model assigned', $configuration->getIdentifier()),
                     1796473301,
+                );
+            }
+
+            // A model the caller names on the options wins the send over the
+            // selected one (ConfigurationCallPlanner::callOptions()), so the
+            // document would go to a model the probe never checked.
+            $namedModel = $options->getModel();
+            if ($namedModel !== null && $namedModel !== '' && $namedModel !== $model->getModelId()) {
+                throw new ProviderException(
+                    sprintf(
+                        'The options name model "%s", but configuration "%s" selects "%s" by its criteria; the document can only be sent to the model whose document support was checked. Leave the model unset or name the selected one.',
+                        $namedModel,
+                        $configuration->getIdentifier(),
+                        $model->getModelId(),
+                    ),
+                    1796473303,
                 );
             }
         }

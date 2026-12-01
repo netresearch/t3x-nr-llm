@@ -45,7 +45,9 @@ DocumentAnalysisService
       :throws: :php:`ProviderException` when no provider is
          resolvable (no explicit provider and no active default
          configuration) — the same error a plain :php:`chat()` call
-         raises
+         raises — or (code ``1796473303``) when the options name
+         another model than the one a criteria-mode configuration
+         selects (ADR-332)
       :throws: :php:`ServiceUnavailableException` when the provider
          lacks native PDF support and poppler is not installed, or
          (code ``1796473302``) when the model a criteria-mode

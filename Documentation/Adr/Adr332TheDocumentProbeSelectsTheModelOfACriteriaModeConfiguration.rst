@@ -88,6 +88,15 @@ throws :php:`ServiceUnavailableException` (code ``1796473302``, reason
 documents, and the fallback would ignore the configuration. The exception is
 built with its existing public constructor, so the API snapshot is unchanged.
 
+**5. A caller model that differs from the selection is refused.** A model the
+caller names on :php:`ChatOptions` wins the send over the selected model
+(:php:`ConfigurationCallPlanner::callOptions()` keeps a non-empty ``model``
+option), so the document would go to a model the probe never checked. When the
+probe selected the model of a criteria-mode configuration and the options name
+a different model id, the call throws :php:`ProviderException` (code
+``1796473303``) before anything is sent. Naming the selected model is no
+conflict.
+
 Consequences
 ============
 
@@ -109,6 +118,9 @@ Consequences
   with ``1796473302`` instead of sending its pages to the installation
   default. Such a call failed in the probe before this record, so no call
   that answered before fails now.
+- ◐ On a criteria-mode configuration, options that name another model than
+  the selected one fail with ``1796473303``. Such a call failed in the probe
+  before this record.
 - ◑ A fixed-mode site configuration whose model reads no PDF still falls back
   to rasterization through :php:`VisionServiceInterface`, whose options carry
   no site, so its pages are read by the installation default's model. That
@@ -128,6 +140,11 @@ return the selected model. Rejected: the resolver chooses configurations, and
 the planner keeps that decision apart from choosing a model; putting model
 selection into the resolver mixes the two in a type that five ``@api``
 constructors take.
+
+**Probe and send the model the caller names** instead of refusing it.
+Rejected: the service holds no repository and would need another constructor
+argument to find that model's record, and the named model would bypass the
+selection the configuration's criteria make.
 
 **Leave the limit as ADR-331 recorded it.** Rejected: the configuration is
 valid and ``chat()`` serves it. Document analysis failing with "no default
