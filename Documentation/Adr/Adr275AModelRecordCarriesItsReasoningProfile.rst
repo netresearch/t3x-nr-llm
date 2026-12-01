@@ -12,6 +12,7 @@ ADR-275: A model record carries its reasoning profile
 :Status: Accepted
 :Date: 2026-11-09
 :Amends: :ref:`ADR-203 <adr-203>`; :ref:`ADR-160 <adr-160>`
+:Amended: 2026-11-29 by :ref:`ADR-330 <adr-330>`
 :Authors: Netresearch DTT GmbH
 
 Context
