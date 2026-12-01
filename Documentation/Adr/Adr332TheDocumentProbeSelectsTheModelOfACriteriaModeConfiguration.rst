@@ -25,7 +25,10 @@ to, as ``chat()`` does, and recorded one known limit: a configuration in
 criteria mode (:ref:`ADR-066 <adr-066>`) names no model of its own.
 ``getLlmModel()`` is null, so the probe fell through to the keyed provider
 registry with no key, and :php:`KeyedProviderRegistry::getProvider()` threw
-``No provider specified and no default provider configured``. Only a
+``No provider specified and no default provider configured``. A configuration
+switched from fixed to criteria mode is the other case: the backend form only
+hides the model field, so ``getLlmModel()`` still returns the model it had,
+and the probe asked that model while ``chat()`` selects by the criteria. Only a
 configuration a site names (:ref:`ADR-244 <adr-244>`) reaches the probe in
 criteria mode; the resolver returns an installation default only when it has a
 model.
@@ -47,11 +50,14 @@ Decision
 **1. DocumentAnalysisService takes an optional trailing**
 ``?ModelSelectionServiceInterface $modelSelection = null`` **constructor
 argument.** The container autowires it. When the configuration the probe
-resolves names no model, and both this argument and the adapter registry of
-ADR-331 are present, the probe calls ``resolveModelForCall($configuration,
-ProviderOperation::Chat)`` and builds the adapter of the selected model. A
-configuration with its own model is not selected again, and a pinned provider is
-still looked up in the keyed registry. A selection that fails throws: criteria
+resolves is in criteria mode or names no model, and both this argument and the
+adapter registry of ADR-331 are present, the probe calls
+``resolveModelForCall($configuration, ProviderOperation::Chat)`` and builds
+the adapter of the selected model. The selection mode decides, not the
+relation: a model relation a criteria-mode configuration retained from fixed
+mode is ignored, as ``chat()`` ignores it. A fixed-mode configuration with
+its own model is not selected again, and a pinned provider is still looked up
+in the keyed registry. A selection that fails throws: criteria
 that select no model fail with ``Configuration "…" has no model assigned``, the
 message the send raises; a fixed-mode configuration whose model record is gone
 lands in the same branch and fails the same way, and a selection that refuses the operation throws
@@ -83,10 +89,12 @@ Consequences
   API snapshot records the new signature, and the change has an ``added``
   changelog fragment.
 - ◐ The handed-over send goes through ``chatForConfiguration()``, not
-  ``chat()``. Two differences follow, both on calls that failed in the probe
-  before this record: ``ChatOptions::withSuppressRequestCount()`` is not
-  honoured, and the response carries no composed skill versions (:ref:`ADR-322 <adr-322>`).
-  ``chatForConfiguration()`` itself is not changed here.
+  ``chat()``. One difference follows, on calls that failed in the probe
+  before this record: the response carries no composed skill versions
+  (:ref:`ADR-322 <adr-322>`). ``chatForConfiguration()`` now threads the
+  request-count metadata as ``chat()`` does, so
+  ``ChatOptions::withSuppressRequestCount()`` is honoured on that path, for
+  every caller of ``chatForConfiguration()``.
 - ◑ The rasterization fallback still runs through :php:`VisionServiceInterface`
   with options that carry no site, so for a site-named configuration whose
   selected model reads no PDF, the pages are read by the installation default's
