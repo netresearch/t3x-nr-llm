@@ -90,8 +90,10 @@ final class SetupWizardSamplingProbeTest extends AbstractUnitTestCase
         $registry = self::createStub(ProviderAdapterRegistryInterface::class);
         $registry->method('createAdapterFromModel')->willReturn($adapter);
 
-        $pool = self::createStub(ConnectionPool::class);
-        $pool->method('getQueryBuilderForTable')->willReturn(self::createStub(QueryBuilder::class));
+        $pool  = self::createStub(ConnectionPool::class);
+        $write = self::createStub(QueryBuilder::class);
+        $write->method('executeStatement')->willReturn(1);
+        $pool->method('getQueryBuilderForTable')->willReturn($write);
 
         return new ClaudeSamplingProbe($registry, $pool, new MockClock('2026-11-29 12:00:00'), new NullLogger());
     }

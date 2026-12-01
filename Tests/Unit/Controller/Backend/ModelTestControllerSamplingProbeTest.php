@@ -183,8 +183,10 @@ final class ModelTestControllerSamplingProbeTest extends AbstractUnitTestCase
         $prompt = self::createStub(TestPromptResolverInterface::class);
         $prompt->method('resolve')->willReturn('Hello');
 
-        $pool = self::createStub(ConnectionPool::class);
-        $pool->method('getQueryBuilderForTable')->willReturn(self::createStub(QueryBuilder::class));
+        $pool  = self::createStub(ConnectionPool::class);
+        $write = self::createStub(QueryBuilder::class);
+        $write->method('executeStatement')->willReturn(1);
+        $pool->method('getQueryBuilderForTable')->willReturn($write);
 
         $controller = (new ReflectionClass(ModelTestController::class))->newInstanceWithoutConstructor();
         $this->setPrivateProperty($controller, 'modelRepository', $repository);

@@ -17,6 +17,7 @@ use Psr\Log\LoggerInterface;
 use Throwable;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 
 /**
  * Measures whether a Claude model record accepts `temperature` and stores
@@ -101,7 +102,7 @@ final class ClaudeSamplingProbe
 
         if ($outcome->isMeasurement()) {
             try {
-                $this->store(
+                $stored = $this->store(
                     $uid,
                     $model->getModelId(),
                     $providerUid,
@@ -124,6 +125,17 @@ final class ClaudeSamplingProbe
 
                 return null;
             }
+
+            if (!$stored) {
+                // A save of another identity or endpoint overlapped the probe:
+                // the record does not hold this answer, so none is reported,
+                // and the provider, which did answer, is not paused.
+                $this->logger->info('Claude sampling probe: the record changed while it was measured; nothing stored', [
+                    'model_uid' => $uid,
+                ]);
+
+                return null;
+            }
         }
 
         $this->logger->info('Claude sampling probe finished', [
@@ -142,32 +154,67 @@ final class ClaudeSamplingProbe
      * endpoint, that overlapped this probe wins (ADR-330 section 5). One
      * statement, so nothing can change between the check and the write.
      *
+     * Returns whether the record now holds the measurement. MySQL and MariaDB
+     * count changed rows, so a write of the values already stored reports
+     * none; a count under the same conditions and the written values decides.
+     *
      * @param array{sampling_measured: string, sampling_api_version: string, sampling_measured_at: int} $fields
      */
-    private function store(int $uid, string $modelId, int $providerUid, string $endpointUrl, string $adapterType, array $fields): void
+    private function store(int $uid, string $modelId, int $providerUid, string $endpointUrl, string $adapterType, array $fields): bool
     {
-        $update   = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
+        $update = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
+        $update->update(self::TABLE)
+            ->set('sampling_measured', $fields['sampling_measured'])
+            ->set('sampling_api_version', $fields['sampling_api_version'])
+            ->set('sampling_measured_at', $fields['sampling_measured_at'], true, Connection::PARAM_INT)
+            ->where(...$this->measuredConditions($update, $uid, $modelId, $providerUid, $endpointUrl, $adapterType));
+        if ($update->executeStatement() > 0) {
+            return true;
+        }
+
+        $count = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
+        $count->getRestrictions()->removeAll();
+
+        $matching = $count->count('uid')
+            ->from(self::TABLE)
+            ->where(
+                ...$this->measuredConditions($count, $uid, $modelId, $providerUid, $endpointUrl, $adapterType),
+                ...[
+                    $count->expr()->eq('sampling_measured', $count->createNamedParameter($fields['sampling_measured'])),
+                    $count->expr()->eq('sampling_api_version', $count->createNamedParameter($fields['sampling_api_version'])),
+                    $count->expr()->eq('sampling_measured_at', $count->createNamedParameter($fields['sampling_measured_at'], Connection::PARAM_INT)),
+                ],
+            )
+            ->executeQuery()
+            ->fetchOne();
+
+        return is_numeric($matching) && (int) $matching > 0;
+    }
+
+    /**
+     * The record still names the measured model id and provider, and that
+     * provider still has the endpoint URL and adapter type the probe used.
+     *
+     * @return list<string>
+     */
+    private function measuredConditions(QueryBuilder $query, int $uid, string $modelId, int $providerUid, string $endpointUrl, string $adapterType): array
+    {
         $provider = $this->connectionPool->getQueryBuilderForTable(self::PROVIDER_TABLE);
         $provider->getRestrictions()->removeAll();
         $provider->selectLiteral('1')
             ->from(self::PROVIDER_TABLE)
             ->where(
-                $provider->expr()->eq('uid', $update->createNamedParameter($providerUid, Connection::PARAM_INT)),
-                $provider->expr()->eq('endpoint_url', $update->createNamedParameter($endpointUrl)),
-                $provider->expr()->eq('adapter_type', $update->createNamedParameter($adapterType)),
+                $provider->expr()->eq('uid', $query->createNamedParameter($providerUid, Connection::PARAM_INT)),
+                $provider->expr()->eq('endpoint_url', $query->createNamedParameter($endpointUrl)),
+                $provider->expr()->eq('adapter_type', $query->createNamedParameter($adapterType)),
             );
 
-        $update->update(self::TABLE)
-            ->set('sampling_measured', $fields['sampling_measured'])
-            ->set('sampling_api_version', $fields['sampling_api_version'])
-            ->set('sampling_measured_at', $fields['sampling_measured_at'], true, Connection::PARAM_INT)
-            ->where(
-                $update->expr()->eq('uid', $update->createNamedParameter($uid, Connection::PARAM_INT)),
-                $update->expr()->eq('model_id', $update->createNamedParameter($modelId)),
-                $update->expr()->eq('provider_uid', $update->createNamedParameter($providerUid, Connection::PARAM_INT)),
-                'EXISTS (' . $provider->getSQL() . ')',
-            )
-            ->executeStatement();
+        return [
+            $query->expr()->eq('uid', $query->createNamedParameter($uid, Connection::PARAM_INT)),
+            $query->expr()->eq('model_id', $query->createNamedParameter($modelId)),
+            $query->expr()->eq('provider_uid', $query->createNamedParameter($providerUid, Connection::PARAM_INT)),
+            'EXISTS (' . $provider->getSQL() . ')',
+        ];
     }
 
     private function isPaused(int $providerUid): bool

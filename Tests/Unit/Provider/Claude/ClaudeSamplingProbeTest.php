@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrLlm\Tests\Unit\Provider\Claude;
 
+use Doctrine\DBAL\Result;
 use Netresearch\NrLlm\Domain\Model\Model;
 use Netresearch\NrLlm\Domain\Model\Provider;
 use Netresearch\NrLlm\Provider\Claude\ClaudeSamplingProbe;
@@ -55,6 +56,15 @@ final class ClaudeSamplingProbeTest extends AbstractUnitTestCase
     private MockClock $clock;
 
     private bool $updateFails = false;
+
+    /** What the UPDATE reports as affected rows. */
+    private int $affectedRows = 1;
+
+    /** What the follow-up count finds. */
+    private int $matchingRows = 0;
+
+    /** @var list<array{array<string, mixed>, array<string, mixed>}> model and provider conditions of each count */
+    private array $counts = [];
 
     #[Test]
     public function anAcceptedProbeStoresYesWithTheApiVersionAndTheTime(): void
@@ -137,6 +147,45 @@ final class ClaudeSamplingProbeTest extends AbstractUnitTestCase
         $this->updateFails = false;
         self::assertSame(SamplingProbeOutcome::Accepted, $probe->measure($this->claudeModel()));
         self::assertSame(2, $this->httpSends);
+    }
+
+    /**
+     * A guarded write that changes no row, because the identity, the endpoint
+     * or the adapter type changed meanwhile, is no measurement: no caller may
+     * report one, and the provider is not paused for it (CodeRabbit on #1491).
+     */
+    #[Test]
+    public function aWriteThatChangesNoRowIsReportedAsNone(): void
+    {
+        $probe              = $this->probe($this->scriptedClaudeProvider([$this->messageResponse(), $this->messageResponse()]));
+        $this->affectedRows = 0;
+
+        self::assertNull($probe->measure($this->claudeModel()));
+        self::assertCount(1, $this->counts);
+
+        $this->affectedRows = 1;
+        self::assertSame(SamplingProbeOutcome::Accepted, $probe->measure($this->claudeModel()));
+        self::assertSame(2, $this->httpSends);
+    }
+
+    /**
+     * MySQL and MariaDB report changed rows, so a write of the values the
+     * record already holds reports none. A count under the same conditions
+     * and the written values then decides.
+     */
+    #[Test]
+    public function aWriteOfTheValuesAlreadyStoredCountsAsStored(): void
+    {
+        $this->affectedRows = 0;
+        $this->matchingRows = 1;
+
+        $outcome = $this->probe($this->scriptedClaudeProvider([$this->messageResponse()]))->measure($this->claudeModel());
+
+        self::assertSame(SamplingProbeOutcome::Accepted, $outcome);
+        self::assertSame([[
+            ['uid' => 42, 'model_id' => 'claude-sonnet-5-5', 'provider_uid' => 7, 'sampling_measured' => 'yes', 'sampling_api_version' => ClaudeProvider::API_VERSION, 'sampling_measured_at' => (new MockClock(self::NOW))->now()->getTimestamp()],
+            ['uid' => 7, 'endpoint_url' => 'https://api.anthropic.com', 'adapter_type' => 'anthropic'],
+        ]], $this->counts);
     }
 
     /**
@@ -347,7 +396,7 @@ final class ClaudeSamplingProbeTest extends AbstractUnitTestCase
 
             return $placeholder;
         });
-        foreach (['selectLiteral', 'from', 'where', 'update'] as $fluent) {
+        foreach (['selectLiteral', 'count', 'from', 'where', 'update'] as $fluent) {
             $builder->method($fluent)->willReturnSelf();
         }
         $builder->method('set')->willReturnCallback(function (string $column, mixed $value) use ($builder, &$fields): QueryBuilder {
@@ -364,7 +413,16 @@ final class ClaudeSamplingProbeTest extends AbstractUnitTestCase
             $this->updates[]  = [$fields, $this->conditions['tx_nrllm_model'] ?? [], $this->conditions['tx_nrllm_provider'] ?? []];
             $this->conditions = [];
 
-            return 1;
+            return $this->affectedRows;
+        });
+        $builder->method('executeQuery')->willReturnCallback(function () use ($table): Result {
+            self::assertSame('tx_nrllm_model', $table);
+            $this->counts[]   = [$this->conditions['tx_nrllm_model'] ?? [], $this->conditions['tx_nrllm_provider'] ?? []];
+            $this->conditions = [];
+            $result           = self::createStub(Result::class);
+            $result->method('fetchOne')->willReturn($this->matchingRows);
+
+            return $result;
         });
 
         return $builder;

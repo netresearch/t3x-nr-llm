@@ -16,6 +16,7 @@ use Netresearch\NrLlm\Domain\Model\Model;
 use Netresearch\NrLlm\Domain\Repository\ModelRepository;
 use Netresearch\NrLlm\Hook\ModelSamplingProbeHook;
 use Netresearch\NrLlm\Provider\Claude\ClaudeSamplingProbe;
+use Netresearch\NrLlm\Provider\Claude\SamplingProbeOutcome;
 use Netresearch\NrLlm\Provider\ClaudeProvider;
 use Netresearch\NrLlm\Provider\Contract\ProviderInterface;
 use Netresearch\NrLlm\Provider\ProviderAdapterRegistryInterface;
@@ -211,8 +212,9 @@ final class ModelSamplingProbeHookTest extends AbstractFunctionalTestCase
         $this->answers = [$this->messageResponse()];
 
         $probe = new ClaudeSamplingProbe($this->scriptedRegistry(), GeneralUtility::makeInstance(ConnectionPool::class), new MockClock(), new NullLogger());
-        $probe->measure($model);
 
+        // The record does not hold the answer, so no caller may report it.
+        self::assertNull($probe->measure($model));
         self::assertSame('no', $this->row($uid)['sampling_measured']);
     }
 
@@ -229,8 +231,7 @@ final class ModelSamplingProbeHookTest extends AbstractFunctionalTestCase
         $this->whileInFlight = fn (): int => $this->updateProvider($provider, ['endpoint_url' => 'https://gateway.example/v1']);
         $this->answers       = [$this->messageResponse()];
 
-        $this->probeDirectly($uid);
-
+        self::assertNull($this->probeDirectly($uid));
         self::assertSame('no', $this->row($uid)['sampling_measured']);
     }
 
@@ -245,8 +246,7 @@ final class ModelSamplingProbeHookTest extends AbstractFunctionalTestCase
         $this->whileInFlight = fn (): int => $this->updateProvider($provider, ['adapter_type' => 'openai']);
         $this->answers       = [$this->messageResponse()];
 
-        $this->probeDirectly($uid);
-
+        self::assertNull($this->probeDirectly($uid));
         self::assertSame('no', $this->row($uid)['sampling_measured']);
     }
 
@@ -261,8 +261,7 @@ final class ModelSamplingProbeHookTest extends AbstractFunctionalTestCase
         $uid           = $this->measuredModel($provider, 'claude-sonnet-5-5', 'no');
         $this->answers = [$this->messageResponse()];
 
-        $this->probeDirectly($uid);
-
+        self::assertSame(SamplingProbeOutcome::Accepted, $this->probeDirectly($uid));
         self::assertSame('yes', $this->row($uid)['sampling_measured']);
     }
 
@@ -374,12 +373,12 @@ final class ModelSamplingProbeHookTest extends AbstractFunctionalTestCase
             ->update('tx_nrllm_provider', $fields, ['uid' => $provider]);
     }
 
-    private function probeDirectly(int $uid): void
+    private function probeDirectly(int $uid): ?SamplingProbeOutcome
     {
         $model = $this->get(ModelRepository::class)->findOneByUid($uid);
         self::assertInstanceOf(Model::class, $model);
 
-        (new ClaudeSamplingProbe($this->scriptedRegistry(), GeneralUtility::makeInstance(ConnectionPool::class), new MockClock(), new NullLogger()))
+        return (new ClaudeSamplingProbe($this->scriptedRegistry(), GeneralUtility::makeInstance(ConnectionPool::class), new MockClock(), new NullLogger()))
             ->measure($model);
     }
 
