@@ -37,13 +37,13 @@ WROTE_CONFIG=0
 clean_up() {
     docker rm -f "${PARTNER}" >/dev/null 2>&1 || true
     docker network rm "${NETWORK}" >/dev/null 2>&1 || true
-    if [ "${WROTE_CONFIG}" = 1 ]; then
+    if [[ "${WROTE_CONFIG}" = 1 ]]; then
         rm -f "${CONFIG}"
     fi
 }
 trap clean_up EXIT
 
-if [ -e "${CONFIG}" ]; then
+if [[ -e "${CONFIG}" ]]; then
     echo "${CONFIG} exists: another interop run uses this checkout, or one was killed. Remove the file once no run is left." >&2
     exit 1
 fi

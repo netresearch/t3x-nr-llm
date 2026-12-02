@@ -109,7 +109,7 @@ class SetupWizard {
 
         // Auto-detect on paste or when URL looks complete
         if (endpoint.length > 10 && (endpoint.includes('.') || endpoint.includes('localhost'))) {
-            this.detectProviderSilent(endpoint);
+            void this.detectProviderSilent(endpoint);
         }
     }
 
