@@ -692,7 +692,14 @@ class ToolPlayground {
             return;
         }
 
-        // llm
+        this.showModelDetail(detail, step, data);
+    }
+
+    /**
+     * The detail of one model round (an `llm` step): its header and the
+     * Structured, Raw JSON and Thinking tabs.
+     */
+    showModelDetail(detail, step, data) {
         const isFinal = !(Array.isArray(step.requestedToolCalls) && step.requestedToolCalls.length > 0);
         detail.appendChild(this.detailHeader(
             `Round ${step.round} — ${isFinal ? 'answer' : 'tool request'}`,
