@@ -129,10 +129,15 @@ test.describe('Setup Wizard - 5-Step Provider Onboarding', () => {
       // Click detect - this will make an AJAX call
       // We don't expect it to succeed without a running Ollama, but we verify the button works
       const detectBtn = moduleFrame.locator('#btn-detect');
+      // Tolerant, like the assertion below, which accepts every outcome
+      const detectResponse = page.waitForResponse(
+        (response) => response.url().includes('/nrllm/wizard/detect'),
+        { timeout: 10000 },
+      ).catch(() => null);
       await detectBtn.click();
 
       // Wait briefly for AJAX response
-      await page.waitForTimeout(3000);
+      await detectResponse;
 
       // Either the wizard advances to step 2, or shows an error notification
       // Both are valid outcomes depending on the environment
@@ -375,8 +380,9 @@ test.describe('Configuration Wizard - Create with AI', () => {
       // Click submit without filling description
       await submitBtn.click();
 
-      // The JS handler should add is-invalid class to empty textarea
-      await page.waitForTimeout(500);
+      // The JS handler should add is-invalid class to empty textarea.
+      // Both it and the browser's own validation of the required field focus it.
+      await expect(moduleFrame.locator('#wizard-description')).toBeFocused();
 
       // Either has is-invalid class (JS validation) or browser native validation prevents submission
       // In either case, the form should NOT have submitted (no loading overlay)
@@ -400,8 +406,9 @@ test.describe('Configuration Wizard - Create with AI', () => {
       // Submit the form
       await submitBtn.click();
 
-      // Loading overlay should become visible
-      await page.waitForTimeout(1000);
+      // Loading overlay should become visible. Tolerant: the assertion below
+      // also accepts a page that has already navigated away.
+      await moduleFrame.locator('#wizard-loading:not(.d-none)').waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
 
       // Either:
       // 1. Loading overlay is shown (generation in progress)
@@ -524,7 +531,8 @@ test.describe('Task Wizard - Create with AI', () => {
       if (await submitBtn.count() === 0) return;
 
       await submitBtn.click();
-      await page.waitForTimeout(500);
+      // The JS handler and the browser's own validation of the required field both focus it
+      await expect(moduleFrame.locator('#wizard-description')).toBeFocused();
 
       // Loading overlay should NOT appear
       const loadingVisible = await moduleFrame.locator('#wizard-loading:not(.d-none)').isVisible();
@@ -543,7 +551,8 @@ test.describe('Task Wizard - Create with AI', () => {
 
       await moduleFrame.locator('#wizard-description').fill('Summarize long articles into 3 bullet points');
       await submitBtn.click();
-      await page.waitForTimeout(1000);
+      // Tolerant: the assertion below also accepts a page that has already navigated away
+      await moduleFrame.locator('#wizard-loading:not(.d-none)').waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
 
       const loadingVisible = await moduleFrame.locator('#wizard-loading:not(.d-none)').isVisible().catch(() => false);
       const hasNewHeading = await moduleFrame.getByRole('heading', { level: 1 }).textContent().catch(() => '');
@@ -586,7 +595,8 @@ test.describe('Wizard Navigation from List Pages', () => {
 
       if (count > 0) {
         await wizardLink.first().click();
-        await page.waitForTimeout(2000);
+        await getModuleFrame(page).getByRole('heading', { level: 1, name: /Create Configuration with AI/ })
+          .waitFor({ state: 'visible', timeout: 10000 });
 
         const newFrame = getModuleFrame(page);
         const heading = newFrame.getByRole('heading', { level: 1 });
@@ -606,7 +616,8 @@ test.describe('Wizard Navigation from List Pages', () => {
 
       if (count > 0) {
         await wizardLink.first().click();
-        await page.waitForTimeout(2000);
+        await getModuleFrame(page).getByRole('heading', { level: 1, name: /Create Task with AI/ })
+          .waitFor({ state: 'visible', timeout: 10000 });
 
         const newFrame = getModuleFrame(page);
         const heading = newFrame.getByRole('heading', { level: 1 });
@@ -639,7 +650,10 @@ test.describe('Wizard JavaScript Module Loading', () => {
     await navigateToSetupWizard(page);
 
     // Wait for JS modules to initialize
-    await page.waitForTimeout(2000);
+    // A dynamic import of a module the page already loads settles once that
+    // module has run, so errors from its evaluation have been reported by then.
+    // A string, so TypeScript does not try to resolve the page's import-map specifier.
+    await getModuleFrame(page).locator('html').evaluate("import('@netresearch/nr-llm/Backend/SetupWizard.js')");
 
     // Filter out unrelated errors (e.g., from TYPO3 core)
     const wizardErrors = jsErrors.filter(e =>
@@ -661,7 +675,10 @@ test.describe('Wizard JavaScript Module Loading', () => {
     });
 
     await navigateToConfigWizard(page);
-    await page.waitForTimeout(2000);
+    // A dynamic import of a module the page already loads settles once that
+    // module has run, so errors from its evaluation have been reported by then.
+    // A string, so TypeScript does not try to resolve the page's import-map specifier.
+    await getModuleFrame(page).locator('html').evaluate("import('@netresearch/nr-llm/Backend/WizardFormLoading.js')");
 
     const wizardErrors = jsErrors.filter(e =>
       e.toLowerCase().includes('wizard') ||
@@ -681,7 +698,10 @@ test.describe('Wizard JavaScript Module Loading', () => {
     });
 
     await navigateToTaskWizard(page);
-    await page.waitForTimeout(2000);
+    // A dynamic import of a module the page already loads settles once that
+    // module has run, so errors from its evaluation have been reported by then.
+    // A string, so TypeScript does not try to resolve the page's import-map specifier.
+    await getModuleFrame(page).locator('html').evaluate("import('@netresearch/nr-llm/Backend/WizardFormLoading.js')");
 
     const wizardErrors = jsErrors.filter(e =>
       e.toLowerCase().includes('wizard') ||

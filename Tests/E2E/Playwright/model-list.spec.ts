@@ -93,7 +93,7 @@ test.describe('Model List Module', () => {
 
       // Click first edit button
       await editButtons.first().click();
-      await page.waitForTimeout(1000);
+      await page.waitForURL(/record\/edit|record_edit/);
 
       // Should navigate to edit form (FormEngine)
       await expect(page).toHaveURL(/record\/edit|record_edit/);
@@ -111,7 +111,7 @@ test.describe('Model List Module', () => {
 
       // Click create button
       await createButton.first().click();
-      await page.waitForTimeout(1000);
+      await page.waitForURL(/record\/edit|record_edit/);
 
       // Should navigate to create form (FormEngine)
       await expect(page).toHaveURL(/record\/edit|record_edit/);

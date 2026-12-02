@@ -57,8 +57,8 @@ test.describe('Provider AJAX Actions', () => {
       const ajaxSuccess = await ajaxPromise;
       expect(ajaxSuccess).toBe(true);
 
-      // Verify UI updated (icon should change)
-      await page.waitForTimeout(500);
+      // Verify UI updated (icon should change) - the module reloads on success
+      await expect.poll(async () => (await firstToggle.innerHTML()).includes('toggle-on')).toBe(!wasActive);
       const newHtml = await firstToggle.innerHTML();
       const isNowActive = newHtml.includes('toggle-on');
       expect(isNowActive).not.toBe(wasActive);
@@ -83,7 +83,7 @@ test.describe('Provider AJAX Actions', () => {
 
       // Click toggle and wait for update
       await firstToggle.click();
-      await page.waitForTimeout(1000);
+      await expect.poll(() => firstToggle.innerHTML()).not.toBe(initialHtml);
 
       const newHtml = await firstToggle.innerHTML();
 
@@ -169,7 +169,7 @@ test.describe('Provider AJAX Actions', () => {
       await testButtons.first().click();
 
       // Wait for modal to appear (modal shows test results)
-      await page.waitForTimeout(2000);
+      await expect(page.locator('.t3js-modal').first()).toBeVisible();
 
       // The result opens in core's modal, which TYPO3 renders in the top
       // document, not in the module frame.
@@ -201,7 +201,7 @@ test.describe('Model AJAX Actions', () => {
 
       // Click edit to open form (goes to FormEngine)
       await editButtons.first().click();
-      await page.waitForTimeout(2000);
+      await page.waitForURL(/record\/edit|record_edit/);
 
       // FormEngine loaded - verify URL changed
       await expect(page).toHaveURL(/record\/edit|record_edit/);
@@ -222,7 +222,7 @@ test.describe('Model AJAX Actions', () => {
       }
 
       await editButtons.first().click();
-      await page.waitForTimeout(2000);
+      await page.waitForURL(/record\/edit|record_edit/);
 
       // FormEngine loaded - verify URL changed
       await expect(page).toHaveURL(/record\/edit|record_edit/);
@@ -245,7 +245,7 @@ test.describe('Model AJAX Actions', () => {
       }
 
       await editButtons.first().click();
-      await page.waitForTimeout(2000);
+      await page.waitForURL(/record\/edit|record_edit/);
 
       // FormEngine loaded - verify URL changed
       await expect(page).toHaveURL(/record\/edit|record_edit/);
@@ -266,7 +266,7 @@ test.describe('Model AJAX Actions', () => {
       }
 
       await editButtons.first().click();
-      await page.waitForTimeout(2000);
+      await page.waitForURL(/record\/edit|record_edit/);
 
       // FormEngine loaded - verify URL changed
       await expect(page).toHaveURL(/record\/edit|record_edit/);
@@ -299,8 +299,8 @@ test.describe('Model AJAX Actions', () => {
       const ajaxSuccess = await ajaxPromise;
       expect(ajaxSuccess).toBe(true);
 
-      // Verify icon changed
-      await page.waitForTimeout(500);
+      // Verify icon changed - the module reloads on success
+      await expect.poll(async () => (await firstToggle.innerHTML()).includes('toggle-on')).toBe(!wasActive);
       const newHtml = await firstToggle.innerHTML();
       const isNowActive = newHtml.includes('toggle-on');
       expect(isNowActive).not.toBe(wasActive);
@@ -349,15 +349,18 @@ test.describe('Model AJAX Actions', () => {
       // Find the first non-disabled set-default button and click it
       const firstButton = defaultButtons.first();
 
-      // Click and wait for AJAX
+      // Click and wait for AJAX; on success the module frame reloads
       const ajaxPromise = waitForAjaxSuccess(page, /nrllm.*model.*default/i);
+      const frameReloaded = page.waitForEvent('framenavigated', {
+        predicate: (frame) => frame.parentFrame() === page.mainFrame(),
+      });
       await firstButton.click();
 
       const ajaxSuccess = await ajaxPromise;
       expect(ajaxSuccess).toBe(true);
 
       // Wait for UI update
-      await page.waitForTimeout(1000);
+      await frameReloaded;
 
       // Just verify page still works after setting default
       const heading = moduleFrame.getByRole('heading', { level: 1 });
@@ -410,10 +413,11 @@ test.describe('Configuration AJAX Actions', () => {
       }
 
       // Click and verify the button is interactive (AJAX action)
+      const responsePromise = page.waitForResponse((response) => response.url().includes('/nrllm/config/set-default'));
       await defaultButtons.first().click();
 
       // Wait for any potential AJAX response and UI update
-      await page.waitForTimeout(1000);
+      await responsePromise;
 
       // Verify page still works after clicking (no errors)
       const heading = moduleFrame.getByRole('heading', { level: 1 });
@@ -475,7 +479,7 @@ test.describe('Configuration AJAX Actions', () => {
 
       // Click the first edit button to open the form (FormEngine)
       await editButtons.first().click();
-      await page.waitForTimeout(2000);
+      await page.waitForURL(/record\/edit|record_edit/);
 
       // FormEngine loaded - verify URL changed
       await expect(page).toHaveURL(/record\/edit|record_edit/);
@@ -525,8 +529,8 @@ test.describe('AJAX Error Handling', () => {
     await firstButton.click();
 
     // Quickly check if button shows loading state
-    // (this may be very fast, so we just verify the button is accessible)
-    await page.waitForTimeout(100);
+    // (this may be very fast, so we just verify the button is accessible).
+    // The click handler disables the button synchronously, so it is read at once.
     const isDisabled = await firstButton.isDisabled();
 
     // Button should either be disabled or show some loading indicator

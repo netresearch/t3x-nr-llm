@@ -28,9 +28,10 @@ test('Debug: Click provider test button and capture network', async ({ authentic
 
   // Navigate to providers (module is under 'admin' parent, path is /module/nrllm/providers)
   await page.goto('/typo3/module/nrllm/providers');
-  await page.waitForTimeout(3000);
 
   const moduleFrame = getModuleFrame(page);
+  // Tolerant, like the table wait below: this debug test reports, it does not gate.
+  await moduleFrame.getByRole('heading', { level: 1 }).waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
 
   // Also try to get console from the iframe
   const frames = page.frames();
@@ -70,7 +71,8 @@ test('Debug: Click provider test button and capture network', async ({ authentic
     await firstBtn.click();
 
     // Wait for modal to appear (may be in shadow DOM or specific TYPO3 container)
-    await page.waitForTimeout(3000);
+    await page.locator('.t3js-modal, typo3-backend-modal, .modal.show, [role="dialog"], .modal-dialog')
+      .first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
 
     // Check for modal in various locations
     const modalInMain = page.locator('.modal.show, [role="dialog"], .modal-dialog');
