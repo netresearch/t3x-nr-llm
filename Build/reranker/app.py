@@ -54,6 +54,35 @@ def _score(query: str, documents: list[dict]) -> list[dict]:
     ]
 
 
+def _validation_error(data: object) -> tuple[int, dict] | None:
+    """The status and error payload for a body that is not a valid request.
+
+    None when the body is a JSON object with a non-empty string query and at
+    most MAX_DOCUMENTS documents that each carry a string id and text.
+    """
+    if not isinstance(data, dict):
+        return 400, {"error": "expected a JSON object"}
+
+    query = data.get("query")
+    documents = data.get("documents")
+    if (
+        not isinstance(query, str)
+        or query == ""
+        or not isinstance(documents, list)
+        or not all(isinstance(d, dict) for d in documents)
+    ):
+        return 400, {"error": "expected {query: string, documents: [{id, text}]}"}
+    if len(documents) > MAX_DOCUMENTS:
+        return 413, {"error": f"too many documents (max {MAX_DOCUMENTS})"}
+    if any(
+        not isinstance(document.get("id"), str)
+        or not isinstance(document.get("text"), str)
+        for document in documents
+    ):
+        return 400, {"error": "documents must contain string id and text fields"}
+    return None
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -104,34 +133,12 @@ class Handler(BaseHTTPRequestHandler):
             self._send(400, {"error": "invalid JSON body"})
             return
 
-        if not isinstance(data, dict):
-            self._send(400, {"error": "expected a JSON object"})
+        refusal = _validation_error(data)
+        if refusal is not None:
+            self._send(*refusal)
             return
-
-        query = data.get("query")
-        documents = data.get("documents")
-        if (
-            not isinstance(query, str)
-            or query == ""
-            or not isinstance(documents, list)
-            or not all(isinstance(d, dict) for d in documents)
-        ):
-            self._send(
-                400, {"error": "expected {query: string, documents: [{id, text}]}"}
-            )
-            return
-        if len(documents) > MAX_DOCUMENTS:
-            self._send(413, {"error": f"too many documents (max {MAX_DOCUMENTS})"})
-            return
-        if any(
-            not isinstance(document.get("id"), str)
-            or not isinstance(document.get("text"), str)
-            for document in documents
-        ):
-            self._send(
-                400, {"error": "documents must contain string id and text fields"}
-            )
-            return
+        query = data["query"]
+        documents = data["documents"]
         if documents == []:
             self._send(200, {"scores": []})
             return
