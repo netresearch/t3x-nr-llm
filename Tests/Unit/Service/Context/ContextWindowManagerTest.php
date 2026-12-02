@@ -395,11 +395,8 @@ final class ContextWindowManagerTest extends TestCase
             $data = $message instanceof ChatMessage ? $message->toArray() : $message;
             $role = $data['role'] ?? '';
             if ($role === 'assistant') {
-                $toolCalls = is_array($data['tool_calls'] ?? null) ? $data['tool_calls'] : [];
-                foreach ($toolCalls as $call) {
-                    if (is_array($call) && is_string($call['id'] ?? null)) {
-                        $open[$call['id']] = true;
-                    }
+                foreach ($this->toolCallIdsOf($data) as $callId) {
+                    $open[$callId] = true;
                 }
             } elseif ($role === 'tool') {
                 $id = is_string($data['tool_call_id'] ?? null) ? $data['tool_call_id'] : '';
@@ -410,5 +407,25 @@ final class ContextWindowManagerTest extends TestCase
         }
 
         return true;
+    }
+
+    /**
+     * The ids of the tool calls an assistant message carries.
+     *
+     * @param array<array-key, mixed> $data
+     *
+     * @return list<string>
+     */
+    private function toolCallIdsOf(array $data): array
+    {
+        $ids       = [];
+        $toolCalls = is_array($data['tool_calls'] ?? null) ? $data['tool_calls'] : [];
+        foreach ($toolCalls as $call) {
+            if (is_array($call) && is_string($call['id'] ?? null)) {
+                $ids[] = $call['id'];
+            }
+        }
+
+        return $ids;
     }
 }

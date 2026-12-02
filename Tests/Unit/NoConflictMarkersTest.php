@@ -81,14 +81,7 @@ final class NoConflictMarkersTest extends AbstractUnitTestCase
                 continue;
             }
 
-            $lines = explode("\n", (string) file_get_contents($entry->getPathname()));
-            foreach ($lines as $number => $line) {
-                foreach (self::MARKERS as $marker) {
-                    if (str_starts_with($line, $marker)) {
-                        $found[] = sprintf('%s:%d  %s', $relative, $number + 1, $line);
-                    }
-                }
-            }
+            array_push($found, ...$this->markerLinesIn($entry->getPathname(), $relative));
         }
 
         self::assertSame(
@@ -98,6 +91,27 @@ final class NoConflictMarkersTest extends AbstractUnitTestCase
             . "<<<<<<< and >>>>>>> lines leaves the base marker behind, and the file stops looking conflicted:\n"
             . implode("\n", $found),
         );
+    }
+
+    /**
+     * Every line of one file that starts with a conflict marker, as
+     * "<relative path>:<line>  <line>".
+     *
+     * @return list<string>
+     */
+    private function markerLinesIn(string $path, string $relative): array
+    {
+        $found = [];
+        $lines = explode("\n", (string) file_get_contents($path));
+        foreach ($lines as $number => $line) {
+            foreach (self::MARKERS as $marker) {
+                if (str_starts_with($line, $marker)) {
+                    $found[] = sprintf('%s:%d  %s', $relative, $number + 1, $line);
+                }
+            }
+        }
+
+        return $found;
     }
 
     /**

@@ -259,43 +259,7 @@ final class ApiSurfaceRenderer
      */
     private function declaredLines(ReflectionClass $reflection): array
     {
-        $lines = [];
-
-        if ($reflection->isEnum()) {
-            $enumName = $reflection->getName();
-            assert(is_subclass_of($enumName, UnitEnum::class));
-            $enum = new ReflectionEnum($enumName);
-            foreach ($enum->getCases() as $case) {
-                // The BACKING VALUE is rendered, not just the case name: for
-                // `@api` enums the values are the frozen vocabulary (persisted
-                // rows, wire formats, CSV round-trips), and a name-only line
-                // let `case Read = 'read'` become `= 'reveal'` with the
-                // snapshot staying byte-identical. The enum-case constant
-                // path cannot catch it either: `isEnumCase()` rows are
-                // skipped below and `getValue()` on a case renders as
-                // `array`. json_encode keeps the rendering deterministic.
-                $lines[] = $case instanceof ReflectionEnumBackedCase
-                    ? sprintf('case %s = %s', $case->getName(), json_encode($case->getBackingValue(), JSON_THROW_ON_ERROR))
-                    : 'case ' . $case->getName();
-            }
-        }
-
-        foreach ($reflection->getReflectionConstants(ReflectionClassConstant::IS_PUBLIC) as $constant) {
-            if ($constant->getDeclaringClass()->getName() !== $reflection->getName()) {
-                continue;
-            }
-
-            if ($constant->isEnumCase()) {
-                continue;
-            }
-
-            $value   = $constant->getValue();
-            $lines[] = sprintf(
-                'const %s = %s',
-                $constant->getName(),
-                is_scalar($value) || $value === null ? json_encode($value, JSON_THROW_ON_ERROR) : 'array',
-            );
-        }
+        $lines = [...$this->enumCaseLines($reflection), ...$this->constantLines($reflection)];
 
         foreach ($this->declaredPublicProperties($reflection) as $property) {
             $lines[] = sprintf(
@@ -344,6 +308,71 @@ final class ApiSurfaceRenderer
         }
 
         sort($lines);
+
+        return $lines;
+    }
+
+    /**
+     * One `case` line per case of an enum; nothing for any other class.
+     *
+     * @param ReflectionClass<object> $reflection
+     *
+     * @return list<string>
+     */
+    private function enumCaseLines(ReflectionClass $reflection): array
+    {
+        if (!$reflection->isEnum()) {
+            return [];
+        }
+
+        $lines    = [];
+        $enumName = $reflection->getName();
+        assert(is_subclass_of($enumName, UnitEnum::class));
+        $enum = new ReflectionEnum($enumName);
+        foreach ($enum->getCases() as $case) {
+            // The BACKING VALUE is rendered, not just the case name: for
+            // `@api` enums the values are the frozen vocabulary (persisted
+            // rows, wire formats, CSV round-trips), and a name-only line
+            // let `case Read = 'read'` become `= 'reveal'` with the
+            // snapshot staying byte-identical. The enum-case constant
+            // path cannot catch it either: `isEnumCase()` rows are
+            // skipped in constantLines() and `getValue()` on a case renders
+            // as `array`. json_encode keeps the rendering deterministic.
+            $lines[] = $case instanceof ReflectionEnumBackedCase
+                ? sprintf('case %s = %s', $case->getName(), json_encode($case->getBackingValue(), JSON_THROW_ON_ERROR))
+                : 'case ' . $case->getName();
+        }
+
+        return $lines;
+    }
+
+    /**
+     * One `const` line per public constant the class itself declares; enum
+     * cases are rendered by enumCaseLines().
+     *
+     * @param ReflectionClass<object> $reflection
+     *
+     * @return list<string>
+     */
+    private function constantLines(ReflectionClass $reflection): array
+    {
+        $lines = [];
+        foreach ($reflection->getReflectionConstants(ReflectionClassConstant::IS_PUBLIC) as $constant) {
+            if ($constant->getDeclaringClass()->getName() !== $reflection->getName()) {
+                continue;
+            }
+
+            if ($constant->isEnumCase()) {
+                continue;
+            }
+
+            $value   = $constant->getValue();
+            $lines[] = sprintf(
+                'const %s = %s',
+                $constant->getName(),
+                is_scalar($value) || $value === null ? json_encode($value, JSON_THROW_ON_ERROR) : 'array',
+            );
+        }
 
         return $lines;
     }

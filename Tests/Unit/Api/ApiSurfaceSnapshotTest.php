@@ -136,24 +136,7 @@ final class ApiSurfaceSnapshotTest extends TestCase
         $violations = [];
 
         foreach ($apiClasses as $fqcn) {
-            $reflection = new ReflectionClass($fqcn);
-            foreach ($renderer->declaredPublicMethods($reflection) as $method) {
-                foreach ($this->ownTypesOf($method) as $type) {
-                    if (!isset($apiSet[$type])) {
-                        $violations[] = sprintf('%s::%s() mentions %s', $fqcn, $method->getName(), $type);
-                    }
-                }
-            }
-
-            // Public property types are surface too — a promoted readonly
-            // property leaks its type exactly like a getter would.
-            foreach ($renderer->declaredPublicProperties($reflection) as $property) {
-                foreach ($this->ownNamespaceOnly($this->namedClassTypes($property->getType())) as $type) {
-                    if (!isset($apiSet[$type])) {
-                        $violations[] = sprintf('%s::$%s mentions %s', $fqcn, $property->getName(), $type);
-                    }
-                }
-            }
+            array_push($violations, ...$this->nonApiTypesIn($fqcn, $renderer, $apiSet));
         }
 
         self::assertSame(
@@ -162,6 +145,41 @@ final class ApiSurfaceSnapshotTest extends TestCase
             "Types reachable through @api signatures must be @api themselves (ADR-127 closure rule):\n"
             . implode("\n", $violations),
         );
+    }
+
+    /**
+     * Every own-namespace type in a public method or property signature of one.
+     *
+     * @api class that is not @api itself.
+     *
+     * @param class-string        $fqcn
+     * @param array<string, true> $apiSet
+     *
+     * @return list<string>
+     */
+    private function nonApiTypesIn(string $fqcn, ApiSurfaceRenderer $renderer, array $apiSet): array
+    {
+        $violations = [];
+        $reflection = new ReflectionClass($fqcn);
+        foreach ($renderer->declaredPublicMethods($reflection) as $method) {
+            foreach ($this->ownTypesOf($method) as $type) {
+                if (!isset($apiSet[$type])) {
+                    $violations[] = sprintf('%s::%s() mentions %s', $fqcn, $method->getName(), $type);
+                }
+            }
+        }
+
+        // Public property types are surface too — a promoted readonly
+        // property leaks its type exactly like a getter would.
+        foreach ($renderer->declaredPublicProperties($reflection) as $property) {
+            foreach ($this->ownNamespaceOnly($this->namedClassTypes($property->getType())) as $type) {
+                if (!isset($apiSet[$type])) {
+                    $violations[] = sprintf('%s::$%s mentions %s', $fqcn, $property->getName(), $type);
+                }
+            }
+        }
+
+        return $violations;
     }
 
     // ==================== discovery ====================

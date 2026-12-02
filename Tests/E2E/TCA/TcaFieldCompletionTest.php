@@ -197,22 +197,10 @@ final class TcaFieldCompletionTest extends TestCase
                 continue;
             }
 
-            $label       = $fieldConfig['label'] ?? '';
-            $description = $fieldConfig['description'] ?? '';
-
-            // Check label translation exists
-            if (is_string($label) && str_starts_with($label, 'LLL:EXT:nr_llm/')) {
-                $transUnitId = $this->extractTransUnitId($label);
-                if ($transUnitId !== null && !str_contains($xliffContent, 'id="' . $transUnitId . '"')) {
-                    $missingTranslations[] = $transUnitId . ' (label for ' . $fieldName . ')';
-                }
-            }
-
-            // Check description translation exists
-            if (is_string($description) && str_starts_with($description, 'LLL:EXT:nr_llm/')) {
-                $transUnitId = $this->extractTransUnitId($description);
-                if ($transUnitId !== null && !str_contains($xliffContent, 'id="' . $transUnitId . '"')) {
-                    $missingTranslations[] = $transUnitId . ' (description for ' . $fieldName . ')';
+            foreach (['label', 'description'] as $kind) {
+                $missing = $this->missingTransUnitId($fieldConfig[$kind] ?? '', $xliffContent);
+                if ($missing !== null) {
+                    $missingTranslations[] = $missing . ' (' . $kind . ' for ' . $fieldName . ')';
                 }
             }
         }
@@ -225,6 +213,24 @@ final class TcaFieldCompletionTest extends TestCase
                 implode(', ', $missingTranslations),
             ),
         );
+    }
+
+    /**
+     * The trans-unit ID an nr_llm LLL reference names when locallang_tca.xlf
+     * has no unit with that ID; null for any other value.
+     */
+    private function missingTransUnitId(mixed $reference, string $xliffContent): ?string
+    {
+        if (!is_string($reference) || !str_starts_with($reference, 'LLL:EXT:nr_llm/')) {
+            return null;
+        }
+
+        $transUnitId = $this->extractTransUnitId($reference);
+        if ($transUnitId === null || str_contains($xliffContent, 'id="' . $transUnitId . '"')) {
+            return null;
+        }
+
+        return $transUnitId;
     }
 
     /**
