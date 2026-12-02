@@ -395,9 +395,7 @@ final class ContextWindowManagerTest extends TestCase
             $data = $message instanceof ChatMessage ? $message->toArray() : $message;
             $role = $data['role'] ?? '';
             if ($role === 'assistant') {
-                foreach ($this->toolCallIdsOf($data) as $callId) {
-                    $open[$callId] = true;
-                }
+                $open += array_fill_keys($this->toolCallIdsOf($data), true);
             } elseif ($role === 'tool') {
                 $id = is_string($data['tool_call_id'] ?? null) ? $data['tool_call_id'] : '';
                 if ($id === '' || !isset($open[$id])) {
