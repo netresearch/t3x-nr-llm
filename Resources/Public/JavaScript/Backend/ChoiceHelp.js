@@ -26,7 +26,7 @@ import DocumentService from '@typo3/core/document-service.js';
  * @returns {{description: string, facts: string[]}|null}
  */
 export function summaryFor(map, value) {
-    if (typeof value !== 'string' || value === '' || !Object.prototype.hasOwnProperty.call(map, value)) {
+    if (typeof value !== 'string' || value === '' || !Object.hasOwn(map, value)) {
         return null;
     }
     const entry = map[value];
@@ -48,7 +48,7 @@ export function activeValue(select) {
     if (selected.length === 0) {
         return '';
     }
-    return selected[selected.length - 1].value;
+    return selected.at(-1).value;
 }
 
 /**

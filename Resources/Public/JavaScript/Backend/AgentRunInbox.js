@@ -66,7 +66,7 @@ class AgentRunInbox {
         // Deny differ only in that button's value.
         const submitter = event.submitter instanceof HTMLElement ? event.submitter : null;
         const data = new FormData(form);
-        if (submitter && submitter.name) {
+        if (submitter?.name) {
             data.append(submitter.name, submitter.value);
         }
 

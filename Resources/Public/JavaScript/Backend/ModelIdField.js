@@ -24,7 +24,7 @@ import { readAjaxError } from '@netresearch/nr-llm/Backend/AjaxError.js';
      * values). Modalities and features (streaming, audio, vision, tools, ...)
      * do not.
      */
-    const KIND_CAPABILITIES = ['chat', 'completion', 'embeddings', 'image', 'text_to_speech', 'transcription', 'decision'];
+    const KIND_CAPABILITIES = new Set(['chat', 'completion', 'embeddings', 'image', 'text_to_speech', 'transcription', 'decision']);
 
     /**
      * Find the TYPO3 FormEngine field name for a given column in the same record.
@@ -215,11 +215,11 @@ import { readAjaxError } from '@netresearch/nr-llm/Backend/AjaxError.js';
         const boxes = Array.from(document.querySelectorAll(selector)).filter(function (el) {
             return el.type === 'checkbox';
         });
-        const ticked = boxes.filter(function (el) { return el.checked; }).map(function (el) { return el.value; });
-        const kinds = model.capabilities.filter(function (capability) { return KIND_CAPABILITIES.includes(capability); });
+        const ticked = new Set(boxes.filter(function (el) { return el.checked; }).map(function (el) { return el.value; }));
+        const kinds = model.capabilities.filter(function (capability) { return KIND_CAPABILITIES.has(capability); });
         const keepTicks = model.capabilitiesInferred === true
             && kinds.length > 0
-            && kinds.every(function (capability) { return ticked.includes(capability); });
+            && kinds.every(function (capability) { return ticked.has(capability); });
         boxes.forEach(function (el) {
             el.checked = model.capabilities.includes(el.value) || (keepTicks && el.checked);
             el.dispatchEvent(new Event('change', { bubbles: true }));
