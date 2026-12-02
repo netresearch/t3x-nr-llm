@@ -6,7 +6,8 @@
         ],
         "excludes": [
             "Domain/Model",
-            "Exception",
+            "#(^|/)Exception/#",
+            "#Exception\\.php$#",
             "Controller"
         ]
     },
