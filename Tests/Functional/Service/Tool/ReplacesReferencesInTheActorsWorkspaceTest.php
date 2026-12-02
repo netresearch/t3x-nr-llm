@@ -1967,13 +1967,7 @@ final class ReplacesReferencesInTheActorsWorkspaceTest extends AbstractFunctiona
         foreach ($rows as $row) {
             $workspace = (int) $row['t3ver_wsid'];
             if ($workspace === 0) {
-                $version = null;
-                foreach ($rows as $candidate) {
-                    if ((int) $candidate['t3ver_oid'] === (int) $row['uid'] && (int) $candidate['t3ver_wsid'] === self::DRAFT) {
-                        $version = $candidate;
-                    }
-                }
-
+                $version = $this->draftVersionOf($rows, (int) $row['uid']);
                 if ($version !== null && (int) $version['t3ver_state'] === 2) {
                     continue;
                 }
@@ -1995,6 +1989,26 @@ final class ReplacesReferencesInTheActorsWorkspaceTest extends AbstractFunctiona
         sort($shown);
 
         return array_map(static fn (array $entry): int => $entry[2], $shown);
+    }
+
+    /**
+     * The draft version of the live reference `$liveUid` among `$rows` (the
+     * last one, should there be several), or null.
+     *
+     * @param list<array<string, mixed>> $rows
+     *
+     * @return array<string, mixed>|null
+     */
+    private function draftVersionOf(array $rows, int $liveUid): ?array
+    {
+        $version = null;
+        foreach ($rows as $candidate) {
+            if ((int) $candidate['t3ver_oid'] === $liveUid && (int) $candidate['t3ver_wsid'] === self::DRAFT) {
+                $version = $candidate;
+            }
+        }
+
+        return $version;
     }
 
     /**

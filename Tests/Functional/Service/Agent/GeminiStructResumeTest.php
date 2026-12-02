@@ -244,8 +244,27 @@ final class GeminiStructResumeTest extends AbstractFunctionalTestCase
             $resumedPayload['contents'] ?? null,
             'The signed parts, order and each result-to-function mapping are the literal provider contract.',
         );
+        $this->assertEmptyNativeObjectsOnTheWire((string) $resumedRequests[0]->getBody(), count($expectedExecutions));
+
+        self::assertSame(
+            'Replay completed.',
+            $resumed->loopResult?->finalContent,
+        );
+        self::assertSame(2, $resumed->loopResult?->iterations);
+        $completed = $this->repository()->findByUuid($stored->uuid);
+        self::assertNotNull($completed);
+        self::assertSame(AgentRunStatus::COMPLETED, $completed->statusEnum());
+        self::assertNull($completed->suspendedState);
+    }
+
+    /**
+     * Decoded as objects, the resumed request keeps every functionCall's args
+     * and every result turn's response as an empty JSON object, not an array.
+     */
+    private function assertEmptyNativeObjectsOnTheWire(string $body, int $expectedCalls): void
+    {
         $objectPayload = json_decode(
-            (string) $resumedRequests[0]->getBody(),
+            $body,
             false,
             512,
             JSON_THROW_ON_ERROR,
@@ -271,7 +290,7 @@ final class GeminiStructResumeTest extends AbstractFunctionalTestCase
             }
         }
 
-        self::assertSame(count($expectedExecutions), $wireCallCount);
+        self::assertSame($expectedCalls, $wireCallCount);
         foreach (array_slice($objectContents, 2) as $resultTurn) {
             self::assertInstanceOf(stdClass::class, $resultTurn);
             $resultParts = $resultTurn->parts ?? null;
@@ -284,16 +303,6 @@ final class GeminiStructResumeTest extends AbstractFunctionalTestCase
             self::assertInstanceOf(stdClass::class, $response);
             self::assertSame([], get_object_vars($response));
         }
-
-        self::assertSame(
-            'Replay completed.',
-            $resumed->loopResult?->finalContent,
-        );
-        self::assertSame(2, $resumed->loopResult?->iterations);
-        $completed = $this->repository()->findByUuid($stored->uuid);
-        self::assertNotNull($completed);
-        self::assertSame(AgentRunStatus::COMPLETED, $completed->statusEnum());
-        self::assertNull($completed->suspendedState);
     }
 
     /**

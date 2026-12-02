@@ -57,6 +57,7 @@ use Psr\Log\LogLevel;
 use Psr\Log\NullLogger;
 use Throwable;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Extbase\Persistence\ObjectStorage;
 
 /**
@@ -812,22 +813,8 @@ final class ProcessRunPreparerTest extends AbstractFunctionalTestCase
             $actingUser    = $kind === 'subject' ? null : $this->actingUser(self::OWNER);
             $preparer      = $this->preparer();
 
-            if ($kind === 'four-eyes') {
-                $configuration->setRequireSecondApprover(true);
-            }
-
-            if ($kind === 'configuration') {
-                $configuration->setBeGroups($this->beGroups(8));
-            }
-
-            if ($kind === 'lineage') {
-                $this->appendRawLineage($origin, '{}');
-            }
-
             $connection = $this->pool()->getConnectionForTable('tx_nrllm_skill_approval');
-            if ($kind === 'store') {
-                $connection->executeStatement('ALTER TABLE tx_nrllm_skill_approval RENAME TO tx_nrllm_skill_approval_away');
-            }
+            $this->arrangeRefusal($kind, $configuration, $origin, $connection);
 
             try {
                 $preparer->prepare($request, $actingUser, $refusedHandle);
@@ -854,6 +841,30 @@ final class ProcessRunPreparerTest extends AbstractFunctionalTestCase
 
             $this->releaseProcess($origin);
             self::assertNull($this->prepare($this->request($configuration, null, predecessor: $refusedHandle->uuid))->pin, $case . ': an explicit end still ends it');
+        }
+    }
+
+    /**
+     * The part of a refusal case that differs by kind: four-eyes turned on,
+     * the configuration's groups changed, the origin's lineage made unreadable
+     * or the approval table moved away. The other kinds need nothing here.
+     */
+    private function arrangeRefusal(string $kind, LlmConfiguration $configuration, string $origin, Connection $approvals): void
+    {
+        if ($kind === 'four-eyes') {
+            $configuration->setRequireSecondApprover(true);
+        }
+
+        if ($kind === 'configuration') {
+            $configuration->setBeGroups($this->beGroups(8));
+        }
+
+        if ($kind === 'lineage') {
+            $this->appendRawLineage($origin, '{}');
+        }
+
+        if ($kind === 'store') {
+            $approvals->executeStatement('ALTER TABLE tx_nrllm_skill_approval RENAME TO tx_nrllm_skill_approval_away');
         }
     }
 

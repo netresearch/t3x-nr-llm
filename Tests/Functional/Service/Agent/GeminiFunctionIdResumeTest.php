@@ -369,44 +369,7 @@ final class GeminiFunctionIdResumeTest extends AbstractFunctionalTestCase
             self::assertStringNotContainsString($publicId, $wire);
         }
 
-        $objectPayload = json_decode($wire, false, 512, JSON_THROW_ON_ERROR);
-        self::assertInstanceOf(stdClass::class, $objectPayload);
-        $objectContents = $objectPayload->contents ?? null;
-        self::assertIsArray($objectContents);
-        $assistant = $objectContents[1] ?? null;
-        self::assertInstanceOf(stdClass::class, $assistant);
-        $parts = $assistant->parts ?? null;
-        self::assertIsArray($parts);
-        $callCount = 0;
-        foreach ($parts as $part) {
-            self::assertInstanceOf(stdClass::class, $part);
-            if (isset($part->functionCall)) {
-                ++$callCount;
-                self::assertInstanceOf(stdClass::class, $part->functionCall);
-                self::assertInstanceOf(
-                    stdClass::class,
-                    $part->functionCall->args,
-                );
-                self::assertSame([], get_object_vars($part->functionCall->args));
-            }
-        }
-
-        self::assertSame(count($nativeIds), $callCount);
-        foreach (array_slice($objectContents, 2) as $index => $turn) {
-            self::assertInstanceOf(stdClass::class, $turn);
-            $parts = $turn->parts ?? null;
-            self::assertIsArray($parts);
-            $part = $parts[0] ?? null;
-            self::assertInstanceOf(stdClass::class, $part);
-            $functionResponse = $part->functionResponse ?? null;
-            self::assertInstanceOf(stdClass::class, $functionResponse);
-            $response = $functionResponse->response ?? null;
-            self::assertInstanceOf(stdClass::class, $response);
-            self::assertSame(
-                ['execution' => $index + 1],
-                get_object_vars($response),
-            );
-        }
+        $this->assertNativeObjectsOnTheWire($wire, count($nativeIds));
 
         self::assertSame(
             'Identity replay completed.',
@@ -429,6 +392,52 @@ final class GeminiFunctionIdResumeTest extends AbstractFunctionalTestCase
         self::assertSame('', $completedRow['suspended_state']);
         self::assertSame('', $completedRow['claimed_by']);
         self::assertSame(0, (int) $completedRow['lease_expires']);
+    }
+
+    /**
+     * Decoded as objects, the resumed request keeps every functionCall's args
+     * as an empty JSON object, and each result turn answers its own execution.
+     */
+    private function assertNativeObjectsOnTheWire(string $wire, int $expectedCalls): void
+    {
+        $objectPayload = json_decode($wire, false, 512, JSON_THROW_ON_ERROR);
+        self::assertInstanceOf(stdClass::class, $objectPayload);
+        $objectContents = $objectPayload->contents ?? null;
+        self::assertIsArray($objectContents);
+        $assistant = $objectContents[1] ?? null;
+        self::assertInstanceOf(stdClass::class, $assistant);
+        $parts = $assistant->parts ?? null;
+        self::assertIsArray($parts);
+        $callCount = 0;
+        foreach ($parts as $part) {
+            self::assertInstanceOf(stdClass::class, $part);
+            if (isset($part->functionCall)) {
+                ++$callCount;
+                self::assertInstanceOf(stdClass::class, $part->functionCall);
+                self::assertInstanceOf(
+                    stdClass::class,
+                    $part->functionCall->args,
+                );
+                self::assertSame([], get_object_vars($part->functionCall->args));
+            }
+        }
+
+        self::assertSame($expectedCalls, $callCount);
+        foreach (array_slice($objectContents, 2) as $index => $turn) {
+            self::assertInstanceOf(stdClass::class, $turn);
+            $parts = $turn->parts ?? null;
+            self::assertIsArray($parts);
+            $part = $parts[0] ?? null;
+            self::assertInstanceOf(stdClass::class, $part);
+            $functionResponse = $part->functionResponse ?? null;
+            self::assertInstanceOf(stdClass::class, $functionResponse);
+            $response = $functionResponse->response ?? null;
+            self::assertInstanceOf(stdClass::class, $response);
+            self::assertSame(
+                ['execution' => $index + 1],
+                get_object_vars($response),
+            );
+        }
     }
 
     /**
