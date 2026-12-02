@@ -88,70 +88,12 @@ final readonly class ChatMessage implements JsonSerializable
         public ?string $toolCallId = null,
         ?array $providerItems = null,
     ) {
-        if ($providerItems === null) {
-            $this->providerItems = null;
-        } else {
-            $items = [];
-            foreach ($providerItems as $item) {
-                if (!is_array($item)) {
-                    throw new InvalidArgumentException(
-                        'Every element of $providerItems must be an array.',
-                        1758600001,
-                    );
-                }
+        $this->providerItems = $this->validatedProviderItems($providerItems);
 
-                /** @var array<string, mixed> $item */
-                $items[] = $item;
-            }
-
-            $this->providerItems = $items;
-        }
-
-        $resolved = $role instanceof MessageRole ? $role : MessageRole::tryFrom($role);
-        if ($resolved === null) {
-            throw new InvalidArgumentException(
-                sprintf(
-                    'Invalid role "%s". Valid roles: %s',
-                    is_string($role) ? $role : $role->value,
-                    implode(', ', MessageRole::values()),
-                ),
-                1736502001,
-            );
-        }
-
+        $resolved   = $this->resolvedRole($role);
         $this->role = $resolved->value;
 
-        if ($toolCalls !== null && $resolved !== MessageRole::ASSISTANT) {
-            throw new InvalidArgumentException(
-                sprintf('Tool calls are only allowed on assistant messages, got role "%s".', $resolved->value),
-                1752400001,
-            );
-        }
-
-        if ($toolCalls === []) {
-            throw new InvalidArgumentException(
-                'An assistant tool-call message requires at least one tool call.',
-                1752400002,
-            );
-        }
-
-        if ($toolCalls === null) {
-            $this->toolCalls = null;
-        } else {
-            $validated = [];
-            foreach ($toolCalls as $call) {
-                if (!$call instanceof ToolCall) {
-                    throw new InvalidArgumentException(
-                        'Every element of $toolCalls must be a ToolCall instance.',
-                        1752400003,
-                    );
-                }
-
-                $validated[] = $call;
-            }
-
-            $this->toolCalls = $validated;
-        }
+        $this->toolCalls = $this->validatedToolCalls($toolCalls, $resolved);
 
         if ($this->toolCallId !== null && $resolved !== MessageRole::TOOL) {
             throw new InvalidArgumentException(
@@ -166,6 +108,90 @@ final readonly class ChatMessage implements JsonSerializable
                 1752400005,
             );
         }
+    }
+
+    /**
+     * @param array<array-key, mixed>|null $providerItems
+     *
+     * @return list<array<string, mixed>>|null
+     */
+    private function validatedProviderItems(?array $providerItems): ?array
+    {
+        if ($providerItems === null) {
+            return null;
+        }
+
+        $items = [];
+        foreach ($providerItems as $item) {
+            if (!is_array($item)) {
+                throw new InvalidArgumentException(
+                    'Every element of $providerItems must be an array.',
+                    1758600001,
+                );
+            }
+
+            /** @var array<string, mixed> $item */
+            $items[] = $item;
+        }
+
+        return $items;
+    }
+
+    private function resolvedRole(string|MessageRole $role): MessageRole
+    {
+        $resolved = $role instanceof MessageRole ? $role : MessageRole::tryFrom($role);
+        if ($resolved === null) {
+            throw new InvalidArgumentException(
+                sprintf(
+                    'Invalid role "%s". Valid roles: %s',
+                    is_string($role) ? $role : $role->value,
+                    implode(', ', MessageRole::values()),
+                ),
+                1736502001,
+            );
+        }
+
+        return $resolved;
+    }
+
+    /**
+     * @param array<array-key, mixed>|null $toolCalls
+     *
+     * @return list<ToolCall>|null
+     */
+    private function validatedToolCalls(?array $toolCalls, MessageRole $role): ?array
+    {
+        if ($toolCalls !== null && $role !== MessageRole::ASSISTANT) {
+            throw new InvalidArgumentException(
+                sprintf('Tool calls are only allowed on assistant messages, got role "%s".', $role->value),
+                1752400001,
+            );
+        }
+
+        if ($toolCalls === []) {
+            throw new InvalidArgumentException(
+                'An assistant tool-call message requires at least one tool call.',
+                1752400002,
+            );
+        }
+
+        if ($toolCalls === null) {
+            return null;
+        }
+
+        $validated = [];
+        foreach ($toolCalls as $call) {
+            if (!$call instanceof ToolCall) {
+                throw new InvalidArgumentException(
+                    'Every element of $toolCalls must be a ToolCall instance.',
+                    1752400003,
+                );
+            }
+
+            $validated[] = $call;
+        }
+
+        return $validated;
     }
 
     /**

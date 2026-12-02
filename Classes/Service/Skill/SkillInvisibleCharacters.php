@@ -48,40 +48,9 @@ final class SkillInvisibleCharacters
         $findings = [];
         $total    = 0;
         foreach ($texts as $field => $text) {
-            if (!mb_check_encoding($text, 'UTF-8')) {
-                if (count($findings) < self::MAX_LISTED) {
-                    $findings[] = sprintf('%s: not valid UTF-8', $field);
-                }
-
-                ++$total;
-                continue;
-            }
-
-            // Layout whitespace becomes a plain space of the same byte length,
-            // so offsets stay those of the original text.
-            $probe = strtr($text, ["\n" => ' ', "\r" => ' ', "\t" => ' ']);
-            if (preg_match_all(self::PATTERN, $probe, $matches, PREG_OFFSET_CAPTURE) === false) {
-                if (count($findings) < self::MAX_LISTED) {
-                    $findings[] = sprintf('%s: could not be checked', $field);
-                }
-
-                ++$total;
-                continue;
-            }
-
-            foreach ($matches[0] as [$character, $offset]) {
-                ++$total;
-                if (count($findings) >= self::MAX_LISTED) {
-                    continue;
-                }
-
-                $findings[] = sprintf(
-                    '%s, line %d: U+%04X',
-                    $field,
-                    substr_count($text, "\n", 0, $offset) + 1,
-                    mb_ord($character, 'UTF-8'),
-                );
-            }
+            [$listed, $count] = self::findingsInText($field, $text, self::MAX_LISTED - count($findings));
+            array_push($findings, ...$listed);
+            $total += $count;
         }
 
         if ($total > count($findings)) {
@@ -89,5 +58,38 @@ final class SkillInvisibleCharacters
         }
 
         return $findings;
+    }
+
+    /**
+     * The findings of one text: the first `$budget` of them as text, and how
+     * many there are in all. Only listed findings are formatted, since each
+     * one counts the line breaks before its offset.
+     *
+     * @return array{list<string>, int}
+     */
+    private static function findingsInText(int|string $field, string $text, int $budget): array
+    {
+        if (!mb_check_encoding($text, 'UTF-8')) {
+            return [$budget > 0 ? [sprintf('%s: not valid UTF-8', $field)] : [], 1];
+        }
+
+        // Layout whitespace becomes a plain space of the same byte length,
+        // so offsets stay those of the original text.
+        $probe = strtr($text, ["\n" => ' ', "\r" => ' ', "\t" => ' ']);
+        if (preg_match_all(self::PATTERN, $probe, $matches, PREG_OFFSET_CAPTURE) === false) {
+            return [$budget > 0 ? [sprintf('%s: could not be checked', $field)] : [], 1];
+        }
+
+        $findings = [];
+        foreach (array_slice($matches[0], 0, $budget) as [$character, $offset]) {
+            $findings[] = sprintf(
+                '%s, line %d: U+%04X',
+                $field,
+                substr_count($text, "\n", 0, $offset) + 1,
+                mb_ord($character, 'UTF-8'),
+            );
+        }
+
+        return [$findings, count($matches[0])];
     }
 }

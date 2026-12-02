@@ -264,39 +264,42 @@ final readonly class McpSchemaNormalizer
      */
     private function retainedValuesAreWellFormed(array $normalised): bool
     {
-        if (array_key_exists('description', $normalised) && !is_string($normalised['description'])) {
+        return (!array_key_exists('description', $normalised) || is_string($normalised['description']))
+            && (!array_key_exists('additionalProperties', $normalised) || is_bool($normalised['additionalProperties']))
+            && (!array_key_exists('properties', $normalised) || $this->isMapOfSchemas($normalised['properties']))
+            && (!array_key_exists('required', $normalised) || $this->isListOfNames($normalised['required']));
+    }
+
+    /**
+     * `properties` must be an array whose every value is a property schema.
+     */
+    private function isMapOfSchemas(mixed $properties): bool
+    {
+        if (!is_array($properties)) {
             return false;
         }
 
-        if (array_key_exists('additionalProperties', $normalised) && !is_bool($normalised['additionalProperties'])) {
+        foreach ($properties as $propertySchema) {
+            if (!is_array($propertySchema)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * `required` must be a list of property names.
+     */
+    private function isListOfNames(mixed $required): bool
+    {
+        if (!is_array($required) || !array_is_list($required)) {
             return false;
         }
 
-        if (array_key_exists('properties', $normalised)) {
-            $properties = $normalised['properties'];
-
-            if (!is_array($properties)) {
+        foreach ($required as $name) {
+            if (!is_string($name)) {
                 return false;
-            }
-
-            foreach ($properties as $propertySchema) {
-                if (!is_array($propertySchema)) {
-                    return false;
-                }
-            }
-        }
-
-        if (array_key_exists('required', $normalised)) {
-            $required = $normalised['required'];
-
-            if (!is_array($required) || !array_is_list($required)) {
-                return false;
-            }
-
-            foreach ($required as $name) {
-                if (!is_string($name)) {
-                    return false;
-                }
             }
         }
 
