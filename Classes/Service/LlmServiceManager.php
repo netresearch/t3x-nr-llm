@@ -845,7 +845,10 @@ final readonly class LlmServiceManager implements LlmServiceManagerInterface, Si
     {
         $options ??= new VisionOptions();
         [$providerKey, $optionsArray] = $this->splitProviderKey($options->toArray());
-        $configuration                = $this->defaultConfigurationFor($providerKey);
+
+        // A call that names its site runs on the configuration that site
+        // names, as chat() does (ADR-244, ADR-334); otherwise on the default.
+        $configuration = $this->configurationResolver->resolveDefaultConfiguration($providerKey, $options->getSite());
 
         $normalisedContent = array_values(array_map(
             static function (VisionContent|array $item): VisionContent {
@@ -1853,6 +1856,10 @@ final readonly class LlmServiceManager implements LlmServiceManagerInterface, Si
      * The caller's own choices win: an explicitly pinned provider skips this
      * entirely (the resolver returns null for a non-null key), and a model
      * named in the options is left alone.
+     *
+     * `embed()` resolves through this method and ignores the site. `vision()`
+     * asks the resolver itself with the call's site, as `chat()` does
+     * (ADR-334).
      */
     private function defaultConfigurationFor(?string $providerKey): ?LlmConfiguration
     {

@@ -9,10 +9,10 @@
 ADR-332: The document probe selects the model of a criteria-mode configuration
 ==============================================================================
 
-:Status: Accepted (a criteria-mode default is returned without a model — see :ref:`ADR-333 <adr-333>`)
+:Status: Accepted (a criteria-mode default is returned without a model — see :ref:`ADR-333 <adr-333>`; the rasterization fallback carries the site — see :ref:`ADR-334 <adr-334>`)
 :Date: 2026-11-29
 :Amends: :ref:`ADR-331 <adr-331>` (lifts its known limit for a criteria-mode configuration)
-:Amended: 2026-12-01 by :ref:`ADR-333 <adr-333>`
+:Amended: 2026-12-01 by :ref:`ADR-333 <adr-333>`; 2026-12-02 by :ref:`ADR-334 <adr-334>`
 :Authors: Netresearch DTT GmbH
 
 Context
@@ -128,6 +128,9 @@ Consequences
   no site, so its pages are read by the installation default's model. That
   gap predates this record, stays as it is here, and is tracked in
   `#1503 <https://github.com/netresearch/t3x-nr-llm/issues/1503>`__.
+  :ref:`ADR-334 <adr-334>` closes it: the pages carry the site, and
+  ``vision()`` runs on the site's configuration. Decision 4 stays, but its
+  reason now reads: ``vision()`` is not handed the probe's selection.
 - ◑ A ``DocumentAnalysisService`` constructed by hand without the new
   argument keeps the old failure for a criteria-mode configuration. Nothing
   warns about that.

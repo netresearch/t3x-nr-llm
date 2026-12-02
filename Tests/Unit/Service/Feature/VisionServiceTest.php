@@ -280,6 +280,31 @@ class VisionServiceTest extends AbstractUnitTestCase
         );
     }
 
+    /**
+     * The site is set by a wither as well, so the rebuild has to carry it on;
+     * vision() runs on the configuration the site names (ADR-334).
+     */
+    #[Test]
+    public function analyzeImageFullPreservesTheSiteThroughTheRebuild(): void
+    {
+        $llmManagerMock = $this->createMock(LlmServiceManagerInterface::class);
+        $subject        = new VisionService($llmManagerMock);
+
+        $llmManagerMock->expects(self::once())
+            ->method('vision')
+            ->with(
+                self::anything(),
+                self::callback(static fn (VisionOptions $options): bool => $options->getSite() === 'shop'),
+            )
+            ->willReturn($this->createMockVisionResponse('Alt text'));
+
+        $subject->analyzeImageFull(
+            'https://example.com/image.jpg',
+            'describe',
+            (new VisionOptions(detailLevel: 'high'))->withSite('shop'),
+        );
+    }
+
     #[Test]
     public function analyzeImageFullPreservesBudgetFieldsThroughDetailLevelRebuild(): void
     {

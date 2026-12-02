@@ -21,8 +21,9 @@ DocumentAnalysisService
    ingested natively as a Base64 document block in a single chat
    call — whole-document reasoning. Otherwise the document is
    rasterized page-by-page with poppler and each page is read by
-   the vision model; the per-page answers are concatenated with
-   ``[Page N]`` markers.
+   the vision model of the same configuration: the one the call's
+   site names, else the default (:ref:`ADR-334 <adr-334>`); the
+   per-page answers are concatenated with ``[Page N]`` markers.
 
    .. php:method:: analyzeDocument(string $pdf, string $prompt, ?ChatOptions $options = null): DocumentAnalysisResult
 
@@ -34,9 +35,9 @@ DocumentAnalysisService
          document on the native path and to each page on the
          fallback
       :param ChatOptions|null $options: Chat options; ``provider``,
-         ``model``, ``maxTokens``, ``temperature`` and the budget
-         attribution fields (``beUserUid``, ``plannedCost``) are
-         passed through to whichever path runs
+         ``model``, ``maxTokens``, ``temperature``, the budget
+         attribution fields (``beUserUid``, ``plannedCost``) and the
+         site are passed through to whichever path runs
       :returns: :php:`DocumentAnalysisResult` with the answer text,
          the model/provider that produced it, whether the native
          document path was used, and the rasterized page count
@@ -52,7 +53,7 @@ DocumentAnalysisService
          lacks native PDF support and poppler is not installed, or
          (code ``1796473302``) when the model a criteria-mode
          configuration selects reads no documents: the rasterization
-         fallback would ignore the configuration (ADR-332)
+         fallback would ignore that selection (ADR-332)
       :throws: :php:`PdfRasterizationException` when rasterization
          itself fails
 

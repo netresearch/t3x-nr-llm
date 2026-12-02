@@ -519,8 +519,8 @@ class DocumentAnalysisServiceTest extends AbstractUnitTestCase
 
     /**
      * A criteria-mode configuration whose selected model reads no PDF does
-     * not fall back to rasterization: vision() would read the pages on the
-     * installation default, ignoring the configuration (ADR-332).
+     * not fall back to rasterization: vision() is not handed the probe's
+     * selection (ADR-332, ADR-334).
      */
     #[Test]
     public function aCriteriaModeConfigurationWhoseSelectedModelReadsNoDocumentsRefusesTheRasterizationFallback(): void
@@ -878,6 +878,52 @@ class DocumentAnalysisServiceTest extends AbstractUnitTestCase
         self::assertSame('gpt-5.2', $capturedOptions->getModel());
         self::assertSame(9, $capturedOptions->getBeUserUid());
         self::assertSame(1.25, $capturedOptions->getPlannedCost());
+    }
+
+    /**
+     * A site whose fixed-mode configuration reads no PDF falls back to
+     * rasterization, and the pages carry the site to vision() so they run on
+     * the site's configuration (ADR-334).
+     */
+    #[Test]
+    public function theRasterizationFallbackOfASiteCallPassesTheSite(): void
+    {
+        $shop = self::createStub(LlmConfiguration::class);
+        $shop->method('getProviderType')->willReturn('openai');
+        $shop->method('isActive')->willReturn(true);
+
+        $repository = self::createStub(LlmConfigurationRepository::class);
+        $repository->method('findOneByIdentifier')->willReturn($shop);
+
+        $noDocuments = self::createStub(ProviderInterface::class);
+        $noDocuments->method('getIdentifier')->willReturn('openai');
+        $this->llmManager->method('getProvider')->willReturn($noDocuments);
+        $this->llmManager->expects(self::never())->method('chat');
+
+        $this->rasterizer->method('isAvailable')->willReturn(true);
+        $this->rasterizer->method('renderDocument')->willReturn([1 => 'PNG-ONE']);
+
+        $capturedOptions = null;
+        $this->visionService
+            ->expects(self::once())
+            ->method('analyzeImageFull')
+            ->willReturnCallback(function (string $imageUrl, string $prompt, ?VisionOptions $options) use (&$capturedOptions): VisionResponse {
+                $capturedOptions = $options;
+
+                return $this->visionResponse('Page answer');
+            });
+
+        $subject = new DocumentAnalysisService(
+            $this->llmManager,
+            $this->visionService,
+            $this->rasterizer,
+            configurationResolver: new ConfigurationResolver($repository, new SiteLlmSettings(SiteLlmSettingsTest::siteFinder(['shop' => ['nrllm.configuration' => 'shop-writer']]))),
+        );
+
+        $subject->analyzeDocument(self::PDF, self::PROMPT, (new ChatOptions())->withSite('shop'));
+
+        self::assertInstanceOf(VisionOptions::class, $capturedOptions);
+        self::assertSame('shop', $capturedOptions->getSite());
     }
 
     #[Test]

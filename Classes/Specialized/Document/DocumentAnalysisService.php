@@ -97,8 +97,8 @@ final readonly class DocumentAnalysisService
      *                                     poppler is not installed), or when the
      *                                     model a criteria-mode configuration
      *                                     selects reads no documents (the
-     *                                     fallback would ignore the
-     *                                     configuration)
+     *                                     fallback would ignore that
+     *                                     selection)
      * @throws PdfRasterizationException   when rasterization itself fails
      */
     public function analyzeDocument(string $pdf, string $prompt, ?ChatOptions $options = null): DocumentAnalysisResult
@@ -120,13 +120,13 @@ final readonly class DocumentAnalysisService
         }
 
         if ($selection !== null) {
-            // The rasterization fallback reads pages through vision(), which
-            // takes no configuration and runs on the installation default; for
-            // a criteria-mode configuration that would send its document to a
-            // model it did not select (ADR-332).
+            // The rasterization fallback reads pages through vision(), which is
+            // not handed the probe's selection and selects again for its own
+            // operation; for a criteria-mode configuration that could send its
+            // document to a model it did not select here (ADR-332, ADR-334).
             throw new ServiceUnavailableException(
                 sprintf(
-                    'The model selected for configuration "%s" (provider "%s") cannot read documents, and the rasterization fallback would ignore the configuration and read the pages on the installation default. Adjust the configuration\'s criteria to select a document-capable model.',
+                    'The model selected for configuration "%s" (provider "%s") cannot read documents, and the rasterization fallback would ignore that selection and select a model for the pages again. Adjust the configuration\'s criteria to select a document-capable model.',
                     $selection[0]->getIdentifier(),
                     $provider->getIdentifier(),
                 ),
@@ -375,11 +375,12 @@ final readonly class DocumentAnalysisService
      * Carry the chat options' passthrough fields over to the vision fallback.
      * Every typed field must be copied across — a missing field looks like
      * "use the default" (same class of bug as VisionService's options
-     * rebuild, PR #177).
+     * rebuild, PR #177). The site is set by a wither, not the constructor,
+     * and selects the configuration vision() runs on (ADR-334).
      */
     private function buildVisionOptions(ChatOptions $options): VisionOptions
     {
-        return new VisionOptions(
+        $visionOptions = new VisionOptions(
             maxTokens: $options->getMaxTokens(),
             temperature: $options->getTemperature(),
             provider: $options->getProvider(),
@@ -387,5 +388,9 @@ final readonly class DocumentAnalysisService
             beUserUid: $options->getBeUserUid(),
             plannedCost: $options->getPlannedCost(),
         );
+
+        $site = $options->getSite();
+
+        return $site !== null && $site !== '' ? $visionOptions->withSite($site) : $visionOptions;
     }
 }

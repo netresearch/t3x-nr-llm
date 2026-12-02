@@ -210,6 +210,13 @@ final readonly class VisionService implements VisionServiceInterface
             $options->getCallerSourceOperation() ?? '',
         );
 
+        // The site is set by a wither too; vision() runs on the configuration
+        // it names (ADR-334), so dropping it here would change the provider.
+        $site = $options->getSite();
+        if ($site !== null && $site !== '') {
+            $visionOptions = $visionOptions->withSite($site);
+        }
+
         return $this->llmManager->vision($content, $visionOptions);
     }
 
