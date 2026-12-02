@@ -134,25 +134,7 @@ final class InterferesWithAnUpdateHook
             $dataHandler->log($table, is_int($id) ? $id : 0, 2, null, 1, 'A test hook complains about a record and carries on');
         }
 
-        if ($status === 'new' && $table === 'sys_file_reference' && self::$fileOnCreate !== null) {
-            $fieldArray['uid_local'] = self::$fileOnCreate;
-        }
-
-        if ($status === 'new' && self::$dropColumnOnCreate !== null) {
-            unset($fieldArray[self::$dropColumnOnCreate]);
-        }
-
-        if ($status === 'update' && $table === 'sys_file_reference' && self::$dropFileReferenceColumn !== null) {
-            unset($fieldArray[self::$dropFileReferenceColumn]);
-        }
-
-        if ($status === 'update' && $table === 'sys_file_metadata' && self::$dropMetadataColumn !== null) {
-            unset($fieldArray[self::$dropMetadataColumn]);
-        }
-
-        if ($status === 'update' && $table === 'sys_redirect' && self::$dropRedirectColumn !== null) {
-            unset($fieldArray[self::$dropRedirectColumn]);
-        }
+        $this->replaceOrDropOnAnyTable($status, $table, $fieldArray);
 
         if (!in_array($table, ['pages', 'tt_content'], true)) {
             return;
@@ -175,6 +157,36 @@ final class InterferesWithAnUpdateHook
 
         if (self::$complain && (self::$complainWithField === null || array_key_exists(self::$complainWithField, $fieldArray))) {
             $dataHandler->log($table, (int) $id, 2, null, 1, 'A test hook complains and carries on');
+        }
+    }
+
+    /**
+     * The switches that are not limited to `pages` and `tt_content`: the file
+     * of a new file reference, and the column dropped from a new row or from an
+     * update of a file reference, file metadata or redirect.
+     *
+     * @param array<string, mixed> $fieldArray
+     */
+    private function replaceOrDropOnAnyTable(string $status, string $table, array &$fieldArray): void
+    {
+        if ($status === 'new' && $table === 'sys_file_reference' && self::$fileOnCreate !== null) {
+            $fieldArray['uid_local'] = self::$fileOnCreate;
+        }
+
+        if ($status === 'new' && self::$dropColumnOnCreate !== null) {
+            unset($fieldArray[self::$dropColumnOnCreate]);
+        }
+
+        if ($status === 'update' && $table === 'sys_file_reference' && self::$dropFileReferenceColumn !== null) {
+            unset($fieldArray[self::$dropFileReferenceColumn]);
+        }
+
+        if ($status === 'update' && $table === 'sys_file_metadata' && self::$dropMetadataColumn !== null) {
+            unset($fieldArray[self::$dropMetadataColumn]);
+        }
+
+        if ($status === 'update' && $table === 'sys_redirect' && self::$dropRedirectColumn !== null) {
+            unset($fieldArray[self::$dropRedirectColumn]);
         }
     }
 

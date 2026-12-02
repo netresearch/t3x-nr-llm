@@ -360,6 +360,16 @@ final class RetentionCoverageTest extends AbstractFunctionalTestCase
             'tstamp'     => $timestamp,
         ]);
 
+        $this->seedAuditRows($timestamp);
+    }
+
+    /**
+     * The two audit rows: one governance decision and one tool switch.
+     */
+    private function seedAuditRows(int $timestamp): void
+    {
+        $connectionPool = $this->connectionPool();
+
         $connectionPool->getConnectionForTable('tx_nrllm_governance_event')->insert('tx_nrllm_governance_event', [
             'pid'                      => 0,
             'crdate'                   => $timestamp,
