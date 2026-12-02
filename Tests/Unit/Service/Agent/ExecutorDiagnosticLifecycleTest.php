@@ -154,38 +154,54 @@ final class ExecutorDiagnosticLifecycleTest extends AbstractUnitTestCase
             self::assertSame($schema, $payload['inputSchema']);
             self::assertSame([], $logger->records ?? []);
         } else {
-            self::assertSame(AgentRunOutcome::SUSPEND_FAILED, $result->outcome);
-            self::assertSame($signal, $result->error);
-            self::assertNull($result->suspendedState);
-            self::assertNull($repository->suspended);
-            self::assertNull($repository->suspendedForInput);
-            self::assertNotNull($repository->finished);
-            self::assertSame('failed', $repository->finished['status']);
-            self::assertSame('provider_failed', $repository->finished['terminationReason']);
-            self::assertSame($signal::class, $repository->finished['errorClass']);
-            $noticeMessage = $kind === 'input'
-                ? 'AgentRun was no longer running when its input suspension arrived; it was discarded'
-                : 'AgentRun was no longer running when its suspension arrived; the suspension was discarded';
-            $errorMessage = $kind === 'input'
-                ? 'Agent run could not be suspended for input; no resume is possible'
-                : 'Agent run could not be suspended for approval; no resume is possible';
-            self::assertSame(
-                $mode === 'none' ? [] : [
-                    [
-                        'method'  => 'notice',
-                        'message' => $noticeMessage,
-                        'context' => ['run' => 'lifecycle-run'],
-                    ],
-                    [
-                        'method'  => 'error',
-                        'message' => $errorMessage,
-                        'context' => ['run' => 'lifecycle-run'],
-                    ],
-                ],
-                $logger->records ?? [],
-                'Throwing diagnostics still attempt each original emission once, in order.',
-            );
+            $this->assertSuspensionWasDiscarded($kind, $mode, $signal, $repository, $result, $logger);
         }
+    }
+
+    /**
+     * A refused suspension ends the run as SUSPEND_FAILED: nothing is stored,
+     * the run is finished as failed, and the notice and error are logged once
+     * each, in that order, unless there is no logger.
+     */
+    private function assertSuspensionWasDiscarded(
+        string $kind,
+        string $mode,
+        Throwable $signal,
+        RecordingAgentRunRepository $repository,
+        AgentRunResult $result,
+        ?ExecutorDiagnosticLifecycleLogger $logger,
+    ): void {
+        self::assertSame(AgentRunOutcome::SUSPEND_FAILED, $result->outcome);
+        self::assertSame($signal, $result->error);
+        self::assertNull($result->suspendedState);
+        self::assertNull($repository->suspended);
+        self::assertNull($repository->suspendedForInput);
+        self::assertNotNull($repository->finished);
+        self::assertSame('failed', $repository->finished['status']);
+        self::assertSame('provider_failed', $repository->finished['terminationReason']);
+        self::assertSame($signal::class, $repository->finished['errorClass']);
+        $noticeMessage = $kind === 'input'
+            ? 'AgentRun was no longer running when its input suspension arrived; it was discarded'
+            : 'AgentRun was no longer running when its suspension arrived; the suspension was discarded';
+        $errorMessage = $kind === 'input'
+            ? 'Agent run could not be suspended for input; no resume is possible'
+            : 'Agent run could not be suspended for approval; no resume is possible';
+        self::assertSame(
+            $mode === 'none' ? [] : [
+                [
+                    'method'  => 'notice',
+                    'message' => $noticeMessage,
+                    'context' => ['run' => 'lifecycle-run'],
+                ],
+                [
+                    'method'  => 'error',
+                    'message' => $errorMessage,
+                    'context' => ['run' => 'lifecycle-run'],
+                ],
+            ],
+            $logger->records ?? [],
+            'Throwing diagnostics still attempt each original emission once, in order.',
+        );
     }
 
     /**

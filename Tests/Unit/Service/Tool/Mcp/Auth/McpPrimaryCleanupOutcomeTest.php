@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrLlm\Tests\Unit\Service\Tool\Mcp\Auth;
 
+use Closure;
 use Error;
 use GuzzleHttp\Psr7\Response;
 use Netresearch\NrLlm\Domain\ValueObject\AiActorContext;
@@ -283,60 +284,9 @@ final class McpPrimaryCleanupOutcomeTest extends AbstractUnitTestCase
             );
         $vault
             ->method('delete')
-            ->willReturnCallback(
-                static function (
-                    string $identifier,
-                    string $reason,
-                ) use ($captured, $cleanup): void {
-                    $captured->deletes[] = ['identifier' => $identifier, 'reason' => $reason];
-                    $captured->events[]  = 'delete';
-                    if ($cleanup === 'runtime') {
-                        throw new RuntimeException('private-cleanup-runtime', 10700013);
-                    }
-
-                    if ($cleanup === 'error') {
-                        throw new Error('private-cleanup-error', 10700014);
-                    }
-
-                    if ($cleanup === 'cancelled') {
-                        throw new RequestCancelledException('private-cleanup-cancellation', 10700015);
-                    }
-                },
-            );
-        $server = new McpServerRecord(
-            uid: 1,
-            pid: 0,
-            identifier: 'srv',
-            name: 'Test server',
-            description: '',
-            url: 'https://mcp.example.com/rpc',
-            authCredential: '',
-            authPlacement: 'bearer',
-            authHeaderName: '',
-            dataClass: 'publicContent',
-            requiresApproval: '1',
-            enabled: true,
-            importStatus: 'never_imported',
-            importError: '',
-            lastImported: 0,
-            toolCount: 0,
-            lastContact: 0,
-            lastLatencyMs: 0,
-            tstamp: 0,
-            crdate: 0,
-            authMode: 'delegated',
-            delegationProfile: 'office',
-            delegationAudience: 'urn:one',
-            delegationScopes: 'read',
-        );
-        $profile = new McpDelegationProfile(
-            'office',
-            'https://idp.example.com/token',
-            'public-client',
-            null,
-            ['urn:one'],
-            ['read'],
-        );
+            ->willReturnCallback($this->recordingDelete($captured, $cleanup));
+        $server             = $this->server();
+        $profile            = $this->profile();
         $subject            = new McpSubjectCredential(self::SUBJECT, ['urn:one'], ['read']);
         $deadline           = McpOperationDeadline::start($clock, 20);
         $exchange           = new McpTokenExchange($vault, $this->createPublicDnsHttpClientFactory(), $clock);
@@ -365,6 +315,78 @@ final class McpPrimaryCleanupOutcomeTest extends AbstractUnitTestCase
             'after'              => time(),
             'startedNanoseconds' => $startedNanoseconds,
         ];
+    }
+
+    /**
+     * The vault delete stub: it records the cleanup, then throws the
+     * configured cleanup failure, if any.
+     *
+     * @param Cleanup $cleanup
+     *
+     * @return Closure(string, string): void
+     */
+    private function recordingDelete(self $captured, string $cleanup): Closure
+    {
+        return static function (
+            string $identifier,
+            string $reason,
+        ) use ($captured, $cleanup): void {
+            $captured->deletes[] = ['identifier' => $identifier, 'reason' => $reason];
+            $captured->events[]  = 'delete';
+            if ($cleanup === 'runtime') {
+                throw new RuntimeException('private-cleanup-runtime', 10700013);
+            }
+
+            if ($cleanup === 'error') {
+                throw new Error('private-cleanup-error', 10700014);
+            }
+
+            if ($cleanup === 'cancelled') {
+                throw new RequestCancelledException('private-cleanup-cancellation', 10700015);
+            }
+        };
+    }
+
+    private function server(): McpServerRecord
+    {
+        return new McpServerRecord(
+            uid: 1,
+            pid: 0,
+            identifier: 'srv',
+            name: 'Test server',
+            description: '',
+            url: 'https://mcp.example.com/rpc',
+            authCredential: '',
+            authPlacement: 'bearer',
+            authHeaderName: '',
+            dataClass: 'publicContent',
+            requiresApproval: '1',
+            enabled: true,
+            importStatus: 'never_imported',
+            importError: '',
+            lastImported: 0,
+            toolCount: 0,
+            lastContact: 0,
+            lastLatencyMs: 0,
+            tstamp: 0,
+            crdate: 0,
+            authMode: 'delegated',
+            delegationProfile: 'office',
+            delegationAudience: 'urn:one',
+            delegationScopes: 'read',
+        );
+    }
+
+    private function profile(): McpDelegationProfile
+    {
+        return new McpDelegationProfile(
+            'office',
+            'https://idp.example.com/token',
+            'public-client',
+            null,
+            ['urn:one'],
+            ['read'],
+        );
     }
 
     private function assertRecordedExchange(int $before, int $after): string

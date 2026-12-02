@@ -148,31 +148,7 @@ final class McpCredentialCompensationTest extends AbstractUnitTestCase
                         throw SecretNotFoundException::forIdentifier($identifier);
                     }
 
-                    $metadata = $expectedMetadata;
-                    if (str_starts_with($binding, 'missing-')) {
-                        unset($metadata[substr($binding, 8)]);
-                    } elseif (str_starts_with($binding, 'wrong-')) {
-                        $metadata[substr($binding, 6)] = 'unrelated-value';
-                    }
-
-                    return new SecretDetails(
-                        uid: 42,
-                        identifier: $binding === 'identifier' ? 'operator_owned_alias' : $identifier,
-                        description: '',
-                        ownerUid: $binding === 'owner' ? 88 : $actor->backendUserUid,
-                        groups: $binding === 'groups' ? [9] : [],
-                        context: $binding === 'context' ? 'operator_owned' : 'mcp_delegation',
-                        frontendAccessible: $binding === 'frontend',
-                        version: 1,
-                        createdAt: 1,
-                        updatedAt: 1,
-                        expiresAt: time() + 60,
-                        lastRotatedAt: null,
-                        readCount: 0,
-                        lastReadAt: null,
-                        metadata: $metadata,
-                        scopePid: 0,
-                    );
+                    return self::detailsFor($binding, $identifier, $actor, $expectedMetadata);
                 },
             );
         $vault
@@ -304,5 +280,41 @@ final class McpCredentialCompensationTest extends AbstractUnitTestCase
         yield 'cancelled store survives metadata Error' => ['metadata-error', 'cancelled', 'healthy', false, false];
         yield 'RuntimeException survives cleanup cancellation' => ['matching', 'runtime', 'cancelled', false, true];
         yield 'Error survives cleanup cancellation' => ['matching', 'error', 'cancelled', false, true];
+    }
+
+    /**
+     * The stored row getMetadata() returns for a binding case: the expected
+     * metadata with the one field the case removes or changes, and the row
+     * fields the case changes.
+     *
+     * @param array<string, mixed> $expectedMetadata
+     */
+    private static function detailsFor(string $binding, string $identifier, AiActorContext $actor, array $expectedMetadata): SecretDetails
+    {
+        $metadata = $expectedMetadata;
+        if (str_starts_with($binding, 'missing-')) {
+            unset($metadata[substr($binding, 8)]);
+        } elseif (str_starts_with($binding, 'wrong-')) {
+            $metadata[substr($binding, 6)] = 'unrelated-value';
+        }
+
+        return new SecretDetails(
+            uid: 42,
+            identifier: $binding === 'identifier' ? 'operator_owned_alias' : $identifier,
+            description: '',
+            ownerUid: $binding === 'owner' ? 88 : $actor->backendUserUid,
+            groups: $binding === 'groups' ? [9] : [],
+            context: $binding === 'context' ? 'operator_owned' : 'mcp_delegation',
+            frontendAccessible: $binding === 'frontend',
+            version: 1,
+            createdAt: 1,
+            updatedAt: 1,
+            expiresAt: time() + 60,
+            lastRotatedAt: null,
+            readCount: 0,
+            lastReadAt: null,
+            metadata: $metadata,
+            scopePid: 0,
+        );
     }
 }
