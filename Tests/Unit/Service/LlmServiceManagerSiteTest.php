@@ -15,9 +15,11 @@ use Netresearch\NrLlm\Domain\Model\CompletionResponse;
 use Netresearch\NrLlm\Domain\Model\LlmConfiguration;
 use Netresearch\NrLlm\Domain\Model\Model;
 use Netresearch\NrLlm\Domain\Model\UsageStatistics;
+use Netresearch\NrLlm\Domain\Model\VisionResponse;
 use Netresearch\NrLlm\Domain\Repository\LlmConfigurationRepository;
 use Netresearch\NrLlm\Provider\Contract\ProviderInterface;
 use Netresearch\NrLlm\Provider\Contract\StreamingCapableInterface;
+use Netresearch\NrLlm\Provider\Contract\VisionCapableInterface;
 use Netresearch\NrLlm\Provider\Middleware\MiddlewarePipeline;
 use Netresearch\NrLlm\Provider\Middleware\ProviderCallContext;
 use Netresearch\NrLlm\Provider\Middleware\ProviderMiddlewareInterface;
@@ -25,8 +27,10 @@ use Netresearch\NrLlm\Provider\ProviderAdapterRegistryInterface;
 use Netresearch\NrLlm\Service\CacheManagerInterface;
 use Netresearch\NrLlm\Service\ConfigurationResolver;
 use Netresearch\NrLlm\Service\Feature\CompletionService;
+use Netresearch\NrLlm\Service\Feature\VisionService;
 use Netresearch\NrLlm\Service\LlmServiceManager;
 use Netresearch\NrLlm\Service\Option\ChatOptions;
+use Netresearch\NrLlm\Service\Option\VisionOptions;
 use Netresearch\NrLlm\Service\Site\SiteLlmSettings;
 use Netresearch\NrLlm\Tests\LlmServiceManagerTestFactory;
 use Netresearch\NrLlm\Tests\Unit\AbstractUnitTestCase;
@@ -42,6 +46,7 @@ use Psr\Log\LoggerInterface;
 #[CoversClass(LlmServiceManager::class)]
 #[CoversClass(ConfigurationResolver::class)]
 #[CoversClass(CompletionService::class)]
+#[CoversClass(VisionService::class)]
 final class LlmServiceManagerSiteTest extends AbstractUnitTestCase
 {
     use LlmServiceManagerTestFactory;
@@ -51,6 +56,9 @@ final class LlmServiceManagerSiteTest extends AbstractUnitTestCase
 
     /** @var list<string> */
     private array $servedModels = [];
+
+    /** @var list<mixed> */
+    private array $visionModels = [];
 
     /**
      * @param array<string, mixed> $metadata
@@ -117,14 +125,65 @@ final class LlmServiceManagerSiteTest extends AbstractUnitTestCase
         self::assertArrayNotHasKey(ProviderCallContext::METADATA_SITE, $this->calls[1][1]);
     }
 
+    /**
+     * vision() takes the site's configuration as chat() does (ADR-334): the
+     * call runs on it, its model reaches the adapter, and the site is named.
+     */
+    #[Test]
+    public function visionOfASiteRunsOnTheSitesConfigurationAndNamesTheSite(): void
+    {
+        $this->manager()->vision([['type' => 'text', 'text' => 'Hi']], (new VisionOptions())->withSite('shop'));
+
+        self::assertCount(1, $this->calls);
+        self::assertSame('shop-writer', $this->calls[0][0]);
+        self::assertSame('shop', $this->calls[0][1][ProviderCallContext::METADATA_SITE]);
+        self::assertSame(['shop-writer'], $this->servedModels);
+        self::assertSame(['shop-writer'], $this->visionModels);
+    }
+
+    #[Test]
+    public function visionWithoutASiteOrForASiteThatNamesNoneRunsOnTheInstallationDefault(): void
+    {
+        $manager = $this->manager();
+        $manager->vision([['type' => 'text', 'text' => 'Hi']], (new VisionOptions())->withSite('blog'));
+        $manager->vision([['type' => 'text', 'text' => 'Hi']]);
+
+        self::assertSame('installation-default', $this->calls[0][0]);
+        self::assertSame('installation-default', $this->calls[1][0]);
+        self::assertArrayNotHasKey(ProviderCallContext::METADATA_SITE, $this->calls[1][1]);
+        self::assertSame(['installation-default', 'installation-default'], $this->visionModels);
+    }
+
+    /**
+     * The route the document analysis fallback takes: VisionService rebuilds
+     * the options without the detail level and must keep the site.
+     */
+    #[Test]
+    public function theVisionServiceForwardsTheSite(): void
+    {
+        (new VisionService($this->manager()))->analyzeImageFull(
+            'https://example.com/page.png',
+            'Read this page.',
+            (new VisionOptions(detailLevel: 'high'))->withSite('shop'),
+        );
+
+        self::assertSame('shop-writer', $this->calls[0][0]);
+        self::assertSame('shop', $this->calls[0][1][ProviderCallContext::METADATA_SITE]);
+    }
+
     private function manager(): LlmServiceManager
     {
-        $adapter = self::createStubForIntersectionOfInterfaces([ProviderInterface::class, StreamingCapableInterface::class]);
+        $adapter = self::createStubForIntersectionOfInterfaces([ProviderInterface::class, StreamingCapableInterface::class, VisionCapableInterface::class]);
         $adapter->method('getIdentifier')->willReturn('openai');
         $adapter->method('chatCompletion')->willReturn(new CompletionResponse('ok', 'm', new UsageStatistics(1, 1, 2), 'stop', 'openai'));
         $adapter->method('complete')->willReturn(new CompletionResponse('ok', 'm', new UsageStatistics(1, 1, 2), 'stop', 'openai'));
         $adapter->method('streamChatCompletion')->willReturnCallback(static function (): Generator {
             yield 'ok';
+        });
+        $adapter->method('analyzeImage')->willReturnCallback(function (array $content, array $options): VisionResponse {
+            $this->visionModels[] = $options['model'] ?? null;
+
+            return new VisionResponse('ok', 'm', new UsageStatistics(1, 1, 2), 'openai');
         });
 
         $registry = self::createStub(ProviderAdapterRegistryInterface::class);

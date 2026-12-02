@@ -9,11 +9,12 @@
 ADR-244: A site names its configuration and its DeepL key
 =========================================================
 
-:Status: Accepted
+:Status: Accepted (``vision()`` reads the site's configuration too — see :ref:`ADR-334 <adr-334>`)
 :Date: 2026-11-02
 :Amends: :ref:`ADR-238 <adr-238>`
 :Amended: 2026-11-11 by :ref:`ADR-290 <adr-290>` (a caller that replaces its
-   configuration with a site's keeps the term lists of the one it replaced)
+   configuration with a site's keeps the term lists of the one it replaced);
+   2026-12-02 by :ref:`ADR-334 <adr-334>` (``vision()`` applies the site)
 :Authors: Netresearch DTT GmbH
 
 Context
@@ -75,7 +76,8 @@ Consequences
 - ● The settings hold identifiers only; no secret enters the repository.
 - ◑ A site has to depend on the set for the editor to show the settings.
 - ◑ Embeddings, vision, conversations and the image and speech services do not
-  read the site's configuration.
+  read the site's configuration. :ref:`ADR-334 <adr-334>` lets ``vision()``
+  read it.
 - ✕ A call whose caller does not state its site gets the installation default.
 
 Net Score: +3

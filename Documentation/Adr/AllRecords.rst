@@ -323,3 +323,4 @@ All decision records
    Adr331ADefaultConfigurationsAdapterIsBuiltFromItsModelRecord
    Adr332TheDocumentProbeSelectsTheModelOfACriteriaModeConfiguration
    Adr333AConfigurationInCriteriaModeStoresNoModelOfItsOwn
+   Adr334AVisionCallRunsOnTheConfigurationItsSiteNames

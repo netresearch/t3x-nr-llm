@@ -146,8 +146,9 @@ abstract class AbstractOptions
 
     /**
      * Name the site the call is made for, by its identifier. `chat()`,
-     * `complete()` and `streamChat()` then run on the configuration the site
-     * names instead of the installation default (ADR-244), a term list bound to
+     * `complete()`, `streamChat()` and `vision()` then run on the
+     * configuration the site names instead of the installation default
+     * (ADR-244, ADR-334), a term list bound to
      * another site stays out of the call (ADR-238), and a translation uses the
      * site's glossary (ADR-208) and the site's DeepL key.
      */
