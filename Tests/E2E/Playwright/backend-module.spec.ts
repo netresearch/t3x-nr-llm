@@ -104,7 +104,7 @@ test.describe('LLM Backend Module - Multi-Tier Architecture', () => {
       if (count > 0) {
         // Click the first edit button - links to FormEngine
         await editButtons.first().click();
-        await page.waitForTimeout(2000);
+        await page.waitForURL(/record\/edit|record_edit/);
 
         // FormEngine loads in a different frame/page context
         // Just verify the URL changed to record_edit
@@ -137,7 +137,7 @@ test.describe('LLM Backend Module - Multi-Tier Architecture', () => {
       // Navigate to module multiple times
       await navigateToLlmModule(page);
       await page.goto('/typo3');
-      await page.waitForTimeout(500);
+      await page.locator('.modulemenu').waitFor({ state: 'visible', timeout: 15000 });
       const moduleFrame = await navigateToLlmModule(page);
 
       // Should still be authenticated and see the module (overview dashboard)

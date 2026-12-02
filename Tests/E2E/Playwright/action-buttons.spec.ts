@@ -3,7 +3,7 @@
  * SPDX-FileCopyrightText: Netresearch DTT GmbH
  */
 
-import { test, expect, navigateToProviders, navigateToModels, navigateToConfigurations } from './fixtures';
+import { test, expect, getModuleFrame, navigateToProviders, navigateToModels, navigateToConfigurations } from './fixtures';
 
 test.describe('Action Buttons', () => {
   test.describe('Provider Test Connection Button', () => {
@@ -30,8 +30,8 @@ test.describe('Action Buttons', () => {
       const page = authenticatedPage;
       await page.goto('/typo3/module/nrllm/providers');
 
-      // Wait for page to load
-      await page.waitForTimeout(2000);
+      // Wait for page to load (tolerant: the assertions below accept any outcome)
+      await getModuleFrame(page).getByRole('heading', { level: 1 }).waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
 
       // Check console for debug message from ProviderList.js
       const consoleMessages: string[] = [];
@@ -41,7 +41,12 @@ test.describe('Action Buttons', () => {
 
       // Refresh the page to catch console messages
       await page.reload();
-      await page.waitForTimeout(2000);
+      await getModuleFrame(page).getByRole('heading', { level: 1 }).waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+      // A dynamic import of a module the page already loads settles once that
+      // module has run, so its console output has been emitted by then. A string,
+      // so TypeScript does not try to resolve the page's import-map specifier.
+      // Tolerant like the assertions below, which accept any console outcome.
+      await getModuleFrame(page).locator('html').evaluate("import('@netresearch/nr-llm/Backend/ProviderList.js')").catch(() => {});
 
       // Check if our module initialization message appeared
       const hasInitMessage = consoleMessages.some((msg) => msg.includes('[ProviderList]'));
@@ -76,7 +81,11 @@ test.describe('Action Buttons', () => {
       await testButton.click();
 
       // Wait for modal to appear (modal is in main document, not iframe)
-      await page.waitForTimeout(1000);
+      await expect.poll(async () =>
+        await page.locator('.modal.show, .modal-dialog').first().isVisible()
+        || await moduleFrame.locator('.modal.show, .modal-dialog').first().isVisible()
+        || await page.locator('.typo3-notification, .alert').first().isVisible(),
+      ).toBe(true);
 
       // Modal should appear in main page or iframe
       const modalInPage = page.locator('.modal.show, .modal-dialog').first();
@@ -95,8 +104,8 @@ test.describe('Action Buttons', () => {
       const page = authenticatedPage;
       await page.goto('/typo3/module/nrllm/providers');
 
-      // Wait for page to load
-      await page.waitForTimeout(2000);
+      // Wait for the backend to provide the AJAX URL settings
+      await expect.poll(() => page.evaluate(() => (window as any).TYPO3?.settings?.ajaxUrls?.nrllm_provider_test_connection)).toBeDefined();
 
       // Check if TYPO3.settings.ajaxUrls is available in the page context
       const ajaxUrls = await page.evaluate(() => {
@@ -181,7 +190,11 @@ test.describe('Action Buttons', () => {
       await testButton.click();
 
       // Wait for modal to appear (modal is in main document, not iframe)
-      await page.waitForTimeout(1000);
+      await expect.poll(async () =>
+        await page.locator('dialog[open], .modal.show, .modal-dialog, [role="dialog"]').first().isVisible()
+        || await moduleFrame.locator('dialog[open], .modal.show, .modal-dialog, [role="dialog"]').first().isVisible()
+        || await page.locator('.typo3-notification, .alert').first().isVisible(),
+      ).toBe(true);
 
       // Modal should appear in main page (TYPO3 uses dialog element with role="dialog")
       const modalInPage = page.locator('dialog[open], .modal.show, .modal-dialog, [role="dialog"]').first();
@@ -207,7 +220,10 @@ test.describe('Action Buttons', () => {
       });
 
       await page.goto('/typo3/module/nrllm/providers');
-      await page.waitForTimeout(3000);
+      await getModuleFrame(page).getByRole('heading', { level: 1 }).waitFor({ state: 'visible', timeout: 10000 });
+      // A dynamic import of a module the page already loads settles once that
+      // module has run, so errors from its evaluation have been reported by then.
+      await getModuleFrame(page).locator('html').evaluate("import('@netresearch/nr-llm/Backend/ProviderList.js')");
 
       // Log any JavaScript errors
       if (errors.length > 0) {

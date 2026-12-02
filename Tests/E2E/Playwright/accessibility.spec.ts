@@ -203,8 +203,12 @@ test.describe('Accessibility Tests @accessibility', () => {
       const hasNewButton = await newButton.isVisible().catch(() => false);
 
       if (hasNewButton) {
+        // The module frame navigates to the FormEngine form; the reads below do not retry
+        const formLoaded = page.waitForEvent('framenavigated', {
+          predicate: (frame) => frame.parentFrame() === page.mainFrame(),
+        });
         await newButton.click();
-        await page.waitForTimeout(1000);
+        await (await formLoaded).waitForLoadState('domcontentloaded');
 
         const formFrame = getModuleFrame(page);
 

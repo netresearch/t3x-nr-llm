@@ -94,8 +94,8 @@ test.describe('Task Execute Module', () => {
 
       const moduleFrame = getModuleFrame(page);
 
-      // Wait for form to load
-      await page.waitForTimeout(1000);
+      // Wait for form to load (or the task list it redirects to)
+      await moduleFrame.getByRole('heading', { level: 1 }).waitFor({ state: 'visible', timeout: 10000 });
 
       // Should have input field for task execution
       const inputArea = moduleFrame.locator('textarea[name*="input"], textarea#input, .task-input');
@@ -111,7 +111,8 @@ test.describe('Task Execute Module', () => {
       await page.goto(taskExecuteFormUrl(1));
 
       const moduleFrame = getModuleFrame(page);
-      await page.waitForTimeout(1000);
+      // The execute form and the task list it redirects to both render an h1
+      await moduleFrame.getByRole('heading', { level: 1 }).waitFor({ state: 'visible', timeout: 10000 });
 
       // Should have execute/run button
       const executeButton = moduleFrame.locator('button[type="submit"], button:has-text("Execute"), button:has-text("Run")');
@@ -127,7 +128,9 @@ test.describe('Task Execute Module', () => {
       await page.goto(taskExecuteFormUrl(1));
 
       const moduleFrame = getModuleFrame(page);
-      await page.waitForTimeout(1000);
+      // The execute form and the task list it redirects to both render an h1.
+      // Tolerant, because the assertion below accepts any page.
+      await moduleFrame.getByRole('heading', { level: 1 }).waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
 
       // Should show some task information
       const taskInfo = moduleFrame.locator('.task-info, .prompt-preview, .task-description, pre, code');
@@ -142,7 +145,8 @@ test.describe('Task Execute Module', () => {
       await page.goto(taskExecuteFormUrl(1));
 
       const moduleFrame = getModuleFrame(page);
-      await page.waitForTimeout(1000);
+      // The execute form and the task list it redirects to both render an h1
+      await moduleFrame.getByRole('heading', { level: 1 }).waitFor({ state: 'visible', timeout: 10000 });
 
       // Task UID 1 may not exist on fresh installs - controller redirects to list
       const executeButton = moduleFrame.locator('#executeBtn');
@@ -181,7 +185,8 @@ test.describe('Task Execute Module', () => {
       await page.goto(taskExecuteFormUrl(1));
 
       const moduleFrame = getModuleFrame(page);
-      await page.waitForTimeout(1000);
+      // The execute form and the task list it redirects to both render an h1
+      await moduleFrame.getByRole('heading', { level: 1 }).waitFor({ state: 'visible', timeout: 10000 });
 
       // Task UID 1 may not exist on fresh installs - controller redirects to list
       const outputPlaceholder = moduleFrame.locator('#outputPlaceholder');
@@ -213,7 +218,8 @@ test.describe('Task Execute Module', () => {
       await page.goto(taskExecuteFormUrl(1));
 
       const moduleFrame = getModuleFrame(page);
-      await page.waitForTimeout(1000);
+      // The execute form and the task list it redirects to both render an h1
+      await moduleFrame.getByRole('heading', { level: 1 }).waitFor({ state: 'visible', timeout: 10000 });
 
       // Task UID 1 may not exist on fresh installs - controller redirects to list
       const inputArea = moduleFrame.locator('#taskInput');
@@ -267,7 +273,8 @@ test.describe('Task Execute Module', () => {
       const page = authenticatedPage;
       await page.goto(taskExecuteFormUrl(5));
 
-      await page.waitForTimeout(1000);
+      // TYPO3.settings is set in the head of the module document, before its h1
+      await getModuleFrame(page).getByRole('heading', { level: 1 }).waitFor({ state: 'visible', timeout: 10000 });
 
       // Check if TYPO3.settings.ajaxUrls contains our task routes
       const iframeEl = await page.locator('iframe').first().elementHandle();
@@ -322,7 +329,7 @@ test.describe('Task Execute Module', () => {
       await collapseButton.click();
 
       // Wait for collapse animation
-      await page.waitForTimeout(1000);
+      await expect(collapseDiv).toHaveClass(/show/);
 
       // Check collapse state after clicking
       const classesAfter = await collapseDiv.getAttribute('class');
@@ -340,7 +347,7 @@ test.describe('Task Execute Module', () => {
       console.log('Table select options:', currentOptions);
 
       // Wait for AJAX to complete - should have more than just the placeholder option
-      await page.waitForTimeout(2000);
+      await expect(tableSelect.locator('option').first()).not.toHaveText('Loading...');
 
       // Check again after waiting
       const optionsAfterWait = await tableSelect.innerHTML();
@@ -373,11 +380,13 @@ test.describe('Task Execute Module', () => {
 
       // Expand table picker
       const collapseButton = moduleFrame.locator('button[data-bs-target="#tablePickerCollapse"]');
+      const tablesLoaded = page.waitForResponse((response) => response.url().includes('/nrllm/task/list-tables'));
       await collapseButton.click();
-      await page.waitForTimeout(500);
+      await expect(moduleFrame.locator('#tablePickerCollapse')).toHaveClass(/show/);
 
       const tableSelect = moduleFrame.locator('#tableSelect');
-      await page.waitForTimeout(2000);
+      await tablesLoaded;
+      await expect(tableSelect.locator('option').first()).not.toHaveText('Loading...');
 
       // Should NOT show "Error loading tables" if AJAX worked correctly
       const selectedText = await tableSelect.locator('option:first-child').textContent();
@@ -402,9 +411,12 @@ test.describe('Task Execute Module', () => {
         return;
       }
 
-      // Click first execute link
+      // Click first execute link; the heading read below does not retry
+      const formLoaded = page.waitForEvent('framenavigated', {
+        predicate: (frame) => frame.parentFrame() === page.mainFrame(),
+      });
       await executeLinks.first().click();
-      await page.waitForTimeout(1000);
+      await (await formLoaded).waitForLoadState('domcontentloaded');
 
       // Should navigate to execute form without errors
       const formFrame = getModuleFrame(page);
