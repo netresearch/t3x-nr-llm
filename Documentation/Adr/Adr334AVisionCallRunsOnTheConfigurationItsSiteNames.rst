@@ -77,14 +77,17 @@ Consequences
 
 - ●● A site's vision calls and the rasterized pages of its documents run on
   the configuration the site names, with its provider, model and key.
-- ● The vision service no longer drops the site, which also narrows the term
-  lists bound to a site for its calls (:ref:`ADR-238 <adr-238>`).
+- ● The vision service no longer drops the site, so its calls carry the site
+  in their call metadata (``ProviderCallContext::METADATA_SITE``) like a
+  direct ``vision()`` call.
 - ◑ A ``vision()`` call that passes a site and answered before can fail now:
   when the site names a configuration that does not exist, is inactive or is
-  restricted to backend groups, and when the model of the site's
-  configuration has no vision support (``UnsupportedFeatureException``, code
-  ``5549344501``). Before, such a call ran on the installation default.
-  ``chat()`` with the same site already failed in the first case.
+  restricted to backend groups; when that configuration resolves no model
+  (:php:`ProviderException`, code ``1735300100``); and when the model it
+  resolves cannot serve vision (:php:`UnsupportedFeatureException`, for
+  example code ``5549344501`` when its adapter has no vision support).
+  Before, such a call ran on the installation default. ``chat()`` with the
+  same site already failed in the first two cases.
 - ◑ A call that keeps answering may answer from another provider and model,
   with other costs, when the site's configuration differs from the default.
 - ◑ A site that names a configuration in criteria mode gets a model selected
