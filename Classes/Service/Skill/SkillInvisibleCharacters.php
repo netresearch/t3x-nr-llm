@@ -48,12 +48,9 @@ final class SkillInvisibleCharacters
         $findings = [];
         $total    = 0;
         foreach ($texts as $field => $text) {
-            foreach (self::findingsInText($field, $text) as $finding) {
-                ++$total;
-                if (count($findings) < self::MAX_LISTED) {
-                    $findings[] = $finding;
-                }
-            }
+            [$listed, $count] = self::findingsInText($field, $text, self::MAX_LISTED - count($findings));
+            array_push($findings, ...$listed);
+            $total += $count;
         }
 
         if ($total > count($findings)) {
@@ -64,26 +61,27 @@ final class SkillInvisibleCharacters
     }
 
     /**
-     * Every finding in one text, unlimited; findIn() lists the first
-     * MAX_LISTED of all texts and counts the rest.
+     * The findings of one text: the first `$budget` of them as text, and how
+     * many there are in all. Only listed findings are formatted, since each
+     * one counts the line breaks before its offset.
      *
-     * @return list<string>
+     * @return array{list<string>, int}
      */
-    private static function findingsInText(int|string $field, string $text): array
+    private static function findingsInText(int|string $field, string $text, int $budget): array
     {
         if (!mb_check_encoding($text, 'UTF-8')) {
-            return [sprintf('%s: not valid UTF-8', $field)];
+            return [$budget > 0 ? [sprintf('%s: not valid UTF-8', $field)] : [], 1];
         }
 
         // Layout whitespace becomes a plain space of the same byte length,
         // so offsets stay those of the original text.
         $probe = strtr($text, ["\n" => ' ', "\r" => ' ', "\t" => ' ']);
         if (preg_match_all(self::PATTERN, $probe, $matches, PREG_OFFSET_CAPTURE) === false) {
-            return [sprintf('%s: could not be checked', $field)];
+            return [$budget > 0 ? [sprintf('%s: could not be checked', $field)] : [], 1];
         }
 
         $findings = [];
-        foreach ($matches[0] as [$character, $offset]) {
+        foreach (array_slice($matches[0], 0, $budget) as [$character, $offset]) {
             $findings[] = sprintf(
                 '%s, line %d: U+%04X',
                 $field,
@@ -92,6 +90,6 @@ final class SkillInvisibleCharacters
             );
         }
 
-        return $findings;
+        return [$findings, count($matches[0])];
     }
 }
