@@ -385,7 +385,8 @@ final class A2aDelegationTest extends AbstractFunctionalTestCase
             $this->finalTurn('the summary is in', 13, 2),
         ]);
 
-        $suspended = $runtime->run($this->request(AiActorContext::backendUser(self::OWNER, workspaceId: 0)));
+        $suspended  = $runtime->run($this->request(AiActorContext::backendUser(self::OWNER, workspaceId: 0)));
+        $returnedAt = time();
 
         self::assertSame(AgentRunOutcome::AWAITING_DEPENDENCY, $suspended->outcome, (string) $suspended->error);
         $run = $this->runOf($suspended->runUuid);
@@ -394,7 +395,10 @@ final class A2aDelegationTest extends AbstractFunctionalTestCase
         $intent     = $this->journal->findByMessageId(self::OWNER, $this->sentMessageId(0));
         self::assertNotNull($intent);
         self::assertSame(['d1', $this->skillTool(), $intent->uid, (int) $agent->getUid(), 'task-1', self::OWNER, 0, 1], [$checkpoint->toolCallId, $checkpoint->toolName, $checkpoint->journalUid, $checkpoint->agentUid, $checkpoint->remoteTaskId, $checkpoint->ownerUid, $checkpoint->workspaceId, $checkpoint->delegations]);
-        self::assertSame($checkpoint->suspendedAt + 600, $checkpoint->deadline);
+        // The wait budget starts after the registration and the read, so the
+        // clock may have ticked since the suspension instant.
+        self::assertGreaterThanOrEqual($checkpoint->suspendedAt + 600, $checkpoint->deadline);
+        self::assertLessThanOrEqual($returnedAt + 600, $checkpoint->deadline);
         self::assertGreaterThan(0, $checkpoint->transferredBytes);
         $params = ScriptedA2aTransport::envelopeOf($this->transport->requests[0])['params'] ?? null;
         self::assertIsArray($params);
