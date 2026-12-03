@@ -1,0 +1,1 @@
+- The standalone page header under `landingpage/site-shell/` shows the Lufox head instead of the Netresearch symbol and links it to https://www.lufox.de/, synced from the shared site shell in netresearch/netresearch.github.io.

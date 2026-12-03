@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from html.parser import HTMLParser
 from urllib.parse import parse_qs, urljoin, urlsplit
 
-SYMBOL_SHA256 = "ca88779a6d008b4606bbe8d45f4640d6967f82b66b302d95b9153dcf2cfb9e29"
+SYMBOL_SHA256 = "3cf5a29be124c48b0aea94c7f8f8a3c152063d1afff9b301e518dbc428bf083c"
 VOID_ELEMENTS = frozenset({"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"})
 TEXT_ONLY_ELEMENTS = ("script", "style", "textarea", "title", "xmp", "iframe", "noembed", "noframes")
 INERT_CONTEXTS = frozenset(("template", "plaintext", *TEXT_ONLY_ELEMENTS))
@@ -133,17 +133,17 @@ def check_site_shell(markup: str, symbol: bytes, *, page_url: str, expected_symb
         errors.append("shared pages must not override URL resolution with base href")
     headers = document.headers
     logos = [node for node in document.elements["img"]
-             if urlsplit(node.attrs.get("src") or "").path.rsplit("/", 1)[-1] == "netresearch-symbol-only.svg"]
+             if urlsplit(node.attrs.get("src") or "").path.rsplit("/", 1)[-1] == "lufox-symbol-only.svg"]
     if len(headers) != 1 or len(logos) != 1 or logos[0].ancestor("header") is not headers[0]:
         errors.append("exactly one canonical symbol must appear in the shared header")
     if logos and urljoin(page_url, logos[0].attrs.get("src") or "") != expected_symbol_url:
         errors.append("header symbol must load the published site-shell asset")
     if not headers or not any(node.ancestor("header") is headers[0]
                               and node.parent is not None and node.parent.tag == "a"
-                              and node.parent.attrs.get("href") == "https://www.netresearch.de/" for node in logos):
-        errors.append("header symbol must link to Netresearch DTT GmbH")
+                              and node.parent.attrs.get("href") == "https://www.lufox.de/" for node in logos):
+        errors.append("header symbol must link to Lufox Digital GmbH")
     if not logos or any(logos[0].attrs.get(key) != value for key, value in
-                        (("width", "44"), ("height", "44"), ("alt", "Netresearch DTT GmbH"))):
+                        (("width", "44"), ("height", "44"), ("alt", "Lufox Digital GmbH"))):
         errors.append("header symbol must retain its dimensions and accessible name")
     if hashlib.sha256(symbol).hexdigest() != SYMBOL_SHA256:
         errors.append("header symbol differs from the authentic brand asset")

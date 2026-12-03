@@ -18,12 +18,12 @@ from site_shell import render_header
 
 class ShellIdentityTest(unittest.TestCase):
     def setUp(self):
-        self.symbol = (SHELL / "netresearch-symbol-only.svg").read_bytes()
+        self.symbol = (SHELL / "lufox-symbol-only.svg").read_bytes()
         self.header = render_header({"lang": "en", "assetBase": "assets/site-shell", "languageUrls": {"en": "./", "de": "de/"}, "active": None, "contactHref": "https://www.netresearch.de/kontakt/"})
 
     def check_header(self, markup, symbol):
         return check_site_shell(markup, symbol, page_url="https://example.test/product/index.html",
-                                expected_symbol_url="https://example.test/product/assets/site-shell/netresearch-symbol-only.svg")
+                                expected_symbol_url="https://example.test/product/assets/site-shell/lufox-symbol-only.svg")
 
     def test_authentic_linked_header(self):
         self.assertEqual([], self.check_header(self.header, self.symbol))
@@ -160,8 +160,8 @@ class ShellIdentityTest(unittest.TestCase):
     def test_duplicates_wrong_company_and_altered_symbol_fail(self):
         img = re.search(r"<img[^>]*>", self.header)[0]
         self.assertTrue(self.check_header(self.header + img, self.symbol))
-        self.assertTrue(self.check_header(self.header.replace("https://www.netresearch.de/", "https://example.com/"), self.symbol))
-        self.assertTrue(self.check_header(self.header, self.symbol.replace(b"#2F99A4", b"#000000")))
+        self.assertTrue(self.check_header(self.header.replace("https://www.lufox.de/", "https://example.com/"), self.symbol))
+        self.assertTrue(self.check_header(self.header, self.symbol.replace(b"#2563EB", b"#15171C")))
 
     def test_quoted_angle_brackets_and_script_text_are_not_elements(self):
         quoted = self.header.replace("data-nr-shell", 'data-example="a > b" data-nr-shell', 1)
@@ -174,16 +174,16 @@ class ShellIdentityTest(unittest.TestCase):
 
     def test_symbol_contract_rejects_missing_unlinked_and_inaccessible_images(self):
         for old, new in (('width="44"', 'width="40"'), ('height="44"', 'height="40"'),
-                         ('alt="Netresearch DTT GmbH"', 'alt=""'),
-                         ("netresearch-symbol-only.svg", "other.svg"),
-                         ('href="https://www.netresearch.de/"', 'data-href="https://www.netresearch.de/"')):
+                         ('alt="Lufox Digital GmbH"', 'alt=""'),
+                         ("lufox-symbol-only.svg", "other.svg"),
+                         ('href="https://www.lufox.de/"', 'data-href="https://www.lufox.de/"')):
             with self.subTest(attribute=old):
                 self.assertTrue(self.check_header(self.header.replace(old, new), self.symbol))
 
     def test_same_named_symbol_on_a_foreign_host_or_wrong_path_fails(self):
-        for target in ("https://wrong.test/netresearch-symbol-only.svg", "/missing/netresearch-symbol-only.svg"):
+        for target in ("https://wrong.test/lufox-symbol-only.svg", "/missing/lufox-symbol-only.svg"):
             with self.subTest(source=target):
-                markup = self.header.replace("assets/site-shell/netresearch-symbol-only.svg", target)
+                markup = self.header.replace("assets/site-shell/lufox-symbol-only.svg", target)
                 self.assertTrue(self.check_header(markup, self.symbol))
 
     def test_configured_origin_base_and_deep_relative_sources(self):
@@ -197,7 +197,7 @@ class ShellIdentityTest(unittest.TestCase):
             with self.subTest(environment=environment), patch.dict(os.environ, environment, clear=True):
                 root = configured_site_root()
                 self.assertEqual(expected_root, root)
-                expected = root + "assets/site-shell/netresearch-symbol-only.svg"
+                expected = root + "assets/site-shell/lufox-symbol-only.svg"
                 self.assertEqual([], check_site_shell(self.header, self.symbol, page_url=root + "index.html", expected_symbol_url=expected))
                 # An unchanged relative src on a deep page points at a different file.
                 self.assertTrue(check_site_shell(self.header, self.symbol, page_url=root + "en/security/index.html", expected_symbol_url=expected))
@@ -206,7 +206,7 @@ class ShellIdentityTest(unittest.TestCase):
 
     def test_a_declared_canonical_cannot_bless_a_foreign_symbol(self):
         spoof = '<link rel="canonical" href="https://wrong.test/">'
-        spoof += self.header.replace("assets/site-shell/netresearch-symbol-only.svg", "https://wrong.test/netresearch-symbol-only.svg")
+        spoof += self.header.replace("assets/site-shell/lufox-symbol-only.svg", "https://wrong.test/lufox-symbol-only.svg")
         self.assertTrue(self.check_header(spoof, self.symbol))
 
     def test_base_href_is_unsupported_but_script_text_is_not_an_element(self):

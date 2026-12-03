@@ -29,7 +29,7 @@ PUBLIC = HERE.parent / "public"
 REPO = HERE.parent.parent
 
 errors: list[str] = []
-symbol_path = PUBLIC / "assets" / "site-shell" / "netresearch-symbol-only.svg"
+symbol_path = PUBLIC / "assets" / "site-shell" / "lufox-symbol-only.svg"
 header_symbol = symbol_path.read_bytes() if symbol_path.is_file() else b""
 
 PLACEHOLDERS = ("Loading…", "Loading...", "TBD", "Lorem ipsum")
@@ -109,7 +109,7 @@ def main() -> int:
 
     manifest = check_manifest()
     site_root = configured_site_root()
-    expected_symbol_url = urljoin(site_root, "assets/site-shell/netresearch-symbol-only.svg")
+    expected_symbol_url = urljoin(site_root, "assets/site-shell/lufox-symbol-only.svg")
 
     for page in sorted(PUBLIC.rglob("*.html")):
         markup = page.read_text(encoding="utf-8")
