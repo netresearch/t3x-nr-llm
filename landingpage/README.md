@@ -39,7 +39,7 @@ difference between them is not a contradiction.
 
 The build writes `project-manifest.json` to the site root. The portfolio site
 aggregates it into <https://netresearch.github.io/projects.json>, and every other
-Netresearch page that shows a status or a version for nr-llm reads it from there.
+Lufox page that shows a status or a version for nr-llm reads it from there.
 Its editorial half — maturity, owner, review date, capabilities, security and
 cost controls, and the AI capability card — lives in
 `landingpage/build/data/project.json`.
@@ -90,7 +90,7 @@ ADR pages are rendered from `Documentation/Adr/*.rst` at build time (docutils, w
 stub directives/roles for TYPO3-specific RST constructs).
 
 The agent readiness page (`/<lang>/agent-readiness/`) lists what TYPO3 Core,
-official add-ons, Netresearch extensions and community extensions offer AI
+official add-ons, Lufox extensions and community extensions offer AI
 agents. Its copy lives in `build/data/readiness.json` and `readiness_de.json`;
 each row names its origin and links its source, and the page carries its own
 "status as of" date (`asOf`). Most rows describe other projects, so no build
@@ -110,11 +110,11 @@ changed `display` value keeps the table semantics.
   contrast with axe-core, document reflow at 320/390 CSS pixels, and the brand's
   14px minimum text size. These checks do not establish full WCAG AA or AAA
   conformance; keyboard, screen-reader and interaction reviews remain necessary.
-- The shared Netresearch header provides global navigation, exposed locale links
+- The shared Lufox header provides global navigation, exposed locale links
   and a native radio-based appearance disclosure. Its mobile menu works without
   JavaScript. Local product links and search remain in a separate bar below.
 - Light/dark themes honour the system preference and share `nr-theme` with the
-  other Netresearch Pages. Existing legacy choices remain readable when the
+  other Lufox Pages. Existing legacy choices remain readable when the
   canonical key is absent; explicit System overrides them.
 - Client-side full-text search over the landing content and all ADRs (MiniSearch,
   vendored locally).

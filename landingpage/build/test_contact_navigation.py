@@ -32,7 +32,7 @@ class ContactNavigationTest(unittest.TestCase):
                 with self.subTest(lang=lang, position=position):
                     target = urlsplit(contact_url(position, lang))
                     self.assertEqual("https", target.scheme)
-                    self.assertEqual("www.netresearch.de", target.netloc)
+                    self.assertEqual("www.lufox.de", target.netloc)
                     self.assertEqual(path, target.path)
                     self.assertEqual({"utm_source": ["github-pages"], "utm_medium": ["referral"],
                                       "utm_campaign": ["nr-llm"], "utm_content": [position]}, parse_qs(target.query))
@@ -40,4 +40,4 @@ class ContactNavigationTest(unittest.TestCase):
     def test_header_contact_preserves_page_language(self):
         for lang, path in (("en", "/en/contact/"), ("de", "/kontakt/")):
             with self.subTest(lang=lang):
-                self.assertIn(f'href="https://www.netresearch.de{path}?', site_header(lang, []))
+                self.assertIn(f'href="https://www.lufox.de{path}?', site_header(lang, []))

@@ -123,9 +123,9 @@ def main() -> int:
         errors.extend(f"{relative}: {problem}" for problem in check_site_shell(
             markup, header_symbol, page_url=urljoin(site_root, relative.as_posix()),
             expected_symbol_url=expected_symbol_url))
-        if not footer or "Netresearch DTT GmbH" not in footer.group(0) \
-                or 'href="https://www.netresearch.de/"' not in footer.group(0):
-            errors.append(f"{relative}: footer must name and link Netresearch DTT GmbH")
+        if not footer or "Lufox Digital GmbH" not in footer.group(0) \
+                or 'href="https://www.lufox.de/"' not in footer.group(0):
+            errors.append(f"{relative}: footer must name and link Lufox Digital GmbH")
         if 'class="context-nav container"' not in markup:
             errors.append(f"{relative}: no portfolio/AI-stack context navigation")
 

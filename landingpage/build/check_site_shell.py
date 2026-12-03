@@ -197,7 +197,7 @@ def contact_link_errors(attributes: dict, lang: str) -> list[str]:
         return ["business contact link has an invalid href"]
     errors = []
     expected_path = "/kontakt/" if lang == "de" else "/en/contact/"
-    if target.scheme != "https" or target.netloc.lower() != "www.netresearch.de" or target.path != expected_path:
+    if target.scheme != "https" or target.netloc.lower() != "www.lufox.de" or target.path != expected_path:
         errors.append("business contact link has a missing href, wrong destination or language")
     parameters = parse_qs(target.query, keep_blank_values=True)
     for name in ("utm_source", "utm_medium", "utm_campaign", "utm_content"):

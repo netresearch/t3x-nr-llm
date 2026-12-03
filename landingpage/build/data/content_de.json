@@ -187,7 +187,7 @@
       },
       {
         "q": "Ist es kostenlos und Open Source?",
-        "a": "Ja. nr-llm steht unter der Lizenz GPL-2.0-or-later und wird von der Netresearch DTT GmbH entwickelt. Der Quellcode liegt auf GitHub, das Paket auf Packagist."
+        "a": "Ja. nr-llm steht unter der Lizenz GPL-2.0-or-later und wird von der Lufox Digital GmbH entwickelt. Der Quellcode liegt auf GitHub, das Paket auf Packagist."
       },
       {
         "q": "Funktioniert es offline mit Ollama?",

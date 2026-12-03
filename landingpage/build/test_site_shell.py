@@ -19,7 +19,7 @@ from site_shell import render_header
 class ShellIdentityTest(unittest.TestCase):
     def setUp(self):
         self.symbol = (SHELL / "lufox-symbol-only.svg").read_bytes()
-        self.header = render_header({"lang": "en", "assetBase": "assets/site-shell", "languageUrls": {"en": "./", "de": "de/"}, "active": None, "contactHref": "https://www.netresearch.de/kontakt/"})
+        self.header = render_header({"lang": "en", "assetBase": "assets/site-shell", "languageUrls": {"en": "./", "de": "de/"}, "active": None, "contactHref": "https://www.lufox.de/kontakt/"})
 
     def check_header(self, markup, symbol):
         return check_site_shell(markup, symbol, page_url="https://example.test/product/index.html",
@@ -99,8 +99,8 @@ class ShellIdentityTest(unittest.TestCase):
                                                               "en/security/", "https://example.test/product/"))
 
     def test_contact_examples_cannot_replace_a_real_header_or_hero(self):
-        target = "https://www.netresearch.de/en/contact/?utm_source=github-pages&amp;utm_medium=referral&amp;utm_campaign=nr-llm&amp;utm_content=hero"
-        header = self.header.replace("https://www.netresearch.de/kontakt/", target)
+        target = "https://www.lufox.de/en/contact/?utm_source=github-pages&amp;utm_medium=referral&amp;utm_campaign=nr-llm&amp;utm_content=hero"
+        header = self.header.replace("https://www.lufox.de/kontakt/", target)
         hero = f'<a data-cta="business" data-cta-position="hero" href="{target}">Contact</a>'
         real = header + hero
         self.assertEqual([], check_business_contacts(real, "en", ("hero",)))
@@ -108,7 +108,7 @@ class ShellIdentityTest(unittest.TestCase):
             with self.subTest(context=tag):
                 self.assertTrue(check_business_contacts(f"<{tag}>{real}</{tag}>", "en", ("hero",)))
                 self.assertTrue(check_business_contacts(header + f"<{tag}>{hero}</{tag}>", "en", ("hero",)))
-                invalid = real.replace("https://www.netresearch.de/en/contact/", "https://wrong.test/")
+                invalid = real.replace("https://www.lufox.de/en/contact/", "https://wrong.test/")
                 self.assertEqual([], check_business_contacts(real + f"<{tag}>{invalid}</{tag}>", "en", ("hero",)))
 
     def test_nonvoid_self_closing_syntax_does_not_escape_inert_context(self):
@@ -151,7 +151,7 @@ class ShellIdentityTest(unittest.TestCase):
         }
         for lang, expected in destinations.items():
             with self.subTest(lang=lang):
-                markup = render_header({"lang": lang, "assetBase": "assets/site-shell", "languageUrls": {"en": "./", "de": "de/"}, "active": None, "contactHref": "https://www.netresearch.de/kontakt/"})
+                markup = render_header({"lang": lang, "assetBase": "assets/site-shell", "languageUrls": {"en": "./", "de": "de/"}, "active": None, "contactHref": "https://www.lufox.de/kontakt/"})
                 self.assertEqual(expected + expected, re.findall(r'class="nr-shell-link" href="([^"]+)"', markup))
                 self.assertEqual([], check_family_navigation(markup, lang))
                 self.assertTrue(check_family_navigation(markup.replace(expected[3], "https://wrong.test/skills/"), lang))
@@ -227,7 +227,7 @@ class ShellIdentityTest(unittest.TestCase):
             languages = {lang: root + f"{lang}/" for lang in ("de", "en")}
         header = render_header({"lang": "en", "assetBase": "assets/site-shell",
                                 "languageUrls": languages, "active": None,
-                                "contactHref": "https://www.netresearch.de/kontakt/"})
+                                "contactHref": "https://www.lufox.de/kontakt/"})
         return f'<!doctype html><html><head>{metadata}</head><body>', header + '</body></html>'
 
     def test_locale_metadata_must_remain_in_the_document_head(self):
@@ -347,7 +347,7 @@ class ShellIdentityTest(unittest.TestCase):
         for lang in ("de", "en"):
             for kind in ("global", "local"):
                 with self.subTest(lang=lang, component=kind):
-                    config = {"lang": lang, "assetBase": "assets/site-shell", "languageUrls": {"en": "./", "de": "de/"}, "active": None, "contactHref": "https://www.netresearch.de/kontakt/"}
+                    config = {"lang": lang, "assetBase": "assets/site-shell", "languageUrls": {"en": "./", "de": "de/"}, "active": None, "contactHref": "https://www.lufox.de/kontakt/"}
                     if kind == "local":
                         config = {"lang": lang, "title": "Übersicht", "links": [{"href": "#details", "label": "Änderungen & Qualität"}]}
                     payload = json.dumps({"kind": kind, "config": config}).encode("ascii")
