@@ -318,6 +318,7 @@ All decision records
    Adr324AContentElementIsDraftedWithItsChildRecords
    Adr325AKeywordSearchCanBeLimitedToOneSite
    Adr326ADraftTakesFlexFormValuesAndComputedItems
+   Adr327AProposalIsStoredAsAWorkspaceVersionFirst
    Adr328ARefusedDraftIsAnsweredWithoutACard
    Adr329AnApprovalCoversTheCallsThatWereOffered
    Adr330AClaudeModelRecordMeasuresItsSamplingParameters
