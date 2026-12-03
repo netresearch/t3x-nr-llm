@@ -37,7 +37,7 @@ service. Do not submit unresolved rows or unmerged remediations as met.
 
 | Control | Requirement summary | Evidence and assessment |
 |---|---|---|
-| OSPS-AC-01.01 | MFA for sensitive repository access | **Evidence present:** [organisation settings](https://api.github.com/orgs/netresearch) report `two_factor_requirement_enabled: true` when read with an authorised account. |
+| OSPS-AC-01.01 | MFA for sensitive repository access | **Evidence present:** [organisation settings](https://api.github.com/orgs/lufox-digital) report `two_factor_requirement_enabled: true` when read with an authorised account. |
 | OSPS-AC-02.01 | Manual permissions or lowest-privilege defaults for new collaborators | **Review needed:** organisation `default_repository_permission` is `write`; verify the manual permission-assignment/onboarding process before claiming this control. |
 | OSPS-AC-03.01 | Prevent direct commits to the primary branch | **Evidence present:** the active `t3x-pull-request` ruleset requires pull requests; its administrator/integration exceptions use `bypass_mode: pull_request`. Human approval is a separate limitation below. |
 | OSPS-AC-03.02 | Protect deletion of the primary branch | **Evidence present:** effective rules include `deletion`; classic protection also disables deletion. |
@@ -66,7 +66,7 @@ service. Do not submit unresolved rows or unmerged remediations as met.
 
 Branch rules come from **two sources that coexist and compose**, and GitHub
 applies the most restrictive: classic branch protection *and* rulesets. Read
-both — `gh api repos/netresearch/t3x-nr-llm/rules/branches/main` for the
+both — `gh api repos/lufox-digital/t3x-nr-llm/rules/branches/main` for the
 rulesets, `…/branches/main/protection` for the classic settings.
 
 Reading only the classic endpoint gives a false all-clear. It omits
@@ -176,19 +176,19 @@ that endpoint alone and attested that neither reviews nor checks were required.
 curl -fsSL https://www.bestpractices.dev/projects/11697.json |
   jq '{baseline_tiered_percentage, badge_percentage_baseline_1,
        badge_percentage_baseline_2, badge_percentage_baseline_3}'
-gh api orgs/netresearch \
+gh api orgs/lufox-digital \
   --jq '{two_factor_requirement_enabled, default_repository_permission}'
-gh api repos/netresearch/t3x-nr-llm/rules/branches/main
-gh api repos/netresearch/t3x-nr-llm/branches/main/protection
-gh api repos/netresearch/t3x-nr-llm/rulesets/11581773
-gh api repos/netresearch/t3x-nr-llm/rulesets/20547646
+gh api repos/lufox-digital/t3x-nr-llm/rules/branches/main
+gh api repos/lufox-digital/t3x-nr-llm/branches/main/protection
+gh api repos/lufox-digital/t3x-nr-llm/rulesets/11581773
+gh api repos/lufox-digital/t3x-nr-llm/rulesets/20547646
 git ls-files '*__pycache__*' '*.pyc' '*.pyo'
 ./Build/Scripts/runTests.sh -s unit -- --filter BaselineConsistencyTest
 
 # Verify a downloaded release ZIP against the expected reusable signer
 gh attestation verify nr-llm-0.35.0.zip \
-  --repo netresearch/t3x-nr-llm \
-  --signer-workflow netresearch/typo3-ci-workflows/.github/workflows/release-typo3-extension.yml
+  --repo lufox-digital/t3x-nr-llm \
+  --signer-workflow lufox-digital/typo3-ci-workflows/.github/workflows/release-typo3-extension.yml
 ```
 
 The generic `tiered_percentage` JSON field belongs to Passing / Silver /

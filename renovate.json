@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "github>netresearch/renovate-config"
+    "github>lufox-digital/renovate-config"
   ],
   "pep621": {
     "description": "Refresh the sidecar uv.lock files (Build/decision, Build/reranker) weekly. Renovate tracks only the direct dependencies declared in pyproject.toml, so a transitive pin in uv.lock (filelock, setuptools, certifi) stays where it is until someone re-locks by hand; each of those three carried an advisory before it was raised. Scoped to pep621 so the npm lock files keep their current handling.",

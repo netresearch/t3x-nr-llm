@@ -25,7 +25,7 @@ concurrency:
 # Per-extension test matrix (intentional-drift). Security/quality jobs are in checks.yml.
 jobs:
   ci:
-    uses: netresearch/typo3-ci-workflows/.github/workflows/ci.yml@main
+    uses: lufox-digital/typo3-ci-workflows/.github/workflows/ci.yml@main
     permissions:
       contents: read
     with:
@@ -140,7 +140,7 @@ jobs:
   # The full matrix above stays on SQLite; this narrow second call exists ONLY
   # for the MariaDB functional leg.
   ci-functional-mariadb:
-    uses: netresearch/typo3-ci-workflows/.github/workflows/ci.yml@main # NOSONAR — own-org reusable workflow deliberately tracks main, like the sibling job above
+    uses: lufox-digital/typo3-ci-workflows/.github/workflows/ci.yml@main # NOSONAR — own-org reusable workflow deliberately tracks main, like the sibling job above
     permissions:
       contents: read
     with:
@@ -152,7 +152,7 @@ jobs:
       # ci-mirror.yml). Docker Hub refused anonymous pulls on 2026-10-09 and
       # ECR Public's anonymous data quota ran out on 2026-10-18; ghcr.io pulls
       # from GitHub-hosted runners do not depend on either.
-      db-image: 'ghcr.io/netresearch/ci-mirror/mariadb:11.8'
+      db-image: 'ghcr.io/lufox-digital/ci-mirror/mariadb:11.8'
       # Shard by test class here too. With the SQLite cells down to ~2.5min this
       # leg became the single longest job in CI at 6min, i.e. the whole
       # critical-path term of the wall clock.
@@ -186,7 +186,7 @@ jobs:
   # postgres:17 is the newest tag in the org's mirror of the Docker official
   # image (typo3-ci-workflows ci-mirror.yml), as in t3x-nr-vault.
   ci-functional-postgres:
-    uses: netresearch/typo3-ci-workflows/.github/workflows/ci.yml@main # NOSONAR — own-org reusable workflow deliberately tracks main, like the sibling jobs above
+    uses: lufox-digital/typo3-ci-workflows/.github/workflows/ci.yml@main # NOSONAR — own-org reusable workflow deliberately tracks main, like the sibling jobs above
     permissions:
       contents: read
     with:
@@ -194,7 +194,7 @@ jobs:
       typo3-versions: '["^14.3"]'
       run-functional-tests: true
       functional-test-db: postgres
-      db-image: 'ghcr.io/netresearch/ci-mirror/postgres:17-alpine'
+      db-image: 'ghcr.io/lufox-digital/ci-mirror/postgres:17-alpine'
       # One database per test class, as on MariaDB, so the shards share the
       # server without sharing state.
       functional-test-command: 'Build/Scripts/ciFunctionalParallel.sh'
@@ -219,7 +219,7 @@ jobs:
   # at the reusable's former fixed 30min in every scheduled run from 2026-08-24
   # to 2026-10-19, hence the explicit limit.
   fuzz-mutation:
-    uses: netresearch/typo3-ci-workflows/.github/workflows/fuzz.yml@main
+    uses: lufox-digital/typo3-ci-workflows/.github/workflows/fuzz.yml@main
     permissions:
       contents: read
     with:

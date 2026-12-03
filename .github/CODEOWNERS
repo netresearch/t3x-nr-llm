@@ -5,18 +5,18 @@
 # https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
 
 # Default owners for everything
-* @netresearch/typo3
+* @lufox-digital/typo3
 
 # Documentation
-/Documentation/ @netresearch/typo3
-*.md @netresearch/typo3
+/Documentation/ @lufox-digital/typo3
+*.md @lufox-digital/typo3
 
 # CI/CD and GitHub configuration
-/.github/ @netresearch/typo3
+/.github/ @lufox-digital/typo3
 
 # Core extension code
-/Classes/ @netresearch/typo3
-/Configuration/ @netresearch/typo3
+/Classes/ @lufox-digital/typo3
+/Configuration/ @lufox-digital/typo3
 
 # Tests
-/Tests/ @netresearch/typo3
+/Tests/ @lufox-digital/typo3
