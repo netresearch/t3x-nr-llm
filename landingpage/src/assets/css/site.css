@@ -280,7 +280,7 @@ code, pre, kbd { font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas
 .codeblock__label { display: inline-block; font-family: var(--font-body); font-size: 0.875rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.4rem; }
 .copy-btn {
   position: absolute; top: 0.5rem; right: 0.5rem; padding: 0.3rem 0.6rem; font-size: 0.875rem; min-width: 44px; min-height: 44px; max-width: 100%;
-  border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); cursor: pointer;
+  border: 1px solid var(--nr-border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); cursor: pointer;
 }
 .copy-btn.is-copied { border-color: var(--teal); color: var(--link); }
 
@@ -310,7 +310,7 @@ code, pre, kbd { font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas
 .search input:focus { outline: none; }
 .search__results {
   position: absolute; z-index: 60; top: calc(100% + 6px); left: 0; right: 0;
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface); border: 1px solid var(--nr-border-strong); border-radius: var(--radius-sm);
   box-shadow: var(--shadow-lg); list-style: none; margin: 0; padding: 0.4rem; max-height: 60vh; overflow-y: auto;
 }
 .search-result a { display: grid; gap: 0.15rem; padding: 0.55rem 0.7rem; border-radius: var(--radius-sm); text-decoration: none; color: var(--ink); }
