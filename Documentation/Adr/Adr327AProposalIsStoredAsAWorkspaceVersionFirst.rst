@@ -151,9 +151,12 @@ the ledger's rows with one command map as the run's owner and reads the live row
 back. The command map after ``processCmdmap_beforeStart`` must hold no row that
 is not in the ledger, because core adds dependent records
 (:php:`CommandMap::process()`); otherwise nothing is published and the card says
-so. A changed live row or a changed version publishes nothing: the version is
-discarded, the change is staged anew from the live row and the run suspends
-again, as under :ref:`ADR-184 <adr-184>`. Never is more published than core lets
+so. A changed live row publishes nothing: the version is discarded, the change
+is staged anew from the live row and the run suspends again, as under
+:ref:`ADR-184 <adr-184>`. A version an editor changed publishes nothing either;
+it is kept and reported (see below), so the workspace still holds a version of
+the row and the call falls back to today's path: card first, write after. Never
+is more published than core lets
 the owner publish, and the workspace's stages are not skipped: a workspace that
 publishes from the publish stage only is refused as a proposal workspace.
 
