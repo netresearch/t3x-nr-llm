@@ -702,7 +702,7 @@ def main():
     # Assets
     shutil.copytree(SRC / "assets", OUT / "assets")
     (OUT / "assets" / "site-shell").mkdir()
-    for name in ("site-shell.css", "site-shell.js", "theme-bootstrap.js", "netresearch-symbol-only.svg"):
+    for name in ("site-shell.css", "site-shell.js", "theme-bootstrap.js", "lufox-symbol-only.svg"):
         shutil.copy2(SHELL / name, OUT / "assets" / "site-shell" / name)
 
     # The manifest other sites read. Published at the site root so the portfolio
