@@ -45,14 +45,8 @@ final class McpDelegatedCredentialSession implements McpCredentialSessionInterfa
         );
         try {
             if (!$this->issued instanceof McpIssuedCredential || $this->clock->monotonicNanoseconds() >= $this->issued->expiresAtNanoseconds) {
+                // renew() either throws or stores the exchanged credential.
                 $this->renew();
-            }
-
-            if (!$this->issued instanceof McpIssuedCredential) {
-                throw McpTransportException::forDelegatedAuthFailure(
-                    $this->binding->server->identifier,
-                    'credential_unavailable',
-                );
             }
 
             return $this->issued->identifier;
