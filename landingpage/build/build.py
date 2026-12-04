@@ -100,7 +100,7 @@ def load(name: str):
 # repository, so the page cannot state a version the extension does not have.
 MANIFEST_FILE = "project-manifest.json"
 
-CONTACT_BASE = {"en": "https://www.netresearch.de/en/contact/", "de": "https://www.netresearch.de/kontakt/"}
+CONTACT_BASE = {"en": "https://www.lufox.de/en/contact/", "de": "https://www.lufox.de/kontakt/"}
 
 
 def contact_url(position: str, lang: str) -> str:
@@ -858,8 +858,8 @@ def main():
                     for i, x in enumerate(crumb)
                 ],
             }, ensure_ascii=False)
-            org_ld = {SCHEMA_TYPE: "Organization", "name": "Netresearch DTT GmbH",
-                      "url": "https://www.netresearch.de/"}
+            org_ld = {SCHEMA_TYPE: "Organization", "name": "Lufox Digital GmbH",
+                      "url": "https://www.lufox.de/"}
             techarticle_ld = json.dumps({
                 SCHEMA_CONTEXT: SCHEMA_ORG, SCHEMA_TYPE: "TechArticle",
                 "headline": f["title"], "description": f["meta"]["description"],
@@ -927,8 +927,8 @@ def main():
                 for i, x in enumerate(crumb)
             ],
         }, ensure_ascii=False)
-        org_ld = {SCHEMA_TYPE: "Organization", "name": "Netresearch DTT GmbH",
-                  "url": "https://www.netresearch.de/"}
+        org_ld = {SCHEMA_TYPE: "Organization", "name": "Lufox Digital GmbH",
+                  "url": "https://www.lufox.de/"}
         article_ld = json.dumps({
             SCHEMA_CONTEXT: SCHEMA_ORG, SCHEMA_TYPE: "TechArticle",
             "headline": rd["hero"]["headline"], "description": rd["meta"]["description"],

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "TYPO3 agent readiness: what the stack offers AI agents | nr-llm",
-    "description": "What TYPO3 Core, official add-ons, Netresearch extensions and community extensions offer AI agents: content for agents, external agents, agents inside TYPO3, control and coding agents."
+    "description": "What TYPO3 Core, official add-ons, Lufox extensions and community extensions offer AI agents: content for agents, external agents, agents inside TYPO3, control and coding agents."
   },
   "hero": {
     "eyebrow": "Agent readiness",
@@ -9,7 +9,7 @@
     "tagline": "What the TYPO3 stack offers AI agents today, and who provides each part."
   },
   "intro": [
-    "An agent that works with a website needs content it can read and an interface it may call. It also needs rights that limit what it does, and a review step before anything goes live. This page lists what TYPO3 Core, official add-ons, Netresearch extensions and other community extensions provide for each of these needs.",
+    "An agent that works with a website needs content it can read and an interface it may call. It also needs rights that limit what it does, and a review step before anything goes live. This page lists what TYPO3 Core, official add-ons, Lufox extensions and other community extensions provide for each of these needs.",
     "This page leaves out capabilities that are documented but not released yet, or marks them as work in progress."
   ],
   "asOfLabel": "Status as of",
@@ -20,18 +20,18 @@
   "sourcesLabel": "Sources",
   "origins": {
     "heading": "Who provides what",
-    "intro": "Each table row names one or more of five origins. Netresearch's open-source extensions are also part of the TYPO3 ecosystem. The origins show who delivers which part of a solution.",
+    "intro": "Each table row names one or more of five origins. Lufox's open-source extensions are also part of the TYPO3 ecosystem. The origins show who delivers which part of a solution.",
     "labels": {
       "core": "TYPO3 Core",
       "official": "Official add-on",
-      "nr": "Netresearch extension",
+      "nr": "Lufox extension",
       "community": "Community extension",
-      "nr-integration": "Netresearch integration"
+      "nr-integration": "Lufox integration"
     },
     "items": [
       {"key": "core", "body": "Core and the system extensions shipped with it. Some must be activated and configured."},
       {"key": "official", "body": "Offerings of the TYPO3 project or the TYPO3 Company that are separate from Core, such as the TYPO3 Suite or the Dev Companion."},
-      {"key": "nr", "body": "Open-source extensions developed by Netresearch, such as nr-llm, Cowriter or nr-browser-ai."},
+      {"key": "nr", "body": "Open-source extensions developed by Lufox, such as nr-llm, Cowriter or nr-browser-ai."},
       {"key": "community", "body": "Extensions by other agencies and developers, credited by name."},
       {"key": "nr-integration", "body": "Selecting, connecting and configuring the parts for a concrete installation: permissions, models, data sources, approvals, quality checks and operation."}
     ]
@@ -84,7 +84,7 @@
         {"capability": "llms.txt with Markdown endpoints", "origin": ["community"], "component": "rtfirst/llms-txt by Roland Tfirst",
          "detail": "Generates llms.txt with Markdown access to page content and can protect these endpoints with an API key.",
          "sources": [{"label": "llms-txt manual", "href": "https://docs.typo3.org/p/rtfirst/llms-txt/main/en-us/Index.html"}]},
-        {"capability": "Pages as Markdown", "origin": ["community", "nr-integration"], "component": "b13/ai-bots-love-markdown by b13, used in the Netresearch demo",
+        {"capability": "Pages as Markdown", "origin": ["community", "nr-integration"], "component": "b13/ai-bots-love-markdown by b13, used in the Lufox demo",
          "detail": "Serves a page as Markdown when the request sends Accept: text/markdown or uses a URL suffix. The Markdown carries the page metadata as front matter, and the HTML page links to it with rel=\"alternate\".",
          "sources": [{"label": "ai-bots-love-markdown on GitHub", "href": "https://github.com/b13/ai-bots-love-markdown"}]},
         {"capability": "Describe content semantically", "origin": ["community"], "component": "brotkrueml/schema by Chris Müller",
@@ -99,7 +99,7 @@
          "sources": [{"label": "contexts on GitHub", "href": "https://github.com/netresearch/t3x-contexts"}, {"label": "Cowriter on GitHub", "href": "https://github.com/netresearch/t3x-cowriter"}]}
       ],
       "notes": [
-        "The Netresearch TYPO3 demo serves a hand-curated llms.txt directly from nginx and offers every page as Markdown via b13/ai-bots-love-markdown. It does not use nr-wellknown.",
+        "The Lufox TYPO3 demo serves a hand-curated llms.txt directly from nginx and offers every page as Markdown via b13/ai-bots-love-markdown. It does not use nr-wellknown.",
         "llms.txt is a proposal for giving agents a curated overview of a site. It does not guarantee that AI systems use or rank the content. Markdown and structured data are representations that agents can use directly."
       ]
     },
@@ -142,7 +142,7 @@
          "sources": [{"label": "TYPO3 Suite on typo3.com", "href": "https://typo3.com/products-services/official-integrations-services/typo3-suite"}]}
       ],
       "notes": [
-        "The Netresearch TYPO3 demo has answered A2A requests since 17 November 2026. Its agent card is public. Tasks need a token that an administrator issues, and writes go to a draft workspace after approval."
+        "The Lufox TYPO3 demo has answered A2A requests since 17 November 2026. Its agent card is public. Tasks need a token that an administrator issues, and writes go to a draft workspace after approval."
       ]
     },
     {
@@ -188,7 +188,7 @@
       "id": "applications",
       "navLabel": "Applications",
       "heading": "Applications built on this foundation",
-      "intro": "Netresearch extensions that use nr-llm for concrete editorial and site tasks, plus the integration of community AI extensions.",
+      "intro": "Lufox extensions that use nr-llm for concrete editorial and site tasks, plus the integration of community AI extensions.",
       "rows": [
         {"capability": "Writing assistance in the editor", "origin": ["nr"], "component": "Cowriter",
          "detail": "A CKEditor assistant that improves, summarizes, extends, corrects and translates text. It suggests page fields, including SEO and social texts, and generates alt texts. Optional features generate images and audience variants.",
@@ -198,7 +198,7 @@
          "sources": [{"label": "nr-mcp-agent on GitHub", "href": "https://github.com/netresearch/t3x-nr-mcp-agent"}]},
         {"capability": "AI search and site chat", "origin": ["nr"], "component": "nr-ai-search (beta, not publicly available, on request)",
          "detail": "The search supplies matching indexed site content as context for the model. Each search or chat element can be limited to one page subtree. Check the answer’s claims against the linked sources.",
-         "limit": "The extension is not publicly available. Netresearch provides it on request. The Netresearch TYPO3 demo documents it as an extension advisor for the Extensions section. That chat is not publicly accessible, so anonymous visitors cannot start paid model calls.",
+         "limit": "The extension is not publicly available. Lufox provides it on request. The Lufox TYPO3 demo documents it as an extension advisor for the Extensions section. That chat is not publicly accessible, so anonymous visitors cannot start paid model calls.",
          "sources": [{"label": "Demo README: extension advisor", "href": "https://github.com/netresearch/typo3-demo#extension-advisor-chat-nr_ai_search"}]},
         {"capability": "Content repurposing", "origin": ["nr"], "component": "nr-repurpose (alpha)",
          "detail": "Turns a web page or PDF into one content brief. From the brief, it creates formats such as a podcast, a diagram, a story carousel, a summary, an FAQ, social posts, a newsletter, a slide deck and a handout.",
@@ -216,7 +216,7 @@
          "limit": "Autotranslate 3.6 and earlier need an upstream change applied as a patch.",
          "sources": [{"label": "nr-llm manual: Autotranslate", "href": "https://docs.typo3.org/p/netresearch/nr-llm/main/en-us/Administration/Autotranslate.html"}, {"label": "Autotranslate on GitHub", "href": "https://github.com/thieleundklose/tk-typo3-autotranslate"}]},
         {"capability": "A curated combination of the stack", "origin": ["nr"], "component": "TYPO3 AI Edition",
-         "detail": "A Composer metapackage that installs Netresearch AI extensions in versions tested together. CI installs it and opens each extension's backend modules.",
+         "detail": "A Composer metapackage that installs Lufox AI extensions in versions tested together. CI installs it and opens each extension's backend modules.",
          "limit": "The edition pins the versions that passed its compatibility run. Newer single releases, including nr-llm's A2A features, are not part of it yet. The run does not test model answers.",
          "sources": [{"label": "TYPO3 AI Edition on GitHub", "href": "https://github.com/netresearch/typo3-ai-edition"}]}
       ],
@@ -302,7 +302,7 @@
   "links": [
     {"label": "nr-llm manual", "desc": "Administration, configuration and API of the AI foundation", "href": "https://docs.typo3.org/p/netresearch/nr-llm/main/en-us/"},
     {"label": "Governance and security", "desc": "How nr-llm limits, logs and approves AI use", "href": "en/security/", "internal": true},
-    {"label": "Netresearch TYPO3 demo", "desc": "Source of the demo installation that combines these parts", "href": "https://github.com/netresearch/typo3-demo"},
+    {"label": "Lufox TYPO3 demo", "desc": "Source of the demo installation that combines these parts", "href": "https://github.com/netresearch/typo3-demo"},
     {"label": "Live agent card of the demo", "desc": "The demo's public A2A Agent Card", "href": "https://typo3-demo.netresearch.de/a2a/.well-known/agent-card.json"}
   ]
 }

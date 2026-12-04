@@ -1,135 +1,116 @@
 {
   "colors": [
     {
-      "name": "Primary Turquoise",
-      "hex": "#2F99A4",
-      "usage": "Primary brand color — hero/header fills, primary CTA buttons, links, active nav, logo frame. On white it is 3.38:1, so use only for large text (>=24px / >=18.66px bold) or UI/backgrounds, never body-size text."
+      "name": "Ink",
+      "hex": "#15171C",
+      "usage": "Text, headlines, links (underlined) and the primary button fill on light surfaces; the footer and hero surface. 17.93:1 on white, 16.17:1 on #F5F3EE."
     },
     {
-      "name": "Primary Turquoise Dark",
-      "hex": "#257880",
-      "usage": "Hover/pressed state for primary teal elements and teal gradient end-stop (#2F99A4 -> #257880)."
+      "name": "Ink muted",
+      "hex": "#3D4048",
+      "usage": "Secondary text: intros, captions, metadata. 10.37:1 on white, 9.35:1 on #F5F3EE."
     },
     {
-      "name": "Teal (text-safe)",
-      "hex": "#15585E",
-      "usage": "Darker teal for teal-colored text at body size — 8.1:1 on white, passes AA/AAA. Use instead of #2F99A4 whenever teal appears as normal-size text."
+      "name": "Ink subtle",
+      "hex": "#5F626A",
+      "usage": "Input outlines, control borders and strong dividers. 6.10:1 on white, so never text on this page, whose contrast gate requires 7:1."
     },
     {
-      "name": "Accent Orange",
-      "hex": "#FF4D00",
-      "usage": "Accent/highlight ONLY — never a dominant surface. Emphasis marks, callout left-borders, sparing secondary CTAs. 3.33:1 on white = large text/UI only."
-    },
-    {
-      "name": "Text Anthracite",
-      "hex": "#585961",
-      "usage": "Primary ink — body copy, headlines, nav text, form labels, footer background. 6.96:1 on white (AA for all text)."
-    },
-    {
-      "name": "Text Anthracite Dark",
-      "hex": "#4D4F57",
-      "usage": "AAA-grade body text (8.2:1 on white) when stronger contrast is wanted."
-    },
-    {
-      "name": "Secondary Text",
-      "hex": "#8A8B93",
-      "usage": "Muted/secondary text, metadata, captions on white."
-    },
-    {
-      "name": "Background White",
+      "name": "Surface",
       "hex": "#FFFFFF",
-      "usage": "Primary page/card background; text color on teal or anthracite fills."
+      "usage": "Page background, cards and tables."
     },
     {
-      "name": "Background Alt",
-      "hex": "#F5F5F5",
-      "usage": "Alternating section backgrounds and card surfaces to create quiet contrast against white."
+      "name": "Surface 100 (beige)",
+      "hex": "#F5F3EE",
+      "usage": "Alternating sections, the table of contents, flow steps and tinted panels."
     },
     {
-      "name": "Border / Muted Grey",
-      "hex": "#CCCDCC",
-      "usage": "Borders, dividers, input outlines, disabled states. Never as text (1.59:1 on white)."
+      "name": "Line",
+      "hex": "#15171C1F",
+      "usage": "Fine dividers and card outlines; structure only."
     },
     {
-      "name": "Border Light",
-      "hex": "#E5E5E5",
-      "usage": "Subtle hairline borders and table row separators."
+      "name": "Brand blue",
+      "hex": "#2563EB",
+      "usage": "Focus ring on light surfaces and small graphic accents (bullets, rules, the active border). 5.17:1 on white, so not body text on this page."
     },
     {
-      "name": "Error Red",
+      "name": "Brand blue light",
+      "hex": "#60A5FA",
+      "usage": "Focus ring on dark surfaces only (7.05:1 on #15171C)."
+    },
+    {
+      "name": "Error red",
       "hex": "#DC3545",
-      "usage": "Form validation / error states — semantic red, NOT brand orange, so errors never read as an accent."
+      "usage": "Form validation / error states only."
     }
   ],
-  "fontStack": "'Open Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-  "logoPath": "landingpage/src/assets/img/netresearch-logo.svg",
+  "fontStack": "'IBM Plex Sans', system-ui, sans-serif",
+  "headingFontStack": "Manrope, 'Helvetica Neue', Arial, sans-serif",
+  "logoPath": "landingpage/site-shell/lufox-symbol-only.svg",
   "footer": {
-    "copyright": "© 2026 Netresearch DTT GmbH",
-    "tagline": "Netresearch DTT GmbH — leidenschaftlich, lösungsorientiert, zuverlässig",
+    "copyright": "© 2026 Lufox Digital GmbH",
     "links": [
       {
-        "label": "netresearch.de",
-        "href": "https://www.netresearch.de/"
+        "label": "lufox.de",
+        "href": "https://www.lufox.de/"
       },
       {
         "label": "Impressum",
-        "href": "https://www.netresearch.de/impressum/"
+        "href": "https://www.lufox.de/impressum/"
       },
       {
         "label": "Datenschutz",
-        "href": "https://www.netresearch.de/datenschutz/"
+        "href": "https://www.lufox.de/datenschutz/"
       }
     ]
   },
   "rules": [
-    "Headlines, nav, buttons and taglines use Raleway (400/600/700); body copy, lists, forms and footer use Open Sans (400/600/700). Never set body paragraphs in Raleway. Full headline stack: 'Raleway','Helvetica Neue',Arial,sans-serif.",
-    "Logo appears exactly once in the top header/nav. Minimum 32x32px; 40–56px recommended in a header. Preserve aspect ratio.",
-    "Never recolor, distort, rotate, crop, or add strokes/shadows/gradients/filters to the logo. Its only valid fills are frame #2F99A4 and inner-'n' #585961 (repo asset uses #595a62, an acceptable equivalent).",
-    "Clear space around the logo: at least 0.25x the logo width on every side.",
-    "If the logo is clickable it must link to https://www.netresearch.de/.",
-    "Turquoise is the primary color; orange (#FF4D00) is highlight-only and must never dominate a surface.",
-    "Do not use teal or orange for normal-size text on white (both ~3.3:1). Use #15585E for teal text and reserve #2F99A4/#FF4D00 for >=24px text, UI components, or fills with white text.",
-    "Body text uses anthracite #585961 on white (or #F5F5F5); never use light grey #CCCDCC for text.",
-    "Footer is mandatory and must contain the exact text 'Netresearch DTT GmbH' and a link to https://www.netresearch.de/.",
-    "Maintain high white space: >=48px padding around major sections, >=24px between content blocks, 1.6 line-height for body; content max-width <=1200px.",
-    "Meet WCAG AA: visible focus states, semantic structure, 4.5:1 for normal text / 3:1 for large text and UI.",
-    "No dark-mode palette is defined by the brand — it is a light-first system on white/#F5F5F5 backgrounds; do not invent dark-theme brand hexes.",
+    "Headings, eyebrows, card titles and navigation use Manrope 700; body text, buttons and labels use IBM Plex Sans 400/600. Both are self-hosted woff2 files under the SIL OFL 1.1.",
+    "The Lufox head appears exactly once, in the shared site header, and links to https://www.lufox.de/. The favicon is lufox_kopf_blau-favicon.svg from the Lufox branding skill, unchanged.",
+    "Text is ink, secondary text ink muted. Links are ink with an underline: the enhanced-contrast gate requires 7:1, and brand blue reaches 5.17:1 on white.",
+    "Brand blue is for focus rings, borders and small graphic accents, never for a surface behind text and never for body text.",
+    "No gradients and no drop shadows.",
+    "Footer is mandatory and must contain the exact text 'Lufox Digital GmbH' and a link to https://www.lufox.de/.",
+    "Meet WCAG 2.2 AA plus 7:1 enhanced text contrast: visible focus states, semantic structure, 14px minimum text size.",
     "No editorializing in on-page copy, commits, or docs — state what something is/does, avoid self-praise and narrating expected results."
   ],
   "darkMode": {
     "status": "defined and verified",
-    "note": "A checked brand variant, not an unreviewed inversion. Every surface, text, border, link, code and shadow token has an explicit dark value; fonts, spacing and radii are theme-independent by design. Brand teal stays the accent, but body-size teal switches to a lighter variant because #15585E is unreadable on a dark surface.",
+    "note": "The dark column of the Lufox colour tokens. The hover surface #2A2D34 is derived (one step lighter than surface-000), not a design-system token.",
     "selectors": [
       ":root[data-theme='dark']",
       "@media (prefers-color-scheme: dark) :root:not([data-theme='light'])"
     ],
     "tokens": {
+      "--teal": "#60A5FA",
+      "--teal-dark": "#F5F3EE",
+      "--teal-deep": "#C5C7CC",
+      "--on-solid": "#15171C",
+      "--teal-text": "#F5F3EE",
+      "--orange": "#60A5FA",
+      "--ink": "#F5F3EE",
+      "--ink-strong": "#F5F3EE",
+      "--muted": "#C5C7CC",
       "--bg": "#15171C",
-      "--bg-alt": "#1B1E24",
-      "--surface": "#1F232A",
-      "--ink": "#E6E7EA",
-      "--ink-strong": "#F3F4F6",
-      "--muted": "#A9ABB3",
-      "--border": "#363A43",
-      "--border-light": "#2A2E36",
-      "--link": "#5CC6D1",
-      "--link-hover": "#83D5DE",
-      "--btn-outline-ink": "#5CC6D1",
-      "--accent": "#3FB0BC",
-      "--code-bg": "#12151A",
-      "--code-ink": "#DCE4EA",
-      "--focus": "#5CC6D1"
+      "--bg-alt": "#1F2228",
+      "--surface": "#1F2228",
+      "--hero-bg": "#1F2228",
+      "--border": "#F5F3EE29",
+      "--border-light": "#F5F3EE29",
+      "--nr-accent-text": "#F5F3EE",
+      "--nr-primary-tint": "#2A2D34",
+      "--nr-border-strong": "#9A9DA4",
+      "--link-hover": "#C5C7CC",
+      "--code-bg": "#15171C",
+      "--code-ink": "#F5F3EE",
+      "--focus": "#60A5FA"
     },
     "contrast": [
-      "--ink #E6E7EA on --bg #15171C: 13.5:1 — passes AA and AAA for body text.",
-      "--muted #A9ABB3 on --bg #15171C: 7.4:1 — passes AA for body text.",
-      "--link #5CC6D1 on --bg #15171C: 8.7:1 — passes AA and AAA, unlike #2F99A4 (3.0:1) which is therefore not used for dark-mode text.",
-      "--link #5CC6D1 on --surface #1F232A: 7.2:1 — passes AA."
-    ],
-    "rules": [
-      "Never use #2F99A4 or #15585E for text in dark mode. Use --link / --accent.",
-      "Accent orange #FF4D00 stays highlight-only in both themes and is never a surface.",
-      "Adding a light-mode token means adding its dark counterpart in the same change."
+      "--ink #F5F3EE on --bg #15171C: 16.17:1; on --surface #1F2228: 14.37:1.",
+      "--muted #C5C7CC on --bg #15171C: 10.60:1; on --surface #1F2228: 9.42:1.",
+      "--on-solid #15171C on --teal-dark #F5F3EE (primary button fill): 16.17:1."
     ]
   }
 }

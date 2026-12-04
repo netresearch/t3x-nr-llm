@@ -11,13 +11,13 @@
     "Every page that shows a status or a version for nr-llm reads it from there."
   ],
   "stage": "beta",
-  "owner": "Netresearch DTT GmbH — nr-llm maintainers",
+  "owner": "Lufox Digital GmbH — nr-llm maintainers",
   "last_verified": "2026-08-11",
   "license": "GPL-2.0-or-later",
   "repository": "https://github.com/netresearch/t3x-nr-llm",
   "documentation": "https://github.com/netresearch/t3x-nr-llm/blob/main/Documentation/Index.rst",
   "demo": null,
-  "support": "https://www.netresearch.de/kontakt/",
+  "support": "https://www.lufox.de/kontakt/",
   "providers": [
     "OpenAI",
     "Anthropic Claude",

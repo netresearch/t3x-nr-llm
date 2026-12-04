@@ -14,7 +14,8 @@
   <link rel="alternate" hreflang="{{ alt.lang }}" href="{{ alt.href }}">
   {% endfor %}
   {% endif %}
-  <meta name="theme-color" content="#2F99A4">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#15171C" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
 
   <meta property="og:type" content="website">
@@ -33,8 +34,7 @@
 
   <link rel="icon" href="{{ url('assets/img/favicon.svg') }}" type="image/svg+xml">
   <link rel="preload" as="font" type="font/woff2" href="{{ url('assets/fonts/manrope-latin-700-normal.woff2') }}" crossorigin>
-  <link rel="preload" as="font" type="font/woff2" href="{{ url('assets/fonts/raleway-var.woff2') }}" crossorigin>
-  <link rel="preload" as="font" type="font/woff2" href="{{ url('assets/fonts/open-sans-var.woff2') }}" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="{{ url('assets/fonts/ibm-plex-sans-latin-400-normal.woff2') }}" crossorigin>
   <link rel="stylesheet" href="{{ url('assets/css/site.css') }}?v={{ ASSET_VER }}">
   <link rel="stylesheet" href="{{ url('assets/site-shell/site-shell.css') }}?v={{ ASSET_VER }}">
 
@@ -92,18 +92,18 @@
     <div class="container site-footer__inner">
       <div class="site-footer__brand">
         {#- Brand rule: the logo appears exactly once, in the header. -#}
-        <p class="site-footer__tagline">{{ 'KI-Integration und TYPO3-Entwicklung von Netresearch DTT GmbH.' if lang == 'de' else 'AI integration and TYPO3 development by Netresearch DTT GmbH.' }}</p>
+        <p class="site-footer__tagline">{{ 'KI-Integration und TYPO3-Entwicklung von Lufox Digital GmbH.' if lang == 'de' else 'AI integration and TYPO3 development by Lufox Digital GmbH.' }}</p>
       </div>
       <ul class="site-footer__links">
         {% for l in brand.footer.links %}
-        <li><a href="{{ {'https://www.netresearch.de/impressum/': 'https://www.netresearch.de/en/imprint/', 'https://www.netresearch.de/datenschutz/': 'https://www.netresearch.de/en/privacy-policy/'}.get(l.href, l.href) if lang == 'en' else l.href }}"{% if 'impressum' in l.href or 'datenschutz' in l.href %} hreflang="{{ lang }}"{% endif %}>{{ {'Impressum': 'Imprint', 'Datenschutz': 'Privacy'}.get(l.label, l.label) if lang == 'en' else l.label }}</a></li>
+        <li><a href="{{ {'https://www.lufox.de/impressum/': 'https://www.lufox.de/en/imprint/', 'https://www.lufox.de/datenschutz/': 'https://www.lufox.de/en/data-protection/'}.get(l.href, l.href) if lang == 'en' else l.href }}"{% if 'impressum' in l.href or 'datenschutz' in l.href %} hreflang="{{ lang }}"{% endif %}>{{ {'Impressum': 'Imprint', 'Datenschutz': 'Privacy'}.get(l.label, l.label) if lang == 'en' else l.label }}</a></li>
         {% endfor %}
         <li><a href="{{ url(lang + '/security/') }}">{{ s.nav.security }}</a></li>
         <li><a href="{{ url(lang + '/agent-readiness/') }}">{{ s.nav.readiness }}</a></li>
         <li><a href="https://github.com/netresearch/t3x-nr-llm">GitHub</a></li>
       </ul>
       <div class="site-footer__meta">
-        <span>{{ brand.footer.copyright }} · Netresearch DTT GmbH</span>
+        <span>{{ brand.footer.copyright }}</span>
         <a href="{{ contact_url('footer', lang) }}" data-cta="business" data-cta-position="footer">{{ 'Kontakt' if lang == 'de' else 'Contact' }}</a>
         <span>{{ 'Seite zuletzt geprüft' if lang == 'de' else 'Page last reviewed' }}: {%- set reviewed = page_reviewed|default(project.last_verified) %}<time datetime="{{ reviewed }}">{{ reviewed }}</time></span>
         <span>nr-llm · GPL-2.0-or-later</span>

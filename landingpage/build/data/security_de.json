@@ -96,7 +96,7 @@
       "id": "openness",
       "heading": "Lizenz & Offenheit",
       "paragraphs": [
-        "nr-llm ist freie und quelloffene Software unter GPL-2.0-or-later, herausgegeben von der Netresearch DTT GmbH. Das Design ist offen dokumentiert: {ADR_COUNT} Architecture Decision Records legen jede Sicherheits- und Architekturentscheidung dar — auch die auf dieser Seite — samt der geprüften Alternativen und der Gründe für ihre Ablehnung.",
+        "nr-llm ist freie und quelloffene Software unter GPL-2.0-or-later, herausgegeben von der Lufox Digital GmbH. Das Design ist offen dokumentiert: {ADR_COUNT} Architecture Decision Records legen jede Sicherheits- und Architekturentscheidung dar — auch die auf dieser Seite — samt der geprüften Alternativen und der Gründe für ihre Ablehnung.",
         "Sicherheitslücken werden über das private Vulnerability-Reporting von GitHub behandelt. Transparenz ist selbst Teil der Haltung: Nichts auf dieser Seite muss man auf Vertrauen hinnehmen, denn die Begründung hinter jeder Maßnahme ist als ADR veröffentlicht."
       ],
       "adrs": []
