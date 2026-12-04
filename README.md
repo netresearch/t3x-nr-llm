@@ -361,7 +361,7 @@ go install github.com/sigstore/cosign/v2/cmd/cosign@latest
 cosign verify-blob nr_llm-1.0.0.zip \
   --signature nr_llm-1.0.0.zip.sig \
   --certificate nr_llm-1.0.0.zip.pem \
-  --certificate-identity-regexp 'https://github.com/(netresearch|lufox-digital)/t3x-nr-llm/' \
+  --certificate-identity-regexp 'https://github.com/lufox-digital/t3x-nr-llm/' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
 ```
 

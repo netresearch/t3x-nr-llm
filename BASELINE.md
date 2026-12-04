@@ -191,6 +191,8 @@ gh attestation verify nr-llm-0.35.0.zip \
   --signer-workflow lufox-digital/typo3-ci-workflows/.github/workflows/release-typo3-extension.yml
 ```
 
+Releases published before the organisation rename (2026-12-04) carry the old signer identity `https://github.com/netresearch/…`, so this command rejects them. Do not widen the pattern to the old name: `netresearch` is now another organisation. Verify such a release with `gh attestation verify <file> --owner netresearch --format json` and check that `.[].verificationResult.signature.certificate.sourceRepositoryOwnerIdentifier` is `151247`, the immutable ID of our organisation (path derived from the sigstore-go source, not yet tried on a real release).
+
 The generic `tiered_percentage` JSON field belongs to Passing / Silver /
 Gold; `baseline_tiered_percentage` belongs to Baseline. Re-check each control
 against the official version and its evidence before updating the platform.
