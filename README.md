@@ -340,12 +340,12 @@ All releases include [SLSA Level 3](https://slsa.dev) build provenance attestati
 go install github.com/slsa-framework/slsa-verifier/v2/cli/slsa-verifier@latest
 
 # Download release artifacts
-gh release download v1.0.0 -R netresearch/t3x-nr-llm
+gh release download v1.0.0 -R lufox-digital/t3x-nr-llm
 
 # Verify SLSA provenance
 slsa-verifier verify-artifact nr_llm-1.0.0.zip \
   --provenance-path multiple.intoto.jsonl \
-  --source-uri github.com/netresearch/t3x-nr-llm \
+  --source-uri github.com/lufox-digital/t3x-nr-llm \
   --source-tag v1.0.0
 ```
 
@@ -361,7 +361,7 @@ go install github.com/sigstore/cosign/v2/cmd/cosign@latest
 cosign verify-blob nr_llm-1.0.0.zip \
   --signature nr_llm-1.0.0.zip.sig \
   --certificate nr_llm-1.0.0.zip.pem \
-  --certificate-identity-regexp 'https://github.com/netresearch/t3x-nr-llm/' \
+  --certificate-identity-regexp 'https://github.com/lufox-digital/t3x-nr-llm/' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
 ```
 

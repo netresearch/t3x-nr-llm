@@ -817,6 +817,7 @@ final class StructureWritersInTheActorsWorkspaceTest extends AbstractFunctionalT
                 self::assertSame($outside, $aspects->getPropertyFromAspect('workspace', 'id'), 'the ambient aspect is put back');
                 $pages = $this->rows('pages', ['t3ver_wsid' => self::DRAFT, 't3ver_oid' => 0, 'pid' => self::PAGE_B, 'sys_language_uid' => 0, 'deleted' => 0]);
                 self::assertCount($index + 1, $pages);
+                self::assertArrayHasKey($index, $pages);
                 self::assertCount(3, $this->rows('tt_content', ['pid' => (int) $pages[$index]['uid'], 'deleted' => 0]), 'ambient ' . $outside);
 
                 // The card and the refusal see the site too, like the write.

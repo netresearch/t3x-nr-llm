@@ -22,7 +22,7 @@ These run on every push and pull request. Check-run names are as they appear on
 a commit's status list. **Blocking** means the context is in the 16 required by
 the `main-branch-rules` ruleset, either directly or through the
 `All security checks` gate — read the current list with
-`gh api repos/netresearch/t3x-nr-llm/rules/branches/main`, not the legacy
+`gh api repos/lufox-digital/t3x-nr-llm/rules/branches/main`, not the legacy
 branch-protection endpoint.
 
 `All security checks` is one required context standing for nine jobs. It fails

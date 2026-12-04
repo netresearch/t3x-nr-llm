@@ -142,7 +142,7 @@ def read_latest_release() -> tuple[str | None, str | None]:
     A build without network access still produces a manifest — it simply says
     the release is unknown rather than guessing that main is released.
     """
-    api = "https://api.github.com/repos/netresearch/t3x-nr-llm/releases/latest"
+    api = "https://api.github.com/repos/lufox-digital/t3x-nr-llm/releases/latest"
     request = urllib.request.Request(api, headers={"Accept": "application/vnd.github+json"})
     token = os.environ.get("GITHUB_TOKEN")
     if token:

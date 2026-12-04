@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   e2e:
-    uses: netresearch/typo3-ci-workflows/.github/workflows/e2e.yml@main
+    uses: lufox-digital/typo3-ci-workflows/.github/workflows/e2e.yml@main
     permissions:
       contents: read
     with:

@@ -25,7 +25,7 @@ concurrency:
 # Per-extension test matrix (intentional-drift). Security/quality jobs are in checks.yml.
 jobs:
   ci:
-    uses: netresearch/typo3-ci-workflows/.github/workflows/ci.yml@main
+    uses: lufox-digital/typo3-ci-workflows/.github/workflows/ci.yml@main
     permissions:
       contents: read
     with:
@@ -140,7 +140,7 @@ jobs:
   # The full matrix above stays on SQLite; this narrow second call exists ONLY
   # for the MariaDB functional leg.
   ci-functional-mariadb:
-    uses: netresearch/typo3-ci-workflows/.github/workflows/ci.yml@main # NOSONAR — own-org reusable workflow deliberately tracks main, like the sibling job above
+    uses: lufox-digital/typo3-ci-workflows/.github/workflows/ci.yml@main # NOSONAR — own-org reusable workflow deliberately tracks main, like the sibling job above
     permissions:
       contents: read
     with:
@@ -186,7 +186,7 @@ jobs:
   # postgres:17 is the newest tag in the org's mirror of the Docker official
   # image (typo3-ci-workflows ci-mirror.yml), as in t3x-nr-vault.
   ci-functional-postgres:
-    uses: netresearch/typo3-ci-workflows/.github/workflows/ci.yml@main # NOSONAR — own-org reusable workflow deliberately tracks main, like the sibling jobs above
+    uses: lufox-digital/typo3-ci-workflows/.github/workflows/ci.yml@main # NOSONAR — own-org reusable workflow deliberately tracks main, like the sibling jobs above
     permissions:
       contents: read
     with:
@@ -219,7 +219,7 @@ jobs:
   # at the reusable's former fixed 30min in every scheduled run from 2026-08-24
   # to 2026-10-19, hence the explicit limit.
   fuzz-mutation:
-    uses: netresearch/typo3-ci-workflows/.github/workflows/fuzz.yml@main
+    uses: lufox-digital/typo3-ci-workflows/.github/workflows/fuzz.yml@main
     permissions:
       contents: read
     with:
