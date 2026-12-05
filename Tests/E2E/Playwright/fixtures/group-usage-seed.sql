@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-2.0-or-later
--- SPDX-FileCopyrightText: Netresearch DTT GmbH
+-- SPDX-FileCopyrightText: Lufox Digital GmbH
 
 -- Seed for the two screenshots.spec.ts shots of the group usage feature
 -- (ADR-277): two editor groups, a head editors' group holding the
