@@ -54,7 +54,7 @@ Docs are rendered and validated in CI via `.github/workflows/docs.yml`. Local re
 | File | Purpose |
 |------|---------|
 | `Images/netresearch-underline.svg` | Teal underline decoration for headings |
-| `Images/netresearch-symbol.svg` | Netresearch symbol logo |
+| `Images/lufox-symbol.svg` | Lufox symbol (head) |
 | `Images/netresearch-banner.png` | Banner image |
 | `Images/netresearch-badge.png` | Badge image |
 | `Images/netresearch-logo.png` | Full logo |
