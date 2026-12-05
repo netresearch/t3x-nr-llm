@@ -1,6 +1,6 @@
 ---
 # SPDX-License-Identifier: GPL-2.0-or-later
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 type: Concept
 title: "Middleware pipeline"
 description: "The chain of steps a non-streamed call through the LLM service passes: budget, cache, circuit breaker, empty answer, fallback, tracing, guardrail, idempotency, telemetry and usage."

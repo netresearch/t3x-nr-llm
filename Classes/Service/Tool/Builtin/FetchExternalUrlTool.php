@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Copyright (c) 2025-2026 Netresearch DTT GmbH
+ * Copyright (c) 2025-2026 Lufox Digital GmbH
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
@@ -115,7 +115,7 @@ final readonly class FetchExternalUrlTool implements ToolInterface, Configurable
         'text/markdown'         => 'plain',
     ];
 
-    private const USER_AGENT = 'Mozilla/5.0 (compatible; nr_llm-fetch_external_url; +https://github.com/netresearch/t3x-nr-llm)';
+    private const USER_AGENT = 'Mozilla/5.0 (compatible; nr_llm-fetch_external_url; +https://github.com/lufox-digital/t3x-nr-llm)';
 
     /** @var Closure(): float */
     private Closure $clock;

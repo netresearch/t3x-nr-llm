@@ -1,5 +1,5 @@
 .. SPDX-License-Identifier: CC-BY-4.0
-   SPDX-FileCopyrightText: Netresearch DTT GmbH
+   SPDX-FileCopyrightText: Lufox Digital GmbH
 
 .. include:: /Includes.rst.txt
 
@@ -46,7 +46,7 @@ Adding a provider
 
    :guilabel:`API Key`
       Your API key. Stored securely via
-      `nr-vault <https://github.com/netresearch/t3x-nr-vault>`__
+      `nr-vault <https://github.com/lufox-digital/t3x-nr-vault>`__
       envelope encryption. Leave empty for local
       providers like Ollama.
 

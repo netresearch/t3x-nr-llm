@@ -1,6 +1,6 @@
 ---
 # SPDX-License-Identifier: GPL-2.0-or-later
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 type: Concept
 title: "Autotranslate integration"
 description: "The translator class that lets EXT:autotranslate translate through the LLM service instead of DeepL."

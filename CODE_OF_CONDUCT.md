@@ -45,8 +45,8 @@ Tensions can occur between community members even when they are trying their bes
 
 When an incident does occur, it is important to report it promptly. To report a possible violation:
 
-- **For general conduct issues:** Open a [GitHub Discussion](https://github.com/netresearch/t3x-nr-llm/discussions) or reach out privately to a maintainer.
-- **For serious violations or safety concerns:** Use [GitHub Security Advisories](https://github.com/netresearch/t3x-nr-llm/security/advisories/new) for confidential reporting.
+- **For general conduct issues:** Open a [GitHub Discussion](https://github.com/lufox-digital/t3x-nr-llm/discussions) or reach out privately to a maintainer.
+- **For serious violations or safety concerns:** Use [GitHub Security Advisories](https://github.com/lufox-digital/t3x-nr-llm/security/advisories/new) for confidential reporting.
 
 Project maintainers take reports of violations seriously and will make every effort to respond in a timely manner. They will investigate all reports of code of conduct violations, reviewing messages, logs, and recordings, or interviewing witnesses and other participants. Project maintainers will keep investigation and enforcement actions as transparent as possible while prioritizing safety and confidentiality. In order to honor these values, enforcement actions are carried out in private with the involved parties, but communicating to the whole community may be part of a mutually agreed upon resolution.
 

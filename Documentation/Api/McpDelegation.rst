@@ -1,5 +1,5 @@
 .. SPDX-License-Identifier: CC-BY-4.0
-   SPDX-FileCopyrightText: Netresearch DTT GmbH
+   SPDX-FileCopyrightText: Lufox Digital GmbH
 
 .. include:: /Includes.rst.txt
 
@@ -70,7 +70,7 @@ A public client uses the existing Vault ``BodyField`` injection for the
 ``clientSecretIdentifier`` and uses ``client_secret_post``. That combination
 requires the additive
 ``AdditionalSecretHttpClientInterface::withAdditionalBodyField()`` capability
-from `nr-vault PR 409 <https://github.com/netresearch/t3x-nr-vault/pull/409>`__.
+from `nr-vault PR 409 <https://github.com/lufox-digital/t3x-nr-vault/pull/409>`__.
 Until that capability is installed, confidential exchange fails before the
 identity provider is contacted. Existing authentication and public clients
 remain usable with the current stable Vault dependency.

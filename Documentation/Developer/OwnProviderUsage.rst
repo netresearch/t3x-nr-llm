@@ -1,5 +1,5 @@
 .. SPDX-License-Identifier: CC-BY-4.0
-   SPDX-FileCopyrightText: Netresearch DTT GmbH
+   SPDX-FileCopyrightText: Lufox Digital GmbH
 
 .. include:: /Includes.rst.txt
 
@@ -34,7 +34,7 @@ your extension key. One path does not carry that name yet:
 options to a specialized translator such as DeepL, records the translation
 as unattributed. For third-party extensions you cannot change, the
 compatibility layer `nr-llm-compat
-<https://github.com/netresearch/t3x-nr-llm-compat>`__ reroutes their
+<https://github.com/lufox-digital/t3x-nr-llm-compat>`__ reroutes their
 provider calls through nr-llm and names each one the same way. The two
 calls on this page are for the remaining case: your extension keeps its
 own provider code.

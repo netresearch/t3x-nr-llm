@@ -1,5 +1,5 @@
 {# SPDX-License-Identifier: GPL-2.0-or-later #}
-{# SPDX-FileCopyrightText: Netresearch DTT GmbH #}
+{# SPDX-FileCopyrightText: Lufox Digital GmbH #}
 <!DOCTYPE html>
 <html lang="{{ lang }}"{% block html_attr %}{% endblock %}>
 <head>
@@ -76,9 +76,9 @@
 
   {% macro context_navigation() %}
     <nav class="context-nav container" aria-label="{{ 'Produktübersicht' if lang == 'de' else 'Product overview' }}">
-      <a href="https://netresearch.github.io/{{ 'de/' if lang == 'de' else '' }}">{{ 'Open-Source-Portfolio' if lang == 'de' else 'Open-source portfolio' }}</a>
+      <a href="https://lufox-digital.github.io/{{ 'de/' if lang == 'de' else '' }}">{{ 'Open-Source-Portfolio' if lang == 'de' else 'Open-source portfolio' }}</a>
       <span aria-hidden="true">/</span>
-      <a href="https://netresearch.github.io/modularer-ki-stack-page/{{ '' if lang == 'de' else 'en/' }}">{{ 'Modularer KI-Stack' if lang == 'de' else 'Modular AI stack' }}</a>
+      <a href="https://lufox-digital.github.io/modularer-ki-stack-page/{{ '' if lang == 'de' else 'en/' }}">{{ 'Modularer KI-Stack' if lang == 'de' else 'Modular AI stack' }}</a>
       <span aria-hidden="true">/</span>
       <span>nr-llm</span>
     </nav>
@@ -100,7 +100,7 @@
         {% endfor %}
         <li><a href="{{ url(lang + '/security/') }}">{{ s.nav.security }}</a></li>
         <li><a href="{{ url(lang + '/agent-readiness/') }}">{{ s.nav.readiness }}</a></li>
-        <li><a href="https://github.com/netresearch/t3x-nr-llm">GitHub</a></li>
+        <li><a href="https://github.com/lufox-digital/t3x-nr-llm">GitHub</a></li>
       </ul>
       <div class="site-footer__meta">
         <span>{{ brand.footer.copyright }}</span>

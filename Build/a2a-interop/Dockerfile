@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 #
 # a2a-python 1.3.0, the interop partner of the A2A client (spec 051 A2A-S0-5).
 # The versions are pinned: the job measures nr-llm against this release.

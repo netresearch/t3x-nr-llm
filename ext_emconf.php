@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Copyright (c) 2025-2026 Netresearch DTT GmbH
+ * Copyright (c) 2025-2026 Lufox Digital GmbH
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
@@ -9,9 +9,9 @@ $EM_CONF[$_EXTKEY] = [
     'title' => 'LLM Foundation',
     'description' => 'Shared AI foundation: configure LLM providers once for every AI extension, with encrypted API keys and services for chat, translation, vision and embeddings.',
     'category' => 'services',
-    'author' => 'Netresearch DTT GmbH',
+    'author' => 'Lufox Digital GmbH',
     'author_email' => '',
-    'author_company' => 'Netresearch DTT GmbH',
+    'author_company' => 'Lufox Digital GmbH',
     'state' => 'beta',
     'version' => '0.55.2',
     'constraints' => [

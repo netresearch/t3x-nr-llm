@@ -1,5 +1,5 @@
 .. SPDX-License-Identifier: CC-BY-4.0
-   SPDX-FileCopyrightText: Netresearch DTT GmbH
+   SPDX-FileCopyrightText: Lufox Digital GmbH
 
 ..  include:: /Includes.rst.txt
 
@@ -126,7 +126,7 @@ itself with ``AbstractOptions::withCallerSource()`` (:ref:`ADR-177
 Where the entries come from:
 
 - The compatibility layer `nr-llm-compat
-  <https://github.com/netresearch/t3x-nr-llm-compat>`__ tags every call it
+  <https://github.com/lufox-digital/t3x-nr-llm-compat>`__ tags every call it
   reroutes, so an intercepted third-party extension (``ai_filemetadata``,
   ``texter``, ``ns_t3ai``, …) shows up under its own extension key.
 - Any other consumer that annotates its calls appears the same way.

@@ -1,6 +1,6 @@
 ---
 # SPDX-License-Identifier: GPL-2.0-or-later
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 type: Competency Question
 title: "What an agent run depends on"
 description: "Which concepts decide what an agent run can use and may do?"
@@ -119,11 +119,11 @@ concepts/provider-adapter
   via concepts/llm-service uses concepts/middleware-pipeline
   via concepts/middleware-pipeline uses concepts/provider-adapter (hypothesis)
   test Tests/Unit/Provider/AbstractProviderTest.php
-url:https://github.com/netresearch/t3x-nr-vault
+url:https://github.com/lufox-digital/t3x-nr-vault
   via concepts/agent-run uses concepts/configuration
   via concepts/configuration uses concepts/model
   via concepts/model uses concepts/provider
-  via concepts/provider uses url:https://github.com/netresearch/t3x-nr-vault
+  via concepts/provider uses url:https://github.com/lufox-digital/t3x-nr-vault
 Scope: only the relations this bundle models; coverage.md names what it leaves out.
 A test line names a test file that covers the concept; it does not show that the test ran.
 ```

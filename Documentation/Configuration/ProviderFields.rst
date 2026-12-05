@@ -1,5 +1,5 @@
 .. SPDX-License-Identifier: CC-BY-4.0
-   SPDX-FileCopyrightText: Netresearch DTT GmbH
+   SPDX-FileCopyrightText: Lufox Digital GmbH
 
 .. include:: /Includes.rst.txt
 
@@ -143,7 +143,7 @@ Required
    :type: string
 
    API key for authentication. Stored as a
-   `nr-vault <https://github.com/netresearch/t3x-nr-vault>`__
+   `nr-vault <https://github.com/lufox-digital/t3x-nr-vault>`__
    UUID identifier (envelope encryption).
    nr-llm never stores raw API keys in the
    database. Required for cloud providers

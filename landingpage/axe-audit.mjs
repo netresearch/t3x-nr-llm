@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-2.0-or-later
- * SPDX-FileCopyrightText: Netresearch DTT GmbH
+ * SPDX-FileCopyrightText: Lufox Digital GmbH
  */
 
 /**
@@ -432,7 +432,7 @@ async function auditPage(browser, port, route, scheme) {
         id: 'asset-not-served',
         impact: 'critical',
         help: 'Every asset the page requests must be served — an unstyled page passes for the wrong reason',
-        helpUrl: 'https://github.com/netresearch/t3x-nr-llm/blob/main/landingpage/axe-audit.mjs',
+        helpUrl: 'https://github.com/lufox-digital/t3x-nr-llm/blob/main/landingpage/axe-audit.mjs',
         nodes: broken.map((entry) => ({ target: [entry], failureSummary: '' })),
       },
     });

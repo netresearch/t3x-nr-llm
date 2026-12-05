@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 #
 # The A2A server role (spec 051 stage 3) against independent clients, through
 # a real TYPO3 installation of this checkout (MariaDB, php -S, Testing

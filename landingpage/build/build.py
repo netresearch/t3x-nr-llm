@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 
 # /// script
 # requires-python = ">=3.11"
@@ -53,7 +53,7 @@ from site_shell import render_header, render_page_navigation  # noqa: E402
 BASE = os.environ.get("NRLLM_BASE", "/t3x-nr-llm/")
 if not BASE.endswith("/"):
     BASE += "/"
-ORIGIN = os.environ.get("NRLLM_ORIGIN", "https://netresearch.github.io").rstrip("/")
+ORIGIN = os.environ.get("NRLLM_ORIGIN", "https://lufox-digital.github.io").rstrip("/")
 # Origin only (scheme + host). Absolute URLs are built as SITE_URL + url(path),
 # and url() already prepends BASE — so SITE_URL must NOT include the base path.
 SITE_URL = ORIGIN
@@ -630,7 +630,7 @@ def main():
     # robots Sitemap:, llms.txt links, JSON-LD url/@id). Retarget them to the active
     # origin+base so a custom-domain build (NRLLM_ORIGIN / NRLLM_BASE) stays
     # host-consistent. No-op for the default github.io deploy.
-    _default_site = "https://netresearch.github.io/t3x-nr-llm/"
+    _default_site = "https://lufox-digital.github.io/t3x-nr-llm/"
     _target_site = SITE_URL + BASE
     if _target_site != _default_site:
         seo = json.loads(json.dumps(seo).replace(_default_site, _target_site))

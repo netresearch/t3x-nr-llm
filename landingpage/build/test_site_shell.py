@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 import sys
 import json
 import os
@@ -146,8 +146,8 @@ class ShellIdentityTest(unittest.TestCase):
 
     def test_desktop_and_mobile_family_navigation_keep_all_localized_destinations(self):
         destinations = {
-            "en": ["https://netresearch.github.io/", "https://netresearch.github.io/projects/", "https://netresearch.github.io/modularer-ki-stack-page/en/", "https://netresearch.github.io/claude-code-marketplace/en/", "https://netresearch.github.io/maint/"],
-            "de": ["https://netresearch.github.io/de/", "https://netresearch.github.io/de/projekte/", "https://netresearch.github.io/modularer-ki-stack-page/", "https://netresearch.github.io/claude-code-marketplace/de/", "https://netresearch.github.io/maint/de/"],
+            "en": ["https://lufox-digital.github.io/", "https://lufox-digital.github.io/projects/", "https://lufox-digital.github.io/modularer-ki-stack-page/en/", "https://lufox-digital.github.io/claude-code-marketplace/en/", "https://lufox-digital.github.io/maint/"],
+            "de": ["https://lufox-digital.github.io/de/", "https://lufox-digital.github.io/de/projekte/", "https://lufox-digital.github.io/modularer-ki-stack-page/", "https://lufox-digital.github.io/claude-code-marketplace/de/", "https://lufox-digital.github.io/maint/de/"],
         }
         for lang, expected in destinations.items():
             with self.subTest(lang=lang):
@@ -188,7 +188,7 @@ class ShellIdentityTest(unittest.TestCase):
 
     def test_configured_origin_base_and_deep_relative_sources(self):
         configurations = [
-            ({}, "https://netresearch.github.io/t3x-nr-llm/"),
+            ({}, "https://lufox-digital.github.io/t3x-nr-llm/"),
             ({"PAGES_ORIGIN": "https://docs.example.test", "PAGES_BASE_PATH": "/custom/manual"}, "https://docs.example.test/custom/manual/"),
             ({"PAGES_ORIGIN": "https://unused.test", "PAGES_BASE_PATH": "/unused/",
               "NRLLM_ORIGIN": "http://localhost:8137/", "NRLLM_BASE": "/"}, "http://localhost:8137/"),

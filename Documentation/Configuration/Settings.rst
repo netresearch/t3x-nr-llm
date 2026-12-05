@@ -1,5 +1,5 @@
 .. SPDX-License-Identifier: CC-BY-4.0
-   SPDX-FileCopyrightText: Netresearch DTT GmbH
+   SPDX-FileCopyrightText: Lufox Digital GmbH
 
 .. include:: /Includes.rst.txt
 
@@ -328,7 +328,7 @@ API key protection
 
 1. **Encrypted storage** — API keys are stored as
    vault identifiers (UUIDs) via the
-   `nr-vault <https://github.com/netresearch/t3x-nr-vault>`__
+   `nr-vault <https://github.com/lufox-digital/t3x-nr-vault>`__
    extension, which uses envelope encryption.
    nr-llm never stores raw API keys.
 2. **Database security** — the database only contains

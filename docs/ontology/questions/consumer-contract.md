@@ -1,6 +1,6 @@
 ---
 # SPDX-License-Identifier: GPL-2.0-or-later
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 type: Competency Question
 title: "What a consuming extension relies on"
 description: "Which concepts form the contract of nr-llm towards consuming extensions?"
@@ -142,12 +142,12 @@ concepts/skill-approval
   via concepts/llm-service uses concepts/configuration
   via concepts/configuration uses concepts/skill
   via concepts/skill constrainedBy concepts/skill-approval
-url:https://github.com/netresearch/t3x-nr-vault
+url:https://github.com/lufox-digital/t3x-nr-vault
   via concepts/llm-service partOf concepts/public-api
   via concepts/llm-service uses concepts/configuration
   via concepts/configuration uses concepts/model
   via concepts/model uses concepts/provider
-  via concepts/provider uses url:https://github.com/netresearch/t3x-nr-vault
+  via concepts/provider uses url:https://github.com/lufox-digital/t3x-nr-vault
 Scope: only the relations this bundle models; coverage.md names what it leaves out.
 A test line names a test file that covers the concept; it does not show that the test ran.
 ```

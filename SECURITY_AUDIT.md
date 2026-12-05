@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
-<!-- SPDX-FileCopyrightText: Netresearch DTT GmbH -->
+<!-- SPDX-FileCopyrightText: Lufox Digital GmbH -->
 # Security assurance
 
 > OpenSSF Best Practices Badge criterion: `security_review`
@@ -10,7 +10,7 @@ vulnerabilities, and it does not carry a "ready for production" verdict.
 
 **There is no current full-scope security audit.** The last one was an
 internal self-audit dated 2026-01-05; it has been archived unchanged as
-[`Audits/2026-01-05-internal-self-audit.md`](https://github.com/netresearch/t3x-nr-llm/blob/main/Audits/2026-01-05-internal-self-audit.md)
+[`Audits/2026-01-05-internal-self-audit.md`](https://github.com/lufox-digital/t3x-nr-llm/blob/main/Audits/2026-01-05-internal-self-audit.md)
 with the list of statements in it that have since expired. Treat it as a
 historical record, not as a description of the shipped code. (The link is
 absolute because `Audits/` is `export-ignore`d and absent from the distributed
@@ -108,7 +108,7 @@ a full-scope audit.
 ## Known open gaps
 
 Deferred security and governance decisions are tracked as open issues labelled
-[`deferred`](https://github.com/netresearch/t3x-nr-llm/issues?q=is%3Aissue+is%3Aopen+label%3Adeferred).
+[`deferred`](https://github.com/lufox-digital/t3x-nr-llm/issues?q=is%3Aissue+is%3Aopen+label%3Adeferred).
 An accepted ADR that declines to build something closes the decision, not the
 gap — the gap stays open on the issue tracker until it is closed by code.
 

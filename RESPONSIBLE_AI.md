@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
-<!-- SPDX-FileCopyrightText: Netresearch DTT GmbH -->
+<!-- SPDX-FileCopyrightText: Lufox Digital GmbH -->
 
 # Responsible AI
 
@@ -19,7 +19,7 @@ recommendations add no restrictions on use, modification or redistribution.
 Descriptions of unsupported or unevaluated uses do not change the licence.
 
 Report ordinary defects through
-[GitHub issues](https://github.com/netresearch/t3x-nr-llm/issues).
+[GitHub issues](https://github.com/lufox-digital/t3x-nr-llm/issues).
 Report vulnerabilities through
-[private security reporting](https://github.com/netresearch/t3x-nr-llm/security/advisories/new).
+[private security reporting](https://github.com/lufox-digital/t3x-nr-llm/security/advisories/new).
 Do not include confidential data or credentials in public reports.

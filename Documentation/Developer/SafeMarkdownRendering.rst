@@ -1,5 +1,5 @@
 .. SPDX-License-Identifier: CC-BY-4.0
-   SPDX-FileCopyrightText: Netresearch DTT GmbH
+   SPDX-FileCopyrightText: Lufox Digital GmbH
 
 .. include:: /Includes.rst.txt
 
@@ -166,7 +166,7 @@ backend preview module uses both, each at its own surface.
 Reference implementation
 ========================
 
-The ``nr_ai_search`` extension (Netresearch) implements the server-side
+The ``nr_ai_search`` extension (Lufox) implements the server-side
 recipe for its anonymous search and chat plugins: the hardened converter
 configuration lives in its :file:`Configuration/Services.yaml`, and its
 :php:`MarkdownAnswerPresenter` (:file:`Classes/Provider/`) combines the

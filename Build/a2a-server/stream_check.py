@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 """A stream held open through nginx and PHP-FPM (spec 051 A2A-SSE3).
 
     python -I stream_check.py <base-url> <token>

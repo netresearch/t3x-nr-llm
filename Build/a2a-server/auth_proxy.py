@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 """A forwarding proxy that adds the A2A client's bearer token (spec 051 A2A-SV11).
 
 The A2A TCK at the pinned commit sends no Authorization header: its JSON-RPC

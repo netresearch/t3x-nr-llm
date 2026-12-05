@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
-<!-- SPDX-FileCopyrightText: Netresearch DTT GmbH -->
+<!-- SPDX-FileCopyrightText: Lufox Digital GmbH -->
 # Contributing to nr_llm
 
 Thank you for your interest in contributing to the TYPO3 LLM extension!
@@ -17,7 +17,7 @@ Thank you for your interest in contributing to the TYPO3 LLM extension!
 
 ```bash
 # Clone the repository
-git clone https://github.com/netresearch/t3x-nr-llm.git
+git clone https://github.com/lufox-digital/t3x-nr-llm.git
 cd t3x-nr-llm
 
 # Start DDEV
@@ -128,7 +128,7 @@ npm run test:e2e
 - **Escape all output** - use `htmlspecialchars()` for HTML, Fluid auto-escaping
 - **Validate all input** - use DTOs with type-safe extraction
 - **Use parameterized queries** - Extbase Query or QueryBuilder
-- **Report vulnerabilities** privately via [GitHub Security Advisories](https://github.com/netresearch/t3x-nr-llm/security/advisories/new)
+- **Report vulnerabilities** privately via [GitHub Security Advisories](https://github.com/lufox-digital/t3x-nr-llm/security/advisories/new)
 
 See [SECURITY.md](SECURITY.md) for vulnerability reporting.
 
@@ -239,14 +239,14 @@ All PRs require review by a code owner before merging. Reviews focus on:
 
 ## Governance and policies
 
-This extension follows the organisation-wide Netresearch policies wherever it
+This extension follows the organisation-wide Lufox policies wherever it
 has no file of its own:
 
-- [Governance](https://github.com/netresearch/.github/blob/main/GOVERNANCE.md): ownership, the roles (organisation owner, repository admin, maintainer, contributor) and their responsibilities for reviews, merges, releases and vulnerability reports, how decisions are made and how disagreements are resolved.
-- [Roadmap](https://github.com/netresearch/.github/blob/main/ROADMAP.md): the maintenance commitment for all repositories. The feature roadmap of this extension is [ROADMAP.md](ROADMAP.md), which takes precedence.
-- [Handling of dependency and code analysis findings](https://github.com/netresearch/.github/blob/main/SECURITY.md#handling-of-dependency-and-code-analysis-findings): which vulnerability, licence and static-analysis findings must be fixed, by when, and how exceptions are recorded.
-- [Secret management](https://github.com/netresearch/.github/blob/main/SECURITY.md#secret-management): where CI and release credentials are stored, who may use them, and when they are rotated.
-- [Access roster](https://github.com/netresearch/.github/blob/main/docs/access-roster.md): every account with admin, maintain or write access to this repository, by role.
+- [Governance](https://github.com/lufox-digital/.github/blob/main/GOVERNANCE.md): ownership, the roles (organisation owner, repository admin, maintainer, contributor) and their responsibilities for reviews, merges, releases and vulnerability reports, how decisions are made and how disagreements are resolved.
+- [Roadmap](https://github.com/lufox-digital/.github/blob/main/ROADMAP.md): the maintenance commitment for all repositories. The feature roadmap of this extension is [ROADMAP.md](ROADMAP.md), which takes precedence.
+- [Handling of dependency and code analysis findings](https://github.com/lufox-digital/.github/blob/main/SECURITY.md#handling-of-dependency-and-code-analysis-findings): which vulnerability, licence and static-analysis findings must be fixed, by when, and how exceptions are recorded.
+- [Secret management](https://github.com/lufox-digital/.github/blob/main/SECURITY.md#secret-management): where CI and release credentials are stored, who may use them, and when they are rotated.
+- [Access roster](https://github.com/lufox-digital/.github/blob/main/docs/access-roster.md): every account with admin, maintain or write access to this repository, by role.
 
 Review assignment in this repository is [.github/CODEOWNERS](.github/CODEOWNERS):
 every path is owned by the `@netresearch/typo3` team. Supported versions and

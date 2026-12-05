@@ -77,7 +77,7 @@
         {"capability": "Provide llms.txt and agent skills from configuration", "origin": ["nr"], "component": "nr-wellknown (beta)",
          "detail": "At deploy time, writes /llms.txt as a static file from a file or inline text in the site configuration. When skills are configured, it also writes /.well-known/agent-skills.json.",
          "limit": "There is one file per docroot: in a multi-site instance, the configuration of the first site applies. The agent-skills.json format is not a widely supported standard.",
-         "sources": [{"label": "nr-wellknown on GitHub", "href": "https://github.com/netresearch/t3x-nr-wellknown"}]},
+         "sources": [{"label": "nr-wellknown on GitHub", "href": "https://github.com/lufox-digital/t3x-nr-wellknown"}]},
         {"capability": "Generate llms.txt from the page tree", "origin": ["community"], "component": "web-vision/ai-llms-txt by web-vision",
          "detail": "Builds llms.txt from the page tree, with configurable depth and page-type exclusions. It leaves out hidden, access-restricted and no-index pages. It also serves pages as Markdown and exports them through a CLI command.",
          "sources": [{"label": "ai-llms-txt manual", "href": "https://docs.typo3.org/p/web-vision/ai-llms-txt/main/en-us/Introduction/Index.html"}]},
@@ -96,7 +96,7 @@
         {"capability": "Deliver content by context", "origin": ["nr"], "component": "contexts, combinable with Cowriter",
          "detail": "Shows or hides pages and content by configurable contexts. One context matches requests from known AI crawlers. Cowriter can create audience variants that an editor can bind to such a context.",
          "limit": "The client sets the User-Agent header. The AI-crawler context therefore classifies requests and does not authenticate them.",
-         "sources": [{"label": "contexts on GitHub", "href": "https://github.com/netresearch/t3x-contexts"}, {"label": "Cowriter on GitHub", "href": "https://github.com/netresearch/t3x-cowriter"}]}
+         "sources": [{"label": "contexts on GitHub", "href": "https://github.com/lufox-digital/t3x-contexts"}, {"label": "Cowriter on GitHub", "href": "https://github.com/lufox-digital/t3x-cowriter"}]}
       ],
       "notes": [
         "The Lufox TYPO3 demo serves a hand-curated llms.txt directly from nginx and offers every page as Markdown via b13/ai-bots-love-markdown. It does not use nr-wellknown.",
@@ -112,11 +112,11 @@
         {"capability": "Local assistant in the browser", "origin": ["nr"], "component": "nr-browser-ai (beta, proof of concept)",
          "detail": "Answers questions about the open page with Gemini Nano through Chrome's built-in Prompt API, on the visitor's device.",
          "limit": "Runs only where the browser offers the Prompt API. The project evaluated WebLLM and did not adopt it.",
-         "sources": [{"label": "nr-browser-ai on GitHub", "href": "https://github.com/netresearch/t3x-nr-browser-ai"}]},
+         "sources": [{"label": "nr-browser-ai on GitHub", "href": "https://github.com/lufox-digital/t3x-nr-browser-ai"}]},
         {"capability": "Form-based tools for browser agents", "origin": ["nr", "core"], "component": "nr-browser-ai on top of the form system extension",
          "detail": "Generates a JSON Schema from a form definition. Where the browser supports WebMCP, it registers the form as a tool with the browser's model context. The tool fills the visible form and queries the data source configured for the form.",
          "limit": "It does not submit the form, run finishers or execute anything on the server. For a multi-step form, nr-browser-ai describes only the first page.",
-         "sources": [{"label": "Decision record: forms as tools", "href": "https://github.com/netresearch/t3x-nr-browser-ai/blob/v0.9.0/docs/decisions/0005-forms-from-the-backend-and-the-model-runtime.md"}, {"label": "WebMCP binding source", "href": "https://github.com/netresearch/t3x-nr-browser-ai/blob/v0.9.0/Resources/Private/TypeScript/tools/ModelContextBinding.ts"}]},
+         "sources": [{"label": "Decision record: forms as tools", "href": "https://github.com/lufox-digital/t3x-nr-browser-ai/blob/v0.9.0/docs/decisions/0005-forms-from-the-backend-and-the-model-runtime.md"}, {"label": "WebMCP binding source", "href": "https://github.com/lufox-digital/t3x-nr-browser-ai/blob/v0.9.0/Resources/Private/TypeScript/tools/ModelContextBinding.ts"}]},
         {"capability": "TYPO3 as an MCP server", "origin": ["community"], "component": "hn/typo3-mcp-server by hauptsache.net",
          "detail": "Gives MCP clients access to the page tree and to workspace-capable tables, including their schema. Clients connect to an HTTP endpoint protected by OAuth. The server queues record changes in a workspace.",
          "limit": "It uses the user's first writable workspace. Uploaded files land in storage immediately, because files are not workspace-versioned.",
@@ -172,7 +172,7 @@
          "sources": [{"label": "nr-llm manual: prompt snippets", "href": "https://docs.typo3.org/p/netresearch/nr-llm/main/en-us/Administration/PromptSnippets.html"}]},
         {"capability": "Knowledge from existing search systems", "origin": ["nr"], "component": "Retrieval tool in nr-llm",
          "detail": "Returns cited site content from the installed search index (EXT:solr, ke_search or indexed_search) or from a database fallback.",
-         "sources": [{"label": "nr-llm README", "href": "https://github.com/netresearch/t3x-nr-llm/blob/main/README.md"}]},
+         "sources": [{"label": "nr-llm README", "href": "https://github.com/lufox-digital/t3x-nr-llm/blob/main/README.md"}]},
         {"capability": "Work through many records", "origin": ["nr"], "component": "Run batches in nr-llm",
          "detail": "An action can run over a folder or a page tree. Each proposed change waits on its own approval card.",
          "sources": [{"label": "nr-llm manual: run batches", "href": "https://docs.typo3.org/p/netresearch/nr-llm/main/en-us/Administration/RunBatches.html"}]},
@@ -181,7 +181,7 @@
          "sources": [{"label": "nr-llm manual: DecisionService", "href": "https://docs.typo3.org/p/netresearch/nr-llm/main/en-us/Api/DecisionService.html"}]},
         {"capability": "Structured and multimodal output", "origin": ["nr"], "component": "Shared services in nr-llm",
          "detail": "Schema-validated JSON output on every supported provider, plus shared services for translation, vision, image generation, embeddings and speech.",
-         "sources": [{"label": "nr-llm README", "href": "https://github.com/netresearch/t3x-nr-llm/blob/main/README.md"}]}
+         "sources": [{"label": "nr-llm README", "href": "https://github.com/lufox-digital/t3x-nr-llm/blob/main/README.md"}]}
       ]
     },
     {
@@ -192,25 +192,25 @@
       "rows": [
         {"capability": "Writing assistance in the editor", "origin": ["nr"], "component": "Cowriter",
          "detail": "A CKEditor assistant that improves, summarizes, extends, corrects and translates text. It suggests page fields, including SEO and social texts, and generates alt texts. Optional features generate images and audience variants.",
-         "sources": [{"label": "Cowriter on GitHub", "href": "https://github.com/netresearch/t3x-cowriter"}]},
+         "sources": [{"label": "Cowriter on GitHub", "href": "https://github.com/lufox-digital/t3x-cowriter"}]},
         {"capability": "AI chat in the backend", "origin": ["nr"], "component": "nr-mcp-agent (proof of concept)",
          "detail": "A backend chat on nr-llm's agent runtime. It keeps conversations, uses nr-llm tools, runs work in the background and offers guided flows, for example for missing alt texts.",
-         "sources": [{"label": "nr-mcp-agent on GitHub", "href": "https://github.com/netresearch/t3x-nr-mcp-agent"}]},
+         "sources": [{"label": "nr-mcp-agent on GitHub", "href": "https://github.com/lufox-digital/t3x-nr-mcp-agent"}]},
         {"capability": "AI search and site chat", "origin": ["nr"], "component": "nr-ai-search (beta, not publicly available, on request)",
          "detail": "The search supplies matching indexed site content as context for the model. Each search or chat element can be limited to one page subtree. Check the answer’s claims against the linked sources.",
          "limit": "The extension is not publicly available. Lufox provides it on request. The Lufox TYPO3 demo documents it as an extension advisor for the Extensions section. That chat is not publicly accessible, so anonymous visitors cannot start paid model calls.",
-         "sources": [{"label": "Demo README: extension advisor", "href": "https://github.com/netresearch/typo3-demo#extension-advisor-chat-nr_ai_search"}]},
+         "sources": [{"label": "Demo README: extension advisor", "href": "https://github.com/lufox-digital/typo3-demo#extension-advisor-chat-nr_ai_search"}]},
         {"capability": "Content repurposing", "origin": ["nr"], "component": "nr-repurpose (alpha)",
          "detail": "Turns a web page or PDF into one content brief. From the brief, it creates formats such as a podcast, a diagram, a story carousel, a summary, an FAQ, social posts, a newsletter, a slide deck and a handout.",
          "limit": "nr-repurpose can hand approved social posts to an automation tool through a webhook, optionally signed. It sends no other format by webhook.",
-         "sources": [{"label": "nr-repurpose on GitHub", "href": "https://github.com/netresearch/t3x-nr-repurpose"}]},
+         "sources": [{"label": "nr-repurpose on GitHub", "href": "https://github.com/lufox-digital/t3x-nr-repurpose"}]},
         {"capability": "Landing pages from a briefing", "origin": ["nr"], "component": "nr-landingpage (beta)",
          "detail": "A backend wizard. The editor picks a template, answers briefing questions and reviews the generated page fields and content sections. Then the editor chooses where in the page tree the wizard creates the page. The template limits which content elements the wizard may generate.",
-         "sources": [{"label": "nr-landingpage on GitHub", "href": "https://github.com/netresearch/nr-landingpage"}]},
+         "sources": [{"label": "nr-landingpage on GitHub", "href": "https://github.com/lufox-digital/nr-landingpage"}]},
         {"capability": "Bring community AI extensions under shared control", "origin": ["nr", "community"], "component": "nr-llm-compat (beta)",
          "detail": "Routes the LLM calls of supported extensions through nr-llm and its policies. Supported extensions include AI SEO Helper, T3AI, AI File Metadata, Texter, Exception Solver and Sitescore.",
          "limit": "Each integration is off by default and activates only for a supported version whose code contract still matches.",
-         "sources": [{"label": "nr-llm-compat on GitHub", "href": "https://github.com/netresearch/t3x-nr-llm-compat"}]},
+         "sources": [{"label": "nr-llm-compat on GitHub", "href": "https://github.com/lufox-digital/t3x-nr-llm-compat"}]},
         {"capability": "Automated translation", "origin": ["community", "nr"], "component": "Autotranslate by Thiele & Klose with nr-llm",
          "detail": "Autotranslate translates pages and content, including scheduled batch jobs. With nr-llm as its translation backend it can use DeepL or a language model, with usage tracking and budgets.",
          "limit": "Autotranslate 3.6 and earlier need an upstream change applied as a patch.",
@@ -218,7 +218,7 @@
         {"capability": "A curated combination of the stack", "origin": ["nr"], "component": "TYPO3 AI Edition",
          "detail": "A Composer metapackage that installs Lufox AI extensions in versions tested together. CI installs it and opens each extension's backend modules.",
          "limit": "The edition pins the versions that passed its compatibility run. Newer single releases, including nr-llm's A2A features, are not part of it yet. The run does not test model answers.",
-         "sources": [{"label": "TYPO3 AI Edition on GitHub", "href": "https://github.com/netresearch/typo3-ai-edition"}]}
+         "sources": [{"label": "TYPO3 AI Edition on GitHub", "href": "https://github.com/lufox-digital/typo3-ai-edition"}]}
       ],
       "notes": [
         "Other agencies offer their own AI foundations. b13 AiM is a central AI layer that selects providers and models, enforces rules and tracks costs. NITSAN's T3AF is an open-source foundation with a built-in MCP server, provider management, budgets and permissions."
@@ -258,11 +258,11 @@
          "sources": [{"label": "nr-llm manual: governance policy", "href": "https://docs.typo3.org/p/netresearch/nr-llm/main/en-us/Administration/GovernancePolicy.html"}]},
         {"capability": "Manage credentials", "origin": ["nr"], "component": "nr-vault",
          "detail": "Stores secrets with envelope encryption, per-secret access by backend group, a tamper-evident audit log and rotation of secrets and the master key.",
-         "sources": [{"label": "nr-vault on GitHub", "href": "https://github.com/netresearch/t3x-nr-vault"}]},
+         "sources": [{"label": "nr-vault on GitHub", "href": "https://github.com/lufox-digital/t3x-nr-vault"}]},
         {"capability": "Protect outgoing HTTP calls", "origin": ["nr"], "component": "nr-http-guard (alpha)",
          "detail": "Adds SSRF protection to TYPO3's RequestFactory. It blocks private, loopback and metadata destinations, checks DNS results and redirects, and pins connections to verified addresses.",
          "limit": "Direct cURL calls and other HTTP clients are not covered.",
-         "sources": [{"label": "nr-http-guard on GitHub", "href": "https://github.com/netresearch/typo3_http_guard"}]}
+         "sources": [{"label": "nr-http-guard on GitHub", "href": "https://github.com/lufox-digital/typo3_http_guard"}]}
       ]
     },
     {
@@ -302,7 +302,7 @@
   "links": [
     {"label": "nr-llm manual", "desc": "Administration, configuration and API of the AI foundation", "href": "https://docs.typo3.org/p/netresearch/nr-llm/main/en-us/"},
     {"label": "Governance and security", "desc": "How nr-llm limits, logs and approves AI use", "href": "en/security/", "internal": true},
-    {"label": "Lufox TYPO3 demo", "desc": "Source of the demo installation that combines these parts", "href": "https://github.com/netresearch/typo3-demo"},
+    {"label": "Lufox TYPO3 demo", "desc": "Source of the demo installation that combines these parts", "href": "https://github.com/lufox-digital/typo3-demo"},
     {"label": "Live agent card of the demo", "desc": "The demo's public A2A Agent Card", "href": "https://typo3-demo.netresearch.de/a2a/.well-known/agent-card.json"}
   ]
 }

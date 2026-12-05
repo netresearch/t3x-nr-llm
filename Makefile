@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 
 # Makefile for nr_llm TYPO3 extension development
 # Generated according to TYPO3 DDEV Skill best practices
@@ -56,7 +56,7 @@ help:
 	@echo "  clean       Remove generated files"
 
 # ONE COMMAND — delegates to the DDEV-native canonical setup script.
-# `.ddev/commands/web/setup` is the single source of truth (Netresearch
+# `.ddev/commands/web/setup` is the single source of truth (Lufox
 # convention across all TYPO3 projects). Makefile just provides a host-
 # side alias for users who type `make` first.
 up:
