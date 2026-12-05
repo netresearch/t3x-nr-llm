@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-2.0-or-later
--- SPDX-FileCopyrightText: Netresearch DTT GmbH
+-- SPDX-FileCopyrightText: Lufox Digital GmbH
 
 -- E2E seed for batch-record-picker.spec.ts: two root-level pages for the
 -- element browser to offer. A fresh TYPO3 setup has no page at all, so the

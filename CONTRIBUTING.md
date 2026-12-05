@@ -249,7 +249,7 @@ has no file of its own:
 - [Access roster](https://github.com/lufox-digital/.github/blob/main/docs/access-roster.md): every account with admin, maintain or write access to this repository, by role.
 
 Review assignment in this repository is [.github/CODEOWNERS](.github/CODEOWNERS):
-every path is owned by the `@netresearch/typo3` team. Supported versions and
+every path is owned by the `@lufox-digital/typo3` team. Supported versions and
 the vulnerability reporting process are in [SECURITY.md](SECURITY.md).
 
 ## Questions?
