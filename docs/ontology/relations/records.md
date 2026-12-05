@@ -1,6 +1,6 @@
 ---
 # SPDX-License-Identifier: GPL-2.0-or-later
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 type: Relation
 title: "records"
 description: "The source is a log of what the target did."

@@ -1,6 +1,6 @@
 ---
 # SPDX-License-Identifier: GPL-2.0-or-later
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 type: Concept
 title: "Skill"
 description: "Instructions for a model in one version, imported from a SKILL.md file of a skill source or written in the backend."

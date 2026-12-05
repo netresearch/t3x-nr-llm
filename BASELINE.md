@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
-<!-- SPDX-FileCopyrightText: Netresearch DTT GmbH -->
+<!-- SPDX-FileCopyrightText: Lufox Digital GmbH -->
 # OpenSSF Baseline assessment
 
 This document maps `nr-llm` to
@@ -16,7 +16,7 @@ not independent security certifications.
 Last verified: 2026-09-21
 
 Scope: source/configuration at
-[`cadc97812ff180a2a242c86c0eb3f4f48cd04500`](https://github.com/netresearch/t3x-nr-llm/tree/cadc97812ff180a2a242c86c0eb3f4f48cd04500),
+[`cadc97812ff180a2a242c86c0eb3f4f48cd04500`](https://github.com/lufox-digital/t3x-nr-llm/tree/cadc97812ff180a2a242c86c0eb3f4f48cd04500),
 the Python-cache cleanup documented below, live organisation/repository settings
 and branch rules, and the v0.35.0 release-asset inventory. The v0.35.0 ZIP's
 licence contents and provenance were verified as described below. Standalone
@@ -43,24 +43,24 @@ service. Do not submit unresolved rows or unmerged remediations as met.
 | OSPS-AC-03.02 | Protect deletion of the primary branch | **Evidence present:** effective rules include `deletion`; classic protection also disables deletion. |
 | OSPS-BR-01.01 | Sanitize and validate untrusted pipeline metadata | **Review needed:** most processing is delegated to organisation reusable workflows; their complete metadata handling has not been reviewed at a fixed revision. |
 | OSPS-BR-01.03 | Isolate untrusted code from privileged CI credentials/assets | **Review needed:** assess checkout, code execution and credential boundaries in the resolved reusable workflows, including privileged PR automation and the Codecov secret passed by [ci.yml](.github/workflows/ci.yml). |
-| OSPS-BR-03.01 | Encrypt official project channels | **Evidence present:** the [repository](https://github.com/netresearch/t3x-nr-llm), [documentation](https://docs.typo3.org/p/netresearch/nr-llm/main/en-us/), issue tracker and security-reporting channel use HTTPS. |
-| OSPS-BR-03.02 | Authenticate distribution channels | **Evidence present:** [GitHub releases](https://github.com/netresearch/t3x-nr-llm/releases), [Packagist](https://packagist.org/packages/netresearch/nr-llm) and [TER](https://extensions.typo3.org/extension/nr_llm) use HTTPS. |
+| OSPS-BR-03.01 | Encrypt official project channels | **Evidence present:** the [repository](https://github.com/lufox-digital/t3x-nr-llm), [documentation](https://docs.typo3.org/p/netresearch/nr-llm/main/en-us/), issue tracker and security-reporting channel use HTTPS. |
+| OSPS-BR-03.02 | Authenticate distribution channels | **Evidence present:** [GitHub releases](https://github.com/lufox-digital/t3x-nr-llm/releases), [Packagist](https://packagist.org/packages/netresearch/nr-llm) and [TER](https://extensions.typo3.org/extension/nr_llm) use HTTPS. |
 | OSPS-BR-07.01 | Prevent accidental storage of unencrypted sensitive data | **Evidence present:** [.gitignore](.gitignore) excludes local environment files; GitHub secret scanning and push protection are enabled; [checks.yml](.github/workflows/checks.yml) runs secret scanning. This does not prove the entire history is secret-free. |
 | OSPS-DO-01.01 | Document basic functionality | **Evidence present:** [README.md](README.md), [installation](Documentation/Installation/Index.rst), [configuration](Documentation/Configuration/Index.rst) and [administration](Documentation/Administration/Index.rst) guides. |
-| OSPS-DO-02.01 | Document defect reporting | **Evidence present:** the [bug-report template](.github/ISSUE_TEMPLATE/bug_report.yml) requests reproduction steps, expected behaviour and TYPO3/PHP versions through the [issue tracker](https://github.com/netresearch/t3x-nr-llm/issues/new?template=bug_report.yml). |
-| OSPS-GV-02.01 | Public discussion of changes and usage obstacles | **Evidence present:** [issues](https://github.com/netresearch/t3x-nr-llm/issues), [pull requests](https://github.com/netresearch/t3x-nr-llm/pulls) and [discussions](https://github.com/netresearch/t3x-nr-llm/discussions). |
+| OSPS-DO-02.01 | Document defect reporting | **Evidence present:** the [bug-report template](.github/ISSUE_TEMPLATE/bug_report.yml) requests reproduction steps, expected behaviour and TYPO3/PHP versions through the [issue tracker](https://github.com/lufox-digital/t3x-nr-llm/issues/new?template=bug_report.yml). |
+| OSPS-GV-02.01 | Public discussion of changes and usage obstacles | **Evidence present:** [issues](https://github.com/lufox-digital/t3x-nr-llm/issues), [pull requests](https://github.com/lufox-digital/t3x-nr-llm/pulls) and [discussions](https://github.com/lufox-digital/t3x-nr-llm/discussions). |
 | OSPS-GV-03.01 | Explain contribution process | **Evidence present:** [CONTRIBUTING.md](CONTRIBUTING.md) covers development, testing and pull requests. |
 | OSPS-LE-02.01 | Free/open-source source licence | **Evidence present:** [composer.json](composer.json) declares `GPL-2.0-or-later`; [LICENSE](LICENSE) contains GPL version 2 terms. |
-| OSPS-LE-02.02 | Free/open-source released-asset licence | **Evidence present:** the downloaded [v0.35.0 ZIP](https://github.com/netresearch/t3x-nr-llm/releases/download/v0.35.0/nr-llm-0.35.0.zip) contains GPL version 2 terms and `composer.json` declaring `GPL-2.0-or-later`. The release workflow uses `git archive` for the ZIP and TAR archives. |
+| OSPS-LE-02.02 | Free/open-source released-asset licence | **Evidence present:** the downloaded [v0.35.0 ZIP](https://github.com/lufox-digital/t3x-nr-llm/releases/download/v0.35.0/nr-llm-0.35.0.zip) contains GPL version 2 terms and `composer.json` declaring `GPL-2.0-or-later`. The release workflow uses `git archive` for the ZIP and TAR archives. |
 | OSPS-LE-03.01 | Licence in the source repository | **Evidence present:** [LICENSE](LICENSE) is tracked at the root. |
 | OSPS-LE-03.02 | Licence included with released software | **Evidence present:** the downloaded v0.35.0 ZIP contains `nr-llm/LICENSE`. Its SHA-256 matches GitHub's asset digest, `5f2537d7c34f94d8c55bf04959f5acae0ca9a8a25ae883bf5ac0660690f208b0`. This inspection covers that ZIP; [.gitattributes](.gitattributes) also retains the licence in other `git archive` packages. |
-| OSPS-QA-01.01 | Public source at a stable URL | **Evidence present:** [netresearch/t3x-nr-llm](https://github.com/netresearch/t3x-nr-llm) is the authoritative public repository. |
-| OSPS-QA-01.02 | Public history of changes, authors and dates | **Evidence present:** the [Git history](https://github.com/netresearch/t3x-nr-llm/commits/main/) records commits and retained pull-request merges. |
+| OSPS-QA-01.01 | Public source at a stable URL | **Evidence present:** [lufox-digital/t3x-nr-llm](https://github.com/lufox-digital/t3x-nr-llm) is the authoritative public repository. |
+| OSPS-QA-01.02 | Public history of changes, authors and dates | **Evidence present:** the [Git history](https://github.com/lufox-digital/t3x-nr-llm/commits/main/) records commits and retained pull-request merges. |
 | OSPS-QA-02.01 | List direct language dependencies | **Evidence present:** [composer.json](composer.json), [package.json](package.json) and the sidecar manifests [Build/reranker/pyproject.toml](Build/reranker/pyproject.toml) and [Build/decision/pyproject.toml](Build/decision/pyproject.toml). |
 | OSPS-QA-04.01 | List codebases for a project spanning multiple repositories | **Not applicable:** [ADR-090](Documentation/Adr/Adr090SingleExtensionUntil10.rst) and [ADR-159](Documentation/Adr/Adr159OneExtensionConfirmedAtTheFreeze.rst) define one extension from one repository; the release archives this repository. Host-installed nr-vault is an external Composer dependency, not a project subrepository incorporated into the archive. |
 | OSPS-QA-05.01 | No generated executable artefacts in version control | **Evidence present:** generated caches for [reranker/app.py](Build/reranker/app.py) and [check_accessibility.py](landingpage/build/check_accessibility.py) were removed; their reviewable sources remain. [.gitignore](.gitignore) excludes caches and bytecode. Re-check the tracked-file inventory before submission. |
 | OSPS-QA-05.02 | No unreviewable binary artefacts in version control | **Evidence present:** the same compiled Python caches were removed. Ordinary media assets are excluded from this control. Re-check the tracked-file inventory before submission. |
-| OSPS-VM-02.01 | Publish security contacts | **Evidence present:** [SECURITY.md](SECURITY.md) points to [private vulnerability reporting](https://github.com/netresearch/t3x-nr-llm/security/advisories/new). |
+| OSPS-VM-02.01 | Publish security contacts | **Evidence present:** [SECURITY.md](SECURITY.md) points to [private vulnerability reporting](https://github.com/lufox-digital/t3x-nr-llm/security/advisories/new). |
 
 ## Branch-rule evidence
 
@@ -91,15 +91,15 @@ that endpoint alone and attested that neither reviews nor checks were required.
 | Source under public version control | This repository on github.com/netresearch/t3x-nr-llm |
 | Signed commits and sign-off | Signed commits are required by branch rules; `dco / DCO` is a required check. `git commit -S --signoff` is the documented contributor command; local hooks alone do not enforce repository policy |
 | Approval before merge | Ruleset `t3x-pull-request` requires 1 approval, resolved review threads and stale-review dismissal, with exceptions below. An approval can come from automation |
-| Human two-person rule | **Not established.** [PR #947](https://github.com/netresearch/t3x-nr-llm/pull/947#pullrequestreview-5246953353) has an approval from `github-actions[bot]`. AI reviews and bot approvals do not satisfy Level 3 OSPS-QA-07.01's non-author human approval requirement |
+| Human two-person rule | **Not established.** [PR #947](https://github.com/lufox-digital/t3x-nr-llm/pull/947#pullrequestreview-5246953353) has an approval from `github-actions[bot]`. AI reviews and bot approvals do not satisfy Level 3 OSPS-QA-07.01's non-author human approval requirement |
 
 ## Build Integrity
 
 | Criterion | Artefact |
 |---|---|
 | Build configuration | Composer-based; `Build/Scripts/runTests.sh` delegates to the shared Docker runner. Selecting a PHP version does not by itself prove reproducible builds |
-| SBOM generation | [v0.35.0](https://github.com/netresearch/t3x-nr-llm/releases/tag/v0.35.0) has separate CycloneDX and SPDX SBOM assets |
-| Provenance attestation | The v0.35.0 ZIP's SLSA provenance/v1 attestation passed `gh attestation verify` restricted to the [central release workflow](https://github.com/netresearch/typo3-ci-workflows/blob/main/.github/workflows/release-typo3-extension.yml). This verifies that archive's provenance and signer, not independent conformance of the build architecture to SLSA Level 3 |
+| SBOM generation | [v0.35.0](https://github.com/lufox-digital/t3x-nr-llm/releases/tag/v0.35.0) has separate CycloneDX and SPDX SBOM assets |
+| Provenance attestation | The v0.35.0 ZIP's SLSA provenance/v1 attestation passed `gh attestation verify` restricted to the [central release workflow](https://github.com/lufox-digital/typo3-ci-workflows/blob/main/.github/workflows/release-typo3-extension.yml). This verifies that archive's provenance and signer, not independent conformance of the build architecture to SLSA Level 3 |
 | Artefact signing | Cosign keyless signing is configured centrally; v0.35.0 has signature bundles for archives, SBOMs and checksums. Bundle presence is not cryptographic verification |
 
 ## Quality Gates
@@ -119,7 +119,7 @@ that endpoint alone and attested that neither reviews nor checks were required.
 | LICENSE | [LICENSE](LICENSE) — GPL-2.0-or-later (SPDX-identified) |
 | CONTRIBUTING guide | [CONTRIBUTING.md](CONTRIBUTING.md) — DCO, commit conventions, signing |
 | Code of Conduct | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — Contributor Covenant 2.0 |
-| Code owners | [.github/CODEOWNERS](.github/CODEOWNERS) — Netresearch TYPO3 team review assignment |
+| Code owners | [.github/CODEOWNERS](.github/CODEOWNERS) — Lufox TYPO3 team review assignment |
 | Changelog | [CHANGELOG.md](CHANGELOG.md) — Keep-a-Changelog format |
 
 ## Build & Release Operations
@@ -201,5 +201,5 @@ against the official version and its evidence before updating the platform.
 
 If you notice a Baseline criterion that has slipped (e.g. an action no
 longer SHA-pinned, missing SBOM in a release), please open a
-[security advisory](https://github.com/netresearch/t3x-nr-llm/security/advisories/new)
+[security advisory](https://github.com/lufox-digital/t3x-nr-llm/security/advisories/new)
 or a regular issue tagged `compliance/baseline`.

@@ -1,6 +1,6 @@
 ---
 # SPDX-License-Identifier: GPL-2.0-or-later
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 type: Concept
 title: "Streaming dispatcher"
 description: "The path of a streamed call: it runs the budget check before the stream and records usage and telemetry around it, in place of the middleware pipeline."

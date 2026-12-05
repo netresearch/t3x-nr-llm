@@ -1,5 +1,5 @@
 .. SPDX-License-Identifier: CC-BY-4.0
-   SPDX-FileCopyrightText: Netresearch DTT GmbH
+   SPDX-FileCopyrightText: Lufox Digital GmbH
 
 .. include:: /Includes.rst.txt
 
@@ -262,8 +262,8 @@ Credits
 
 This extension is developed and maintained by:
 
-**Netresearch DTT GmbH**
-   https://www.netresearch.de
+**Lufox Digital GmbH**
+   https://www.lufox.de/
 
 Built with the assistance of modern AI development tools and following TYPO3
 coding standards and best practices.

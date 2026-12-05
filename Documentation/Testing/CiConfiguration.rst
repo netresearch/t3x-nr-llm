@@ -1,5 +1,5 @@
 .. SPDX-License-Identifier: CC-BY-4.0
-   SPDX-FileCopyrightText: Netresearch DTT GmbH
+   SPDX-FileCopyrightText: Lufox Digital GmbH
 
 .. include:: /Includes.rst.txt
 
@@ -12,8 +12,8 @@ CI configuration
 ================
 
 The actual workflow is `.github/workflows/ci.yml
-<https://github.com/netresearch/t3x-nr-llm/blob/main/.github/workflows/ci.yml>`__,
-which calls the shared Netresearch TYPO3 workflow. PHP 8.2–8.6 and TYPO3
+<https://github.com/lufox-digital/t3x-nr-llm/blob/main/.github/workflows/ci.yml>`__,
+which calls the shared Lufox TYPO3 workflow. PHP 8.2–8.6 and TYPO3
 ``^13.4`` / ``^14.3`` are the pull-request matrix. The merge queue uses the
 workflow's compact matrix rather than repeating every PR cell.
 The shared workflow resolves the TYPO3 constraint per cell; a plain

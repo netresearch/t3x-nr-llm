@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: 2025 The A2A Authors; 2026 Netresearch DTT GmbH
+# SPDX-FileCopyrightText: 2025 The A2A Authors; 2026 Lufox Digital GmbH
 """The interop partner of nr-llm's A2A client (spec 051, A2A-S0-5).
 
 Adapted from a2aproject/a2a-python's sample `hello_world_agent.py` (Apache-2.0),

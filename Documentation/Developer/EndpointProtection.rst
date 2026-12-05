@@ -1,5 +1,5 @@
 .. SPDX-License-Identifier: CC-BY-4.0
-   SPDX-FileCopyrightText: Netresearch DTT GmbH
+   SPDX-FileCopyrightText: Lufox Digital GmbH
 
 .. include:: /Includes.rst.txt
 
@@ -284,7 +284,7 @@ Two details matter:
 Reference implementation
 ========================
 
-The ``nr_ai_search`` extension (Netresearch) applies all three patterns to
+The ``nr_ai_search`` extension (Lufox) applies all three patterns to
 its anonymous search and chat plugins: its
 :php:`RequestRateLimiter` and :php:`FrontendRequestInspector` classes in
 :file:`Classes/Infrastructure/` match the recipes above, with the limit

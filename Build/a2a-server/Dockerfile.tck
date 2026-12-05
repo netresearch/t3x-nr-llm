@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 #
 # The A2A TCK (a2aproject/a2a-tck) at a pinned commit, for the TCK job of
 # spec 051 A2A-SV11. The TCK requires Python 3.15. It runs as an unprivileged

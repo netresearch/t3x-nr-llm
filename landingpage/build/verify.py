@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 
 """Build gate for the landing page.
 
@@ -64,7 +64,7 @@ def strip_markup(html: str) -> str:
 
 def configured_site_root() -> str:
     """Use the build/Pages configuration, never a page's self-declared URL."""
-    origin = os.environ.get("NRLLM_ORIGIN", os.environ.get("PAGES_ORIGIN", "https://netresearch.github.io"))
+    origin = os.environ.get("NRLLM_ORIGIN", os.environ.get("PAGES_ORIGIN", "https://lufox-digital.github.io"))
     base = os.environ.get("NRLLM_BASE", os.environ.get("PAGES_BASE_PATH", "/t3x-nr-llm/"))
     return urljoin(origin.rstrip("/") + "/", base.strip("/") + "/")
 

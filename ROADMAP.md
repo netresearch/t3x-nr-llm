@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
-<!-- SPDX-FileCopyrightText: Netresearch DTT GmbH -->
+<!-- SPDX-FileCopyrightText: Lufox Digital GmbH -->
 # Roadmap
 
 What is not built yet, ordered by priority. Nothing shipped appears here:
@@ -18,7 +18,7 @@ elsewhere, the other lists what this project does not do.
 
 Decisions that were deliberately not built. An accepted ADR that declines to
 build something closes the decision, not the gap — these stay open until code
-closes them. The [`deferred`](https://github.com/netresearch/t3x-nr-llm/issues?q=is%3Aissue+is%3Aopen+label%3Adeferred)
+closes them. The [`deferred`](https://github.com/lufox-digital/t3x-nr-llm/issues?q=is%3Aissue+is%3Aopen+label%3Adeferred)
 label marks issues an ADR explicitly deferred; it spans this section and
 Toward 1.0 alike, so it defines neither.
 

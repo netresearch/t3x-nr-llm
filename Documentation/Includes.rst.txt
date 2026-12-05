@@ -1,11 +1,11 @@
 .. SPDX-License-Identifier: CC-BY-4.0
-   SPDX-FileCopyrightText: Netresearch DTT GmbH
+   SPDX-FileCopyrightText: Lufox Digital GmbH
 
 .. This is included by all TYPO3 ReST based documentation
 
 .. |extension_key| replace:: nr_llm
 .. |extension_name| replace:: LLM Foundation
-.. |vendor| replace:: Netresearch
+.. |vendor| replace:: Lufox
 
 .. role:: typoscript(code)
    :language: typoscript

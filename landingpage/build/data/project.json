@@ -7,15 +7,15 @@
     "is allowed to state.",
     "",
     "The build publishes the merged result at <site>/project-manifest.json, which",
-    "the portfolio site aggregates into https://netresearch.github.io/projects.json.",
+    "the portfolio site aggregates into https://lufox-digital.github.io/projects.json.",
     "Every page that shows a status or a version for nr-llm reads it from there."
   ],
   "stage": "beta",
   "owner": "Lufox Digital GmbH — nr-llm maintainers",
   "last_verified": "2026-08-11",
   "license": "GPL-2.0-or-later",
-  "repository": "https://github.com/netresearch/t3x-nr-llm",
-  "documentation": "https://github.com/netresearch/t3x-nr-llm/blob/main/Documentation/Index.rst",
+  "repository": "https://github.com/lufox-digital/t3x-nr-llm",
+  "documentation": "https://github.com/lufox-digital/t3x-nr-llm/blob/main/Documentation/Index.rst",
   "demo": null,
   "support": "https://www.lufox.de/kontakt/",
   "providers": [
@@ -35,28 +35,28 @@
       "label": "One provider abstraction for every extension",
       "detail": "Chat, completion, streaming, tool calling, translation, vision and embeddings behind injectable services.",
       "state": "implemented",
-      "evidence": "https://github.com/netresearch/t3x-nr-llm/blob/main/Documentation/Developer/Index.rst"
+      "evidence": "https://github.com/lufox-digital/t3x-nr-llm/blob/main/Documentation/Developer/Index.rst"
     },
     {
       "id": "provider-fallback",
       "label": "Fallback chains per configuration",
       "detail": "Retried on connection errors, HTTP 5xx and rate limits, in the order the configuration declares.",
       "state": "implemented",
-      "evidence": "https://github.com/netresearch/t3x-nr-llm/blob/main/Classes/Provider/Middleware/FallbackMiddleware.php"
+      "evidence": "https://github.com/lufox-digital/t3x-nr-llm/blob/main/Classes/Provider/Middleware/FallbackMiddleware.php"
     },
     {
       "id": "rag",
       "label": "Site-content retrieval with citations",
       "detail": "Answers reference the pages they came from rather than asserting unsourced text.",
       "state": "implemented",
-      "evidence": "https://github.com/netresearch/t3x-nr-llm/blob/main/Documentation/Administration/Tools.rst"
+      "evidence": "https://github.com/lufox-digital/t3x-nr-llm/blob/main/Documentation/Administration/Tools.rst"
     },
     {
       "id": "tools",
       "label": "Built-in function-calling tools in toggleable groups",
       "detail": "Read-only by default; the writing tools ship disabled.",
       "state": "implemented",
-      "evidence": "https://github.com/netresearch/t3x-nr-llm/blob/main/Documentation/Administration/Tools.rst"
+      "evidence": "https://github.com/lufox-digital/t3x-nr-llm/blob/main/Documentation/Administration/Tools.rst"
     }
   ],
   "security_controls": [
@@ -65,35 +65,35 @@
       "label": "API keys stored as vault identifiers",
       "detail": "Envelope encryption via nr-vault; nr-llm never stores or logs a raw key.",
       "state": "implemented",
-      "evidence": "https://github.com/netresearch/t3x-nr-llm/blob/main/Documentation/Adr/Adr012ApiKeyEncryption.rst"
+      "evidence": "https://github.com/lufox-digital/t3x-nr-llm/blob/main/Documentation/Adr/Adr012ApiKeyEncryption.rst"
     },
     {
       "id": "guardrails",
       "label": "Guardrail pipeline across input, output, reasoning and streamed chunks",
       "detail": "Screens and can redact; secret patterns are denied on the egress path.",
       "state": "implemented",
-      "evidence": "https://github.com/netresearch/t3x-nr-llm/blob/main/Documentation/Adr/Index.rst"
+      "evidence": "https://github.com/lufox-digital/t3x-nr-llm/blob/main/Documentation/Adr/Index.rst"
     },
     {
       "id": "hitl",
       "label": "Human-in-the-loop approval for sensitive actions",
       "detail": "A run that reaches an approval-gated tool suspends until a person decides.",
       "state": "implemented",
-      "evidence": "https://github.com/netresearch/t3x-nr-llm/blob/main/Documentation/Adr/Index.rst"
+      "evidence": "https://github.com/lufox-digital/t3x-nr-llm/blob/main/Documentation/Adr/Index.rst"
     },
     {
       "id": "permissions",
       "label": "Per-capability backend-group permissions",
       "detail": "Who may use which capability is a backend group setting, not a code constant.",
       "state": "implemented",
-      "evidence": "https://github.com/netresearch/t3x-nr-llm/blob/main/Documentation/Administration/Index.rst"
+      "evidence": "https://github.com/lufox-digital/t3x-nr-llm/blob/main/Documentation/Administration/Index.rst"
     },
     {
       "id": "supply-chain",
       "label": "Signed releases with provenance and SBOMs",
       "detail": "Cosign signature, SHA-256 checksums, SPDX and CycloneDX SBOMs, SLSA build provenance.",
       "state": "implemented",
-      "evidence": "https://github.com/netresearch/t3x-nr-llm/releases"
+      "evidence": "https://github.com/lufox-digital/t3x-nr-llm/releases"
     }
   ],
   "cost_controls": [
@@ -102,28 +102,28 @@
       "label": "Per-user budgets",
       "detail": "Requests, tokens or estimated cost, daily or monthly, per backend user.",
       "state": "implemented",
-      "evidence": "https://github.com/netresearch/t3x-nr-llm/blob/main/Documentation/Administration/UserBudgets.rst"
+      "evidence": "https://github.com/lufox-digital/t3x-nr-llm/blob/main/Documentation/Administration/UserBudgets.rst"
     },
     {
       "id": "analytics",
       "label": "Usage and cost analytics",
       "detail": "Estimated cost and usage per provider, model, service and user.",
       "state": "implemented",
-      "evidence": "https://github.com/netresearch/t3x-nr-llm/blob/main/Documentation/Administration/Analytics.rst"
+      "evidence": "https://github.com/lufox-digital/t3x-nr-llm/blob/main/Documentation/Administration/Analytics.rst"
     },
     {
       "id": "cheaper-fallback",
       "label": "Fallback to a cheaper or local model",
       "detail": "A configuration can name fallbacks that cost less, including a self-hosted endpoint.",
       "state": "implemented",
-      "evidence": "https://github.com/netresearch/t3x-nr-llm/blob/main/Classes/Domain/DTO/FallbackChain.php"
+      "evidence": "https://github.com/lufox-digital/t3x-nr-llm/blob/main/Classes/Domain/DTO/FallbackChain.php"
     }
   ],
   "evidence": [
-    { "type": "code", "label": "Source", "url": "https://github.com/netresearch/t3x-nr-llm" },
-    { "type": "adr", "label": "Architecture Decision Records", "url": "https://netresearch.github.io/t3x-nr-llm/adr/" },
-    { "type": "docs", "label": "Documentation", "url": "https://github.com/netresearch/t3x-nr-llm/blob/main/Documentation/Index.rst" },
-    { "type": "release", "label": "Releases with SBOM and provenance", "url": "https://github.com/netresearch/t3x-nr-llm/releases" }
+    { "type": "code", "label": "Source", "url": "https://github.com/lufox-digital/t3x-nr-llm" },
+    { "type": "adr", "label": "Architecture Decision Records", "url": "https://lufox-digital.github.io/t3x-nr-llm/adr/" },
+    { "type": "docs", "label": "Documentation", "url": "https://github.com/lufox-digital/t3x-nr-llm/blob/main/Documentation/Index.rst" },
+    { "type": "release", "label": "Releases with SBOM and provenance", "url": "https://github.com/lufox-digital/t3x-nr-llm/releases" }
   ],
   "ai": {
     "intended_purpose": "Shared, administrator-controlled access to language models for TYPO3 extensions: one provider configuration, one set of permissions and budgets, reused by every extension on the site.",

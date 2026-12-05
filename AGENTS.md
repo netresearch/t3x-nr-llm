@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
-<!-- SPDX-FileCopyrightText: Netresearch DTT GmbH -->
+<!-- SPDX-FileCopyrightText: Lufox Digital GmbH -->
 <!-- Managed by agent: keep sections and order; edit content, not structure. Last Updated: 2026-08-19. Last verified: 2026-08-19 -->
 
 # AGENTS.md — nr_llm
@@ -74,7 +74,7 @@ ALWAYS use the Docker test runner; never invoke `phpunit` / `phpstan` / `rector`
 <!-- AGENTS-GENERATED:START development -->
 ## Development Workflow
 
-1. **Specify before designing** for: a new feature, a new public API contract, a breaking or deprecating change, a security/credential topic, a change spanning several layers, a large compatibility rework ("usually" for a new provider; not for bugfixes, dependency updates, small refactors, docs). Write down what the change must do, what it explicitly does **not** do, and which suite proves each requirement — before choosing where the code goes. Every other gate here runs on a diff that already exists; this step is not machine-checked and cannot be. Keep it because it is the rule. Written specifications live in `specs/`, and what one must satisfy is stated in `.specify/memory/constitution.md` — both versioned, both readable without any tool. The Spec Kit CLI that generates the scaffolding is a workstation tool, not part of this repository: `uv tool install specify-cli`, then `specify init --here --integration <your-agent>` and `specify preset add --from https://github.com/netresearch/spec-kit-typo3/archive/refs/tags/v0.1.0.zip` (same for `spec-kit-typo3-llm`). Everything it writes is ignored, because it is generated, it pins one coding agent, and spec-kit records no recoverable origin for a preset (`"source": "local"` is hardcoded whatever the install path). Nothing checks that you ran it — the specification is the artifact, the tool is optional.
+1. **Specify before designing** for: a new feature, a new public API contract, a breaking or deprecating change, a security/credential topic, a change spanning several layers, a large compatibility rework ("usually" for a new provider; not for bugfixes, dependency updates, small refactors, docs). Write down what the change must do, what it explicitly does **not** do, and which suite proves each requirement — before choosing where the code goes. Every other gate here runs on a diff that already exists; this step is not machine-checked and cannot be. Keep it because it is the rule. Written specifications live in `specs/`, and what one must satisfy is stated in `.specify/memory/constitution.md` — both versioned, both readable without any tool. The Spec Kit CLI that generates the scaffolding is a workstation tool, not part of this repository: `uv tool install specify-cli`, then `specify init --here --integration <your-agent>` and `specify preset add --from https://github.com/lufox-digital/spec-kit-typo3/archive/refs/tags/v0.1.0.zip` (same for `spec-kit-typo3-llm`). Everything it writes is ignored, because it is generated, it pins one coding agent, and spec-kit records no recoverable origin for a preset (`"source": "local"` is hardcoded whatever the install path). Nothing checks that you ran it — the specification is the artifact, the tool is optional.
 2. Branch off `main` (worktree convention — see project memory).
 3. Use `make` shortcuts (`make test-unit`, `make phpstan`, `make cgl`) — they delegate to `runTests.sh`.
 4. Pre-commit hooks via `Build/captainhook.json` (auto-installed by the captainhook composer plugin) run cgl + phpstan + commit-msg checks.
@@ -114,7 +114,7 @@ ALWAYS use the Docker test runner; never invoke `phpunit` / `phpstan` / `rector`
 - Never log or expose API keys in error messages
 - Sanitize user input before sending to LLM providers
 - Treat LLM responses as untrusted content
-- Security advisories: https://github.com/netresearch/t3x-nr-llm/security/advisories/new
+- Security advisories: https://github.com/lufox-digital/t3x-nr-llm/security/advisories/new
 <!-- AGENTS-GENERATED:END security -->
 
 <!-- AGENTS-GENERATED:START help -->
@@ -122,6 +122,6 @@ ALWAYS use the Docker test runner; never invoke `phpunit` / `phpstan` / `rector`
 - Run tests: `./Build/Scripts/runTests.sh -s unit` (NEVER phpunit directly)
 - Check ADRs in `Documentation/Adr/` for design rationale; `Adr/Index.rst` documents the record lifecycle
 - API docs: `Documentation/Api/` · Component map: `docs/ARCHITECTURE.md`
-- Issues: https://github.com/netresearch/t3x-nr-llm/issues
-- Discussions: https://github.com/netresearch/t3x-nr-llm/discussions
+- Issues: https://github.com/lufox-digital/t3x-nr-llm/issues
+- Discussions: https://github.com/lufox-digital/t3x-nr-llm/discussions
 <!-- AGENTS-GENERATED:END help -->

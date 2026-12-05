@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
-<!-- SPDX-FileCopyrightText: Netresearch DTT GmbH -->
+<!-- SPDX-FileCopyrightText: Lufox Digital GmbH -->
 # nr-llm landing page
 
 Static, bilingual (EN/DE) landing page for the `nr-llm` TYPO3 extension, plus a
@@ -38,7 +38,7 @@ difference between them is not a contradiction.
 ### The published manifest
 
 The build writes `project-manifest.json` to the site root. The portfolio site
-aggregates it into <https://netresearch.github.io/projects.json>, and every other
+aggregates it into <https://lufox-digital.github.io/projects.json>, and every other
 Lufox page that shows a status or a version for nr-llm reads it from there.
 Its editorial half — maturity, owner, review date, capabilities, security and
 cost controls, and the AI capability card — lives in
@@ -59,7 +59,7 @@ configuration so a repo rename or custom domain needs no code change):
 | Var | Default | Meaning |
 |-----|---------|---------|
 | `NRLLM_BASE` | `/t3x-nr-llm/` | Base path the site is served under (`/` for a custom domain). |
-| `NRLLM_ORIGIN` | `https://netresearch.github.io` | Scheme + host, used for canonical / OG / sitemap URLs. |
+| `NRLLM_ORIGIN` | `https://lufox-digital.github.io` | Scheme + host, used for canonical / OG / sitemap URLs. |
 
 Local preview (root-relative URLs so a plain file server works):
 

@@ -1,6 +1,6 @@
 ---
 # SPDX-License-Identifier: GPL-2.0-or-later
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 type: Competency Question
 title: "Limits of one call"
 description: "Which limits and checks apply to one call through the LLM service?"
@@ -112,11 +112,11 @@ concepts/tool
   via concepts/llm-service uses concepts/configuration
   via concepts/configuration uses concepts/tool-group
   via concepts/tool partOf concepts/tool-group
-url:https://github.com/netresearch/t3x-nr-vault
+url:https://github.com/lufox-digital/t3x-nr-vault
   via concepts/llm-service uses concepts/configuration
   via concepts/configuration uses concepts/model
   via concepts/model uses concepts/provider
-  via concepts/provider uses url:https://github.com/netresearch/t3x-nr-vault
+  via concepts/provider uses url:https://github.com/lufox-digital/t3x-nr-vault
 concepts/mcp-server
   via concepts/llm-service uses concepts/configuration
   via concepts/configuration uses concepts/tool-group

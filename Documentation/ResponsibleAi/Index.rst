@@ -1,5 +1,5 @@
 .. SPDX-License-Identifier: CC-BY-4.0
-   SPDX-FileCopyrightText: Netresearch DTT GmbH
+   SPDX-FileCopyrightText: Lufox Digital GmbH
 
 .. include:: /Includes.rst.txt
 
@@ -93,8 +93,8 @@ Assessment and practical work
     ApplicationEvaluation
 
 Report defects through the
-`issue tracker <https://github.com/netresearch/t3x-nr-llm/issues>`__;
+`issue tracker <https://github.com/lufox-digital/t3x-nr-llm/issues>`__;
 report vulnerabilities through
 `private security reporting
-<https://github.com/netresearch/t3x-nr-llm/security/advisories/new>`__.
+<https://github.com/lufox-digital/t3x-nr-llm/security/advisories/new>`__.
 Do not post personal data, credentials or confidential prompts in public issues.

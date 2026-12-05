@@ -146,12 +146,12 @@
     },
     {
       "label": "Security-Policy & Vulnerability-Reporting",
-      "href": "https://github.com/netresearch/t3x-nr-llm/security/policy",
+      "href": "https://github.com/lufox-digital/t3x-nr-llm/security/policy",
       "desc": "Sicherheitslücke über das private Reporting von GitHub melden"
     },
     {
       "label": "GitHub-Repository",
-      "href": "https://github.com/netresearch/t3x-nr-llm",
+      "href": "https://github.com/lufox-digital/t3x-nr-llm",
       "desc": "Quellcode, Releases und signierte Artefakte"
     }
   ],

@@ -1,6 +1,6 @@
 ---
 # SPDX-License-Identifier: GPL-2.0-or-later
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 okf_version: "0.3"
 title: nr_llm ontology
 description: The concepts of nr_llm and their typed relations, each checked against the code, for questions such as what a change to a provider affects.
@@ -44,4 +44,4 @@ Every concept file has the sections `# Definition`, an optional `# Not to be con
 | Evidence text | A literal of that file; the check requires it exactly once and ignores differences in whitespace |
 | Status | `asserted`: read in the code and checked by the script. `hypothesis`: not yet backed by evidence |
 
-The relation vocabulary is the same in every Netresearch bundle. Netresearch keeps the canonical copy of the vocabulary and of this script, and the relations between repositories, in an internal repository.
+The relation vocabulary is the same in every Lufox bundle. Lufox keeps the canonical copy of the vocabulary and of this script, and the relations between repositories, in an internal repository.

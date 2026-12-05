@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 
 # Direct dependencies of the decision sidecar. uv.lock next to this file pins
 # the full resolved tree with the sha256 of every wheel, and the image installs

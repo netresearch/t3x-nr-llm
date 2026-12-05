@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Copyright (c) 2025-2026 Netresearch DTT GmbH
+ * Copyright (c) 2025-2026 Lufox Digital GmbH
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
@@ -46,7 +46,7 @@ final readonly class A2aFileFetcher
 
     private const CONNECT_TIMEOUT_SECONDS = 5;
 
-    private const USER_AGENT = 'nr_llm-a2a-file-fetch (+https://github.com/netresearch/t3x-nr-llm)';
+    private const USER_AGENT = 'nr_llm-a2a-file-fetch (+https://github.com/lufox-digital/t3x-nr-llm)';
 
     private const RETRYABLE = [408, 429];
 

@@ -1,6 +1,6 @@
 ---
 # SPDX-License-Identifier: GPL-2.0-or-later
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 type: Concept
 title: "Provider"
 description: "A configured connection to one LLM vendor API: endpoint, credentials and adapter type."
@@ -27,7 +27,7 @@ flowchart LR
   c["Provider"]
   n1[/"Classes/Domain/Model/Provider.php"/]
   n2["Provider adapter"]
-  n3(["https://github.com/netresearch/t3x-nr-vault"])
+  n3(["https://github.com/lufox-digital/t3x-nr-vault"])
   n4[/"Tests/Unit/Domain/Model/ProviderTest.php"/]
   n5["Model"]
   c -->|"implementedBy"| n1
@@ -44,7 +44,7 @@ flowchart LR
 | Relation | Target | Evidence file | Evidence text | Status |
 |---|---|---|---|---|
 | `uses` | [Provider adapter](provider-adapter.md) | `Configuration/TCA/tx_nrllm_provider.php` | `'adapter_type' =>` | asserted |
-| `uses` | [nr-vault secret](https://github.com/netresearch/t3x-nr-vault) | `Classes/Domain/Model/Provider.php` | `$result = $vault->retrieve($this->apiKey) ?? '';` | asserted |
+| `uses` | [nr-vault secret](https://github.com/lufox-digital/t3x-nr-vault) | `Classes/Domain/Model/Provider.php` | `$result = $vault->retrieve($this->apiKey) ?? '';` | asserted |
 | `implementedBy` | `Classes/Domain/Model/Provider.php` | `Classes/Domain/Model/Provider.php` | `class Provider extends AbstractEntity` | asserted |
 | `verifiedBy` | `Tests/Unit/Domain/Model/ProviderTest.php` | `Tests/Unit/Domain/Model/ProviderTest.php` | `class ProviderTest` | asserted |
 

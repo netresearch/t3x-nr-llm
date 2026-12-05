@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 
 # Add this set to a site's dependencies to edit its settings in the
 # site settings editor (ADR-244). Without the set, the site's settings

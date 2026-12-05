@@ -1,7 +1,7 @@
 """Exercise the real HTTP handler without downloading or invoking a model."""
 
 # SPDX-License-Identifier: GPL-2.0-or-later
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 
 from __future__ import annotations
 

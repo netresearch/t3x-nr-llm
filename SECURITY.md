@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
-<!-- SPDX-FileCopyrightText: Netresearch DTT GmbH -->
+<!-- SPDX-FileCopyrightText: Lufox Digital GmbH -->
 # Security Policy
 
 ## Supported Versions
@@ -24,8 +24,8 @@ an older release line.
   Releases that keep the middle number carry features and fixes only
   ([API stability](Documentation/Api/Stability.rst)).
 - **Getting support:** questions and bug reports go to the
-  [issue tracker](https://github.com/netresearch/t3x-nr-llm/issues) or
-  [discussions](https://github.com/netresearch/t3x-nr-llm/discussions);
+  [issue tracker](https://github.com/lufox-digital/t3x-nr-llm/issues) or
+  [discussions](https://github.com/lufox-digital/t3x-nr-llm/discussions);
   vulnerabilities are reported privately as described below.
 
 The table is updated by the release commit of every release that raises the
@@ -38,7 +38,7 @@ the one `ext_emconf.php` is on.
 If you discover a security vulnerability in this extension, please report it responsibly:
 
 1. **Do NOT** open a public GitHub issue
-2. Use GitHub's private vulnerability reporting: https://github.com/netresearch/t3x-nr-llm/security/advisories/new
+2. Use GitHub's private vulnerability reporting: https://github.com/lufox-digital/t3x-nr-llm/security/advisories/new
 3. Include:
    - Description of the vulnerability
    - Steps to reproduce

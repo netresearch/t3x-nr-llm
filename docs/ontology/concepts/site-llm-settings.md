@@ -1,6 +1,6 @@
 ---
 # SPDX-License-Identifier: GPL-2.0-or-later
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 type: Concept
 title: "Site LLM settings"
 description: "The site settings with which a TYPO3 site names the configuration its calls use and the vault identifier of its DeepL key."

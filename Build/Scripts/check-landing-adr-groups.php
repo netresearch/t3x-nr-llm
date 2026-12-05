@@ -2,7 +2,7 @@
 <?php
 
 /*
- * Copyright (c) 2025-2026 Netresearch DTT GmbH
+ * Copyright (c) 2025-2026 Lufox Digital GmbH
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
@@ -61,7 +61,7 @@ fwrite(STDERR, sprintf(
     "The landing page's ADR catalogue does not place these records:\n\n%s\n\n"
     . "Add each number to exactly one group under \"groups\" in\n"
     . "landingpage/build/data/adr.json. A record in no group is shown under\n"
-    . "\"Other\" on https://netresearch.github.io/t3x-nr-llm/adr/ .\n",
+    . "\"Other\" on https://lufox-digital.github.io/t3x-nr-llm/adr/ .\n",
     implode("\n", $problems),
 ));
 

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
-<!-- SPDX-FileCopyrightText: Netresearch DTT GmbH -->
+<!-- SPDX-FileCopyrightText: Lufox Digital GmbH -->
 # Security Controls for Solo Maintainer Project
 
 This document describes compensating security controls implemented for this solo-maintainer project,
@@ -71,7 +71,7 @@ All releases include:
   intentionally git-ignored so the host project resolves compatible versions;
   reproducibility is enforced by the `composer.json` constraints and the CI matrix
 - Third-party GitHub Actions pinned to full commit SHAs (with a version comment).
-  First-party Netresearch reusable workflows (`netresearch/typo3-ci-workflows`,
+  First-party Lufox reusable workflows (`netresearch/typo3-ci-workflows`,
   `netresearch/.github`) are referenced at `@main`: they are org-owned,
   OpenSSF-Scorecard-monitored, and centrally maintained, so pinning them to a SHA
   would freeze shared CI fixes across every consuming repository
@@ -81,7 +81,7 @@ All releases include:
 
 In the event of maintainer unavailability:
 
-1. **Repository Access**: Netresearch GmbH organization admins have backup access
+1. **Repository Access**: Lufox Digital GmbH organization admins have backup access
 2. **Documentation**: All architecture decisions documented in code and docs
 3. **Standard Tooling**: Uses standard TYPO3/PHP ecosystem tools
 4. **No Tribal Knowledge**: All processes automated in CI/CD

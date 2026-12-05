@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 
 # Local decision sidecar for nr_llm (NLI zero-shot classifier).
 # CPU image; the model is baked in at build time so the container starts offline.
