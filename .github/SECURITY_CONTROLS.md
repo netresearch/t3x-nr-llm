@@ -71,8 +71,8 @@ All releases include:
   intentionally git-ignored so the host project resolves compatible versions;
   reproducibility is enforced by the `composer.json` constraints and the CI matrix
 - Third-party GitHub Actions pinned to full commit SHAs (with a version comment).
-  First-party Lufox reusable workflows (`netresearch/typo3-ci-workflows`,
-  `netresearch/.github`) are referenced at `@main`: they are org-owned,
+  First-party Lufox reusable workflows (`lufox-digital/typo3-ci-workflows`,
+  `lufox-digital/.github`) are referenced at `@main`: they are org-owned,
   OpenSSF-Scorecard-monitored, and centrally maintained, so pinning them to a SHA
   would freeze shared CI fixes across every consuming repository
 - Weekly dependency audits
